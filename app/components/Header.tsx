@@ -58,22 +58,94 @@ export default function Header({
 }: HeaderProps) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState("User");
+  const [isOwner, setIsOwner] = useState(false);
+  const [ownerProfile, setOwnerProfile] = useState<{
+    profileImage?: string;
+    ownerName?: string;
+  } | null>(null);
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    const userString = localStorage.getItem("user");
+
+    const token =
+      localStorage.getItem("ownerToken") || localStorage.getItem("token");
+    const userString =
+      localStorage.getItem("user") || localStorage.getItem("owner");
+
+    let parsedUser: any = null;
     if (userString) {
       try {
-        const user = JSON.parse(userString);
-        setIsLoggedIn(true);
-        setUserName(user.name || user.email || "User");
+        parsedUser = JSON.parse(userString);
       } catch (error) {
-        setIsLoggedIn(false);
+        parsedUser = null;
       }
     }
+
+    if (parsedUser) {
+      setIsLoggedIn(true);
+      setUserName(parsedUser.ownerName || parsedUser.name || parsedUser.email || "User");
+      if (
+        parsedUser.role === "owner" ||
+        parsedUser.role === "property_owner" ||
+        Boolean(localStorage.getItem("ownerToken"))
+      ) {
+        setIsOwner(true);
+        setOwnerProfile({
+          profileImage: parsedUser.profileImage || parsedUser.avatar || "",
+          ownerName:
+            parsedUser.ownerName ||
+            parsedUser.fullName ||
+            parsedUser.name ||
+            "Property Owner",
+        });
+      }
+    } else if (token) {
+      setIsLoggedIn(true);
+    }
+
+    // Authoritative verification via API - do NOT grant owner access solely on localStorage
+    async function verifyAuthoritativeSession() {
+      const activeToken =
+        localStorage.getItem("ownerToken") || localStorage.getItem("token");
+      const headers: Record<string, string> = {};
+      if (activeToken) {
+        headers["Authorization"] = `Bearer ${activeToken}`;
+      }
+
+      try {
+        const res = await fetch("/api/owner/profile", {
+          headers,
+          credentials: "include",
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data && (data.role === "owner" || data.role === "property_owner")) {
+            setIsLoggedIn(true);
+            setIsOwner(true);
+            setOwnerProfile({
+              profileImage: data.profileImage || "",
+              ownerName: data.fullName || data.ownerName || "Property Owner",
+            });
+            setUserName(data.fullName || data.ownerName || "Owner");
+            return;
+          }
+        }
+      } catch {
+        // Fallback or network error
+      }
+
+      // If owner API verification was not successful, revoke owner status
+      if (parsedUser?.role === "owner") {
+        setIsOwner(false);
+        setOwnerProfile(null);
+      }
+    }
+
+    verifyAuthoritativeSession();
 
     // Scroll listener for header background
     const handleScroll = () => {
@@ -100,6 +172,8 @@ export default function Header({
           userName={userName}
           isHeroPage={isHeroPage}
           solidHeader={solidHeader}
+          isOwner={isOwner}
+          ownerProfile={ownerProfile}
         />
       </>
     );
@@ -110,7 +184,7 @@ export default function Header({
       <header
         className={`${isHeroPage && !scrolled && !solidHeader ? "header-hero" : scrolled || solidHeader || !isHeroPage ? "header-scrolled" : ""} ${forceBlackText && !scrolled && !isHeroPage ? "header-black-text" : ""}`}
       >
-        <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14" style={{ position: "relative" }}>
+        <div className="w-full max-w-[1200px] mx-auto px-4" style={{ position: "relative" }}>
           <div className="flex items-center travel-header-row">
             <Link
               href="/"
@@ -569,9 +643,9 @@ export default function Header({
         @media (min-width: 1024px) {
           header > div {
             width: 100%;
-            max-width: 1440px !important;
-            padding-left: 3.5rem !important;
-            padding-right: 2rem !important;
+            max-width: 1200px !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
           }
 
           .travel-header-row {

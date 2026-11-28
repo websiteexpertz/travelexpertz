@@ -1,174 +1,379 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
-import { MongoClient, ObjectId } from "mongodb";
-import jwt from "jsonwebtoken";
+import { getDb } from "@/lib/db";
+import { verifyAndReconcileOwner } from "@/lib/owner-auth";
+import {
+  calculateProfileCompletion,
+  maskPhoneNumber,
+  PropertyStats,
+} from "@/lib/services/owner-profile";
 
-function verifyToken(req: NextRequest) {
-  let token = req.headers.get("authorization")?.replace("Bearer ", "");
-  if (!token) {
-    token = req.cookies.get("accessToken")?.value;
-  }
-  if (!token) return null;
-  try {
-    return jwt.verify(token, process.env.JWT_SECRET || "your-secret-key") as {
-      userId: string;
-      email: string;
-      role: string;
-    };
-  } catch (error) {
-    console.error("Token verification error:", error);
-    return null;
-  }
-}
-
-const dbUri = process.env.MONGODB_URI || "mongodb://localhost:27017";
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  let client: MongoClient | null = null;
   try {
-    const user = verifyToken(req);
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authResult = await verifyAndReconcileOwner(req);
+    if (!authResult.success || !authResult.owner) {
+      return NextResponse.json(
+        { error: authResult.error || "Unauthorized" },
+        { status: authResult.status || 401 }
+      );
+    }
 
-    client = new MongoClient(dbUri);
-    await client.connect();
-    const db = client.db("travelexpertz");
-    const owners = db.collection("propertyowners");
+    const { owner } = authResult;
+    const db = await getDb();
+    const propertyOwnersCol = db.collection("propertyowners");
+    const usersCol = db.collection("users");
+    const ownerPropertiesCol = db.collection("ownerproperties");
+    const hotelsCol = db.collection("hotels");
+    const homestaysCol = db.collection("homestays");
 
-    const filter = ObjectId.isValid(user.userId)
-      ? { _id: new ObjectId(user.userId) }
-      : { email: user.email };
+    // Fetch canonical doc from propertyowners or users
+    const canonicalIds = owner.canonicalOwnerIds;
+    let fullDoc = await propertyOwnersCol.findOne({
+      _id: { $in: canonicalIds },
+    });
 
-    const owner = await owners.findOne(filter);
-    if (!owner) return NextResponse.json({ error: "Owner not found" }, { status: 404 });
+    if (!fullDoc) {
+      fullDoc = await usersCol.findOne({
+        _id: { $in: canonicalIds },
+      });
+    }
 
-    const responseOwner = {
-      _id: owner._id,
-      email: owner.email,
-      ownerName: owner.ownerName,
-      businessName: owner.businessName,
-      businessType: owner.businessType,
-      phone: owner.phone || "",
-      address: owner.address || "",
-      city: owner.city || "",
-      state: owner.state || "",
-      languages: Array.isArray(owner.languages)
-        ? owner.languages.join(", ")
-        : owner.languages || "",
-      verified: owner.verified ?? false,
-      active: owner.active ?? true,
+    // Inspect owner's properties for completion calculation
+    const [ownerProps, hotels, homestays] = await Promise.all([
+      ownerPropertiesCol
+        .find({ ownerId: { $in: canonicalIds } })
+        .project({ address: 1, city: 1, state: 1, hostName: 1, hostPhone: 1, contactPerson: 1 })
+        .toArray(),
+      hotelsCol
+        .find({ ownerId: { $in: canonicalIds } })
+        .project({ address: 1, city: 1, state: 1, hostName: 1, hostPhone: 1, contactPerson: 1 })
+        .toArray(),
+      homestaysCol
+        .find({ ownerId: { $in: canonicalIds } })
+        .project({ address: 1, city: 1, state: 1, hostName: 1, hostPhone: 1, contactPerson: 1 })
+        .toArray(),
+    ]);
+
+    const allProps = [...ownerProps, ...hotels, ...homestays];
+    const hasProps = allProps.length > 0;
+    const hasAddressConfigured = hasProps
+      ? allProps.some((p) => Boolean(p.address && p.city && p.state))
+      : false;
+    const hasContactConfigured = hasProps
+      ? allProps.some(
+          (p) =>
+            Boolean(p.contactPerson?.name && p.contactPerson?.phone) ||
+            Boolean(p.hostName && p.hostPhone)
+        )
+      : false;
+
+    const propertyStats: PropertyStats = {
+      hasProperties: hasProps,
+      count: allProps.length,
+      hasAddressConfigured,
+      hasContactConfigured,
     };
 
-    return NextResponse.json(responseOwner, { status: 200 });
+    // Parse languages
+    let languages: string[] = [];
+    if (Array.isArray(fullDoc?.languages)) {
+      languages = fullDoc.languages.map(String).filter(Boolean);
+    } else if (typeof fullDoc?.languages === "string" && fullDoc.languages.trim()) {
+      languages = fullDoc.languages
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+    }
+
+    // Determine authoritative KYC verification status
+    // Must NOT treat ordinary email/mobile verification as completed KYC
+    const kycCol = db.collection("owner_kyc_verifications");
+    const verifiedKycDocs = await kycCol
+      .find({
+        canonicalOwnerId: { $in: canonicalIds },
+        status: "VERIFIED",
+      })
+      .toArray();
+
+    const hasPan = verifiedKycDocs.some((d) => d.documentType === "pan");
+    const hasAadhaar = verifiedKycDocs.some((d) => d.documentType === "aadhaar");
+
+    const isKycAuthoritativelyVerified = Boolean(
+      (hasPan && hasAadhaar) ||
+      fullDoc?.kycVerified === true ||
+      (fullDoc?.verified === true && fullDoc?.kycDocuments && fullDoc?.kycAuditTrail)
+    );
+
+    const activeBankDoc = await db.collection("owner_bank_accounts").findOne({
+      ownerId: { $in: canonicalIds },
+      accountStatus: "ACTIVE",
+    });
+    const isBankReady = Boolean(activeBankDoc);
+
+    const completion = calculateProfileCompletion(
+      {
+        ...owner,
+        ...fullDoc,
+        languages,
+        verified: isKycAuthoritativelyVerified,
+      },
+      propertyStats,
+      isBankReady
+    );
+
+    const rawPhone = fullDoc?.phone || fullDoc?.mobile || owner.phone || "";
+    const secondaryPhone = fullDoc?.secondaryPhone || "";
+
+    const response = {
+      id: owner.id,
+      ownerId: `YE-OWN-${owner.id.slice(-6).toUpperCase()}`,
+      ownerName: fullDoc?.ownerName || fullDoc?.fullName || fullDoc?.name || owner.ownerName,
+      fullName: fullDoc?.fullName || fullDoc?.ownerName || fullDoc?.name || owner.ownerName,
+      email: owner.email,
+      phone: rawPhone,
+      maskedPhone: maskPhoneNumber(rawPhone),
+      isPhoneVerified: Boolean(fullDoc?.isPhoneVerified || false),
+      isEmailVerified: Boolean(fullDoc?.isEmailVerified || true),
+      secondaryPhone,
+      languages,
+      profileImage: fullDoc?.profileImage || fullDoc?.avatar || owner.profileImage || "",
+      businessName: fullDoc?.businessName || owner.businessName || "",
+      businessType: fullDoc?.businessType || owner.businessType || "hotel",
+      verified: isKycAuthoritativelyVerified,
+      kycStatus: isKycAuthoritativelyVerified ? "verified" : (fullDoc?.kycStatus || "not_verified"),
+      role: owner.role,
+      active: owner.active,
+      completionPercentage: completion.percentage,
+      completionBreakdown: completion.breakdown,
+      hasProperties: hasProps,
+      propertiesCount: allProps.length,
+    };
+
+    return NextResponse.json(response, { status: 200 });
   } catch (error: any) {
     console.error("Error fetching owner profile:", error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch profile" },
       { status: 500 }
     );
-  } finally {
-    if (client) await client.close();
   }
 }
 
-export async function PUT(req: NextRequest) {
-  let client: MongoClient | null = null;
+export async function PATCH(req: NextRequest) {
   try {
-    const user = verifyToken(req);
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authResult = await verifyAndReconcileOwner(req);
+    if (!authResult.success || !authResult.owner) {
+      return NextResponse.json(
+        { error: authResult.error || "Unauthorized" },
+        { status: authResult.status || 401 }
+      );
+    }
 
+    const { owner } = authResult;
     const body = await req.json();
-    const allowedFields = [
-      "ownerName",
-      "businessName",
-      "businessType",
+
+    // 1. Check for attempt to modify protected authentication or administrative fields
+    const PROTECTED_FIELDS = [
+      "_id",
+      "id",
+      "email",
       "phone",
-      "address",
-      "city",
-      "state",
-      "languages",
+      "mobile",
+      "role",
+      "verified",
+      "isVerified",
+      "kycStatus",
+      "kycVerified",
+      "active",
+      "status",
+      "password",
+      "commissionRate",
+      "taxRate",
+      "bankDetails",
+      "bankAccounts",
+      "settlementAccount",
+      "canonicalOwnerIds",
     ];
 
-    const updateData: Record<string, any> = {};
-    allowedFields.forEach((field) => {
+    for (const field of PROTECTED_FIELDS) {
       if (body[field] !== undefined) {
-        if (field === "languages") {
-          const raw = body[field];
-          const normalized = Array.isArray(raw)
-            ? raw.map((v: any) => String(v).trim()).filter(Boolean)
-            : String(raw)
-                .split(",")
-                .map((v: string) => v.trim())
-                .filter(Boolean);
-          updateData[field] = normalized;
-        } else {
-          updateData[field] = String(body[field]).trim();
+        // If they send the same email/phone, it's harmless, but if they try to alter it:
+        if (field === "email" && String(body.email).toLowerCase() === owner.email.toLowerCase()) {
+          continue;
+        }
+        if (field === "phone" && String(body.phone).trim() === (owner.phone || "").trim()) {
+          continue;
+        }
+        return NextResponse.json(
+          {
+            error: `Field '${field}' is protected and cannot be modified via profile update.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    const updateFields: Record<string, any> = {};
+
+    // 2. Validate Full Name
+    const incomingName = body.fullName !== undefined ? body.fullName : body.ownerName;
+    if (incomingName !== undefined) {
+      const normalizedName = String(incomingName).trim().replace(/\s+/g, " ");
+      if (normalizedName.length < 2) {
+        return NextResponse.json(
+          { error: "Full Name must be at least 2 characters long." },
+          { status: 400 }
+        );
+      }
+      if (normalizedName.length > 80) {
+        return NextResponse.json(
+          { error: "Full Name cannot exceed 80 characters." },
+          { status: 400 }
+        );
+      }
+      updateFields.ownerName = normalizedName;
+      updateFields.fullName = normalizedName;
+      updateFields.name = normalizedName;
+    }
+
+    // 3. Validate Secondary Phone
+    if (body.secondaryPhone !== undefined) {
+      const secPhone = String(body.secondaryPhone || "").trim();
+      if (secPhone) {
+        // Must contain digits, allows +, -, spaces, parentheses, 7-20 chars
+        const phoneRegex = /^[+]?[\d\s\-()]{7,20}$/;
+        if (!phoneRegex.test(secPhone)) {
+          return NextResponse.json(
+            { error: "Invalid secondary phone number format." },
+            { status: 400 }
+          );
+        }
+        updateFields.secondaryPhone = secPhone;
+      } else {
+        updateFields.secondaryPhone = "";
+      }
+    }
+
+    // 4. Validate Languages Spoken
+    if (body.languages !== undefined) {
+      let rawList: any[] = [];
+      if (Array.isArray(body.languages)) {
+        rawList = body.languages;
+      } else if (typeof body.languages === "string") {
+        rawList = body.languages.split(",");
+      }
+
+      const deduplicated: string[] = [];
+      const seen = new Set<string>();
+
+      for (const item of rawList) {
+        const cleaned = String(item || "").trim().replace(/\s+/g, " ");
+        if (cleaned && cleaned.length <= 40) {
+          const lower = cleaned.toLowerCase();
+          if (!seen.has(lower)) {
+            seen.add(lower);
+            // Capitalize first letter of each word
+            const titleCased = cleaned
+              .split(" ")
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(" ");
+            deduplicated.push(titleCased);
+          }
         }
       }
-    });
 
-    if (Object.keys(updateData).length === 0) {
+      updateFields.languages = deduplicated;
+    }
+
+    // 5. Business Name (optional)
+    if (body.businessName !== undefined) {
+      updateFields.businessName = String(body.businessName).trim().slice(0, 100);
+    }
+
+    if (Object.keys(updateFields).length === 0) {
       return NextResponse.json(
-        { error: "No valid fields provided" },
+        { error: "No valid editable fields provided." },
         { status: 400 }
       );
     }
 
-    updateData.updatedAt = new Date();
+    updateFields.updatedAt = new Date();
 
-    client = new MongoClient(dbUri);
-    await client.connect();
-    const db = client.db("travelexpertz");
-    const owners = db.collection("propertyowners");
+    const db = await getDb();
+    const propertyOwnersCol = db.collection("propertyowners");
+    const usersCol = db.collection("users");
+    const canonicalIds = owner.canonicalOwnerIds;
 
-    const filter = ObjectId.isValid(user.userId)
-      ? { _id: new ObjectId(user.userId) }
-      : { email: user.email };
-
-    const result = await owners.findOneAndUpdate(
-      filter,
-      {
-        $set: updateData,
-        $setOnInsert: {
-          email: user.email,
-          role: "property_owner",
-          active: true,
-          verified: false,
-          createdAt: new Date(),
-        },
-      },
-      { returnDocument: "after", upsert: true }
+    // Update in propertyowners
+    await propertyOwnersCol.updateMany(
+      { _id: { $in: canonicalIds } },
+      { $set: updateFields }
     );
 
-    if (!result || !result.value) {
-      return NextResponse.json({ error: "Owner not found" }, { status: 404 });
+    // Also synchronize ownerName / fullName in users collection if account exists there
+    if (updateFields.ownerName) {
+      await usersCol.updateMany(
+        { _id: { $in: canonicalIds } },
+        {
+          $set: {
+            name: updateFields.ownerName,
+            fullName: updateFields.fullName,
+            updatedAt: new Date(),
+          },
+        }
+      );
     }
 
-    const updatedOwner = result.value;
+    // Fetch refreshed profile to return
+    let updatedDoc = await propertyOwnersCol.findOne({
+      _id: { $in: canonicalIds },
+    });
+    if (!updatedDoc) {
+      updatedDoc = await usersCol.findOne({
+        _id: { $in: canonicalIds },
+      });
+    }
 
-    const responseOwner = {
-      _id: updatedOwner._id,
-      email: updatedOwner.email,
-      ownerName: updatedOwner.ownerName,
-      businessName: updatedOwner.businessName,
-      businessType: updatedOwner.businessType,
-      phone: updatedOwner.phone || "",
-      address: updatedOwner.address || "",
-      city: updatedOwner.city || "",
-      state: updatedOwner.state || "",
-      languages: Array.isArray(updatedOwner.languages)
-        ? updatedOwner.languages.join(", ")
-        : updatedOwner.languages || "",
-      verified: updatedOwner.verified ?? false,
-      active: updatedOwner.active ?? true,
-    };
+    const rawPhone = updatedDoc?.phone || updatedDoc?.mobile || owner.phone || "";
+    const languages = Array.isArray(updatedDoc?.languages)
+      ? updatedDoc.languages
+      : [];
 
-    return NextResponse.json(responseOwner, { status: 200 });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Profile updated successfully.",
+        profile: {
+          id: owner.id,
+          ownerId: `YE-OWN-${owner.id.slice(-6).toUpperCase()}`,
+          ownerName: updatedDoc?.ownerName || updateFields.ownerName || owner.ownerName,
+          fullName: updatedDoc?.fullName || updateFields.fullName || owner.ownerName,
+          email: owner.email,
+          phone: rawPhone,
+          maskedPhone: maskPhoneNumber(rawPhone),
+          secondaryPhone: updatedDoc?.secondaryPhone || "",
+          languages,
+          profileImage: updatedDoc?.profileImage || owner.profileImage || "",
+          businessName: updatedDoc?.businessName || owner.businessName,
+          businessType: updatedDoc?.businessType || owner.businessType,
+          verified: Boolean(updatedDoc?.verified ?? owner.verified),
+          role: owner.role,
+        },
+      },
+      { status: 200 }
+    );
   } catch (error: any) {
     console.error("Error updating owner profile:", error);
     return NextResponse.json(
       { error: error.message || "Failed to update profile" },
       { status: 500 }
     );
-  } finally {
-    if (client) await client.close();
   }
+}
+
+// Backward compatibility for PUT requests
+export async function PUT(req: NextRequest) {
+  return PATCH(req);
 }

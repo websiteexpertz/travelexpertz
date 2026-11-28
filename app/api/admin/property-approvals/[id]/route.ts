@@ -21,6 +21,7 @@ export async function PUT(
 
     const updateData: any = {
       status,
+      active: status === "approved",
       approvedAt: new Date(),
       approvalNotes: notes,
     };

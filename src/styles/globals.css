@@ -124,140 +124,139 @@ html, body, #__next, #root {
   --navbar-height-mobile: 64px;
 }
 
-/* ====== GLOBAL STYLES ====== */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-  color-scheme: light;
-  font-size: 15px; /* Consistent base font size */
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: #ffffff;
-  color: var(--text-800);
-  line-height: 1.6;
-  font-size: 1rem;
-  font-weight: 400;
-  padding-top: 0;
-  margin: 0;
-}
-
-/* Consistent font size across all screen sizes */
-@media (max-width: 1400px) {
-  html {
-    font-size: 15px;
+/* ====== GLOBAL STYLES (Layered Base) ====== */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
   }
-}
 
-@media (max-width: 1200px) {
   html {
-    font-size: 15px;
+    scroll-behavior: smooth;
+    color-scheme: light;
+    font-size: 15px; /* Consistent base font size */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    padding: 0;
   }
-}
 
-@media (max-width: 768px) {
-  html {
-    font-size: 14px;
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #ffffff;
+    color: var(--text-800);
+    line-height: 1.6;
+    font-size: 1rem;
+    font-weight: 400;
+    padding-top: 0;
+    margin: 0;
   }
-}
 
-/* ====== HEADINGS ====== */
-h1, h2, h3, h4, h5, h6 {
-  font-weight: 700;
-  color: var(--text-900);
-  line-height: 1.2;
-}
+  /* Consistent font size across all screen sizes */
+  @media (max-width: 1400px) {
+    html {
+      font-size: 15px;
+    }
+  }
 
-h1 {
-  font-size: 2.25rem;
-  font-weight: 900;
-  letter-spacing: -0.033em;
-}
+  @media (max-width: 1200px) {
+    html {
+      font-size: 15px;
+    }
+  }
 
-h2 {
-  font-size: 1.875rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-}
+  @media (max-width: 768px) {
+    html {
+      font-size: 14px;
+    }
+  }
 
-h3 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
+  /* ====== HEADINGS ====== */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    color: var(--text-900);
+    line-height: 1.2;
+  }
 
-h4 {
-  font-size: 1.125rem;
-  font-weight: 700;
-}
+  h1 {
+    font-size: 2.25rem;
+    font-weight: 900;
+    letter-spacing: -0.033em;
+  }
 
-h5 {
-  font-size: 1rem;
-  font-weight: 700;
-}
+  h2 {
+    font-size: 1.875rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
 
-h6 {
-  font-size: 0.875rem;
-  font-weight: 700;
-}
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
 
-/* ====== TEXT ELEMENTS ====== */
-p {
-  margin-bottom: 0.75rem;
-  line-height: 1.6;
-}
+  h4 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
 
-a {
-  color: var(--primary);
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
+  h5 {
+    font-size: 1rem;
+    font-weight: 700;
+  }
 
-a:hover {
-  color: var(--primary-dark);
-}
+  h6 {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
 
-/* ====== FORM ELEMENTS ====== */
-input, textarea, select {
-  font-family: inherit;
-  border: 1px solid var(--border-200);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-  background-color: var(--background-white);
-  color: var(--text-800);
-  transition: all 0.15s ease;
-}
+  /* ====== TEXT ELEMENTS ====== */
+  p {
+    margin-bottom: 0.75rem;
+    line-height: 1.6;
+  }
 
-input:focus, textarea:focus, select:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
-}
+  a {
+    color: var(--primary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
 
-.search-item input:focus {
-  border-color: transparent;
-  box-shadow: none;
-}
+  a:hover {
+    color: var(--primary-dark);
+  }
 
-input::placeholder {
-  color: var(--text-500);
-}
+  /* ====== FORM ELEMENTS ====== */
+  input, textarea, select {
+    font-family: inherit;
+    border: 1px solid var(--border-200);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background-color: var(--background-white);
+    color: var(--text-800);
+    transition: all 0.15s ease;
+  }
 
-button {
-  font-family: inherit;
-  border: none;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+  }
+
+  input::placeholder {
+    color: var(--text-500);
+  }
+
+  button {
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
 }
 
 /* ====== MATERIAL ICONS ====== */
@@ -266,7 +265,7 @@ button {
 }
 
 /* ====== NAVIGATION BAR ====== */
-header {
+header:not(.owner-header):not(.admin-header) {
   background-color: transparent;
   border-bottom: none;
   box-shadow: none;
@@ -293,14 +292,11 @@ header {
   --z-modal: 100000;
 }
 
-[role="dialog"],
-[aria-modal="true"],
-.modal-overlay,
-.modal-backdrop,
-.enquiry-backdrop,
-.fixed.inset-0,
-div[style*="position: fixed"][style*="inset: 0"],
-div[style*="position: fixed"][style*="inset:0"] {
+:not(.owner-dashboard-shell) [role="dialog"],
+:not(.owner-dashboard-shell) [aria-modal="true"],
+:not(.owner-dashboard-shell) .modal-overlay,
+:not(.owner-dashboard-shell) .modal-backdrop,
+:not(.owner-dashboard-shell) .enquiry-backdrop {
   z-index: 100000 !important;
 }
 
@@ -426,7 +422,7 @@ header h2 .material-symbols-outlined {
   color: var(--primary);
 }
 
-header nav {
+header:not(.owner-header):not(.admin-header) nav {
   display: none;
   align-items: center;
   gap: 2.5rem;
@@ -435,16 +431,16 @@ header nav {
 }
 
 @media (min-width: 1280px) {
-  header nav {
+  header:not(.owner-header):not(.admin-header) nav {
     display: flex;
   }
   
-  header button.xl\:hidden {
+  header:not(.owner-header):not(.admin-header) button.xl\:hidden {
     display: none !important;
   }
 }
 
-header nav a {
+header:not(.owner-header):not(.admin-header) nav a {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-700);
@@ -452,18 +448,18 @@ header nav a {
   white-space: nowrap;
 }
 
-header nav a:hover {
+header:not(.owner-header):not(.admin-header) nav a:hover {
   color: var(--primary);
 }
 
-header > div > div {
+header:not(.owner-header):not(.admin-header) > div > div {
   display: flex;
   align-items: center;
   gap: 1rem;
   width: 100%;
 }
 
-header button {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]) {
   height: 2.5rem;
   border-radius: 0.375rem;
   font-size: 0.875rem;
@@ -475,49 +471,80 @@ header button {
   white-space: nowrap;
 }
 
-header button:nth-child(1) {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(1) {
   background-color: transparent;
   color: var(--text-800);
   display: none;
 }
 
-header button:nth-child(1):hover {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(1):hover {
   background-color: #f1f5f9;
   color: var(--text-900);
 }
 
 @media (min-width: 768px) {
-  header button:nth-child(1) {
+  header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(1) {
     display: inline-block;
   }
 }
 
-header button:nth-child(2) {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(2) {
   background-color: var(--primary);
   color: white;
   border: none;
   min-width: 100px;
 }
 
-header button:nth-child(2):hover {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(2):hover {
   background-color: var(--primary-dark);
 }
 
-header button:nth-child(3) {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(3) {
   background-color: transparent;
   color: var(--text-800);
   border: 1px solid transparent;
   display: none;
 }
 
-header button:nth-child(3):hover {
+header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(3):hover {
   background-color: #f1f5f9;
   color: var(--text-900);
 }
 
 @media (min-width: 1024px) {
-  header button:nth-child(3) {
+  header:not(.owner-header):not(.admin-header) button:not([class*="menuItem"]):not([class*="logoutItem"]):not([class*="avatarButton"]):nth-child(3) {
     display: inline-block;
+  }
+}
+
+/* =========================================================================
+   OWNER DASHBOARD CSS ISOLATION BOUNDARY
+   Scoped design variables and header container rules
+   ========================================================================= */
+.owner-dashboard-shell {
+  --owner-bg: #F8FAFC;
+  --owner-sidebar: #0F172A;
+  --owner-primary: #0066CC;
+  background-color: #F8FAFC;
+}
+
+.owner-dashboard-shell header.owner-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: 76px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  overflow: visible;
+}
+
+@media (min-width: 1024px) {
+  .owner-dashboard-shell header.owner-header button.lg\:hidden {
+    display: none !important;
   }
 }
 

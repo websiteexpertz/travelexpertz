@@ -1,13 +1,35 @@
-import { MongoClient, MongoClientOptions, Db, GridFSBucket } from "mongodb";
+import { MongoClient, MongoClientOptions, Db, GridFSBucket, ServerApiVersion } from "mongodb";
 
 const defaultDbName = process.env.MONGODB_DB || "travelexpertz";
 
+// Vercel serverless + MongoDB Atlas production connection options.
+// SSL alert 80 (TLS internal error) is caused by missing/wrong TLS config
+// in the MongoDB Node.js driver 7.x on Vercel's Node runtime.
+// Key fixes:
+//  - serverApi: Stable API prevents Atlas from sending unsupported TLS extensions
+//  - maxPoolSize: 1 — serverless functions don't share connection pools
+//  - minPoolSize: 0 — don't hold idle connections (Vercel freezes the runtime)
+//  - maxIdleTimeMS: 10000 — release connections before Vercel freezes the lambda
+//  - serverSelectionTimeoutMS: 5000 — fail fast rather than hanging 10s
+//  - connectTimeoutMS: 10000 — TLS handshake budget
+//  - socketTimeoutMS: 30000 — query timeout
+const isServerless =
+  process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME != null;
+
 const options: MongoClientOptions = {
-  maxPoolSize: 10,
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: false,
+    deprecationErrors: true,
+  },
+  maxPoolSize: isServerless ? 1 : 10,
   minPoolSize: 0,
-  maxIdleTimeMS: 60000,
-  serverSelectionTimeoutMS: 10000,
-  socketTimeoutMS: 45000,
+  maxIdleTimeMS: isServerless ? 10000 : 60000,
+  serverSelectionTimeoutMS: 5000,
+  connectTimeoutMS: 10000,
+  socketTimeoutMS: 30000,
+  retryWrites: true,
+  retryReads: true,
 };
 
 declare global {

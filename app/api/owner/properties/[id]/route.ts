@@ -1,70 +1,76 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MongoClient, ObjectId } from "mongodb";
-import jwt from "jsonwebtoken";
+import { ObjectId } from "mongodb";
+import { getDb } from "@/lib/db";
+import { verifyAndReconcileOwner } from "@/lib/owner-auth";
 
-function verifyToken(req: NextRequest) {
-  // First try to get token from Authorization header
-  let token = req.headers.get("authorization")?.replace("Bearer ", "");
-  
-  // If not found, try to get from cookies
-  if (!token) {
-    token = req.cookies.get("accessToken")?.value;
-  }
+export const dynamic = "force-dynamic";
 
-  if (!token) return null;
-
-  try {
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "your-secret-key"
-    ) as any;
-    return decoded;
-  } catch (error) {
-    console.error("Token verification error:", error);
-    return null;
-  }
-}
+const PROTECTED_ADMIN_FIELDS = [
+  "popular",
+  "isLuxury",
+  "isTeVerified",
+  "isDeal",
+  "isHandpicked",
+  "dealDescription",
+  "taxRate",
+  "commissionRate",
+  "approvalNotes",
+  "approvedAt",
+];
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  let client: MongoClient | null = null;
   try {
     const { id } = await params;
-    const user = verifyToken(req);
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid property ID" }, { status: 400 });
     }
 
-    client = new MongoClient(process.env.MONGODB_URI || "mongodb://localhost:27017");
-    await client.connect();
-    const db = client.db("travelexpertz");
+    const authResult = await verifyAndReconcileOwner(req);
+    if (!authResult.success || !authResult.owner) {
+      return NextResponse.json(
+        { error: authResult.error || "Unauthorized" },
+        { status: authResult.status || 401 }
+      );
+    }
+
+    const { owner } = authResult;
+    const db = await getDb();
     const collection = db.collection("ownerproperties");
 
     const property = await collection.findOne({ _id: new ObjectId(id) });
     if (!property) {
-      return NextResponse.json(
-        { error: "Property not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Property not found" }, { status: 404 });
     }
 
-    if (property.ownerId.toString() !== user.userId) {
+    // Ownership check using canonical owner IDs
+    const isOwner = owner.canonicalOwnerIds.some(
+      (cid) => property.ownerId && String(cid) === String(property.ownerId)
+    );
+
+    if (!isOwner) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Forbidden: You do not own this property" },
         { status: 403 }
       );
     }
 
-    return NextResponse.json(property);
+    return NextResponse.json({
+      success: true,
+      property: {
+        ...property,
+        _id: property._id.toString(),
+        referenceId: `YE-PROP-${property._id.toString().slice(-6).toUpperCase()}`,
+      },
+    });
   } catch (error: any) {
+    console.error("[Owner Property GET by ID] Error:", error);
     return NextResponse.json(
-      { error: error.message },
+      { error: error.message || "Failed to fetch property details" },
       { status: 500 }
     );
-  } finally {
-    if (client) await client.close();
   }
 }
 
@@ -72,56 +78,131 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  let client: MongoClient | null = null;
   try {
     const { id } = await params;
-    const user = verifyToken(req);
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid property ID" }, { status: 400 });
     }
 
-    client = new MongoClient(process.env.MONGODB_URI || "mongodb://localhost:27017");
-    await client.connect();
-    const db = client.db("travelexpertz");
-    const collection = db.collection("ownerproperties");
-
-    const property = await collection.findOne({ _id: new ObjectId(id) });
-    if (!property) {
+    const authResult = await verifyAndReconcileOwner(req);
+    if (!authResult.success || !authResult.owner) {
       return NextResponse.json(
-        { error: "Property not found" },
-        { status: 404 }
+        { error: authResult.error || "Unauthorized" },
+        { status: authResult.status || 401 }
       );
     }
 
-    if (property.ownerId.toString() !== user.userId) {
+    const { owner } = authResult;
+    const db = await getDb();
+    const collection = db.collection("ownerproperties");
+
+    const existingProperty = await collection.findOne({ _id: new ObjectId(id) });
+    if (!existingProperty) {
+      return NextResponse.json({ error: "Property not found" }, { status: 404 });
+    }
+
+    // Server-side ownership verification
+    const isOwner = owner.canonicalOwnerIds.some(
+      (cid) => existingProperty.ownerId && String(cid) === String(existingProperty.ownerId)
+    );
+
+    if (!isOwner) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Forbidden: You do not own this property" },
         { status: 403 }
       );
     }
 
     const body = await req.json();
-    const updated = await collection.findOneAndUpdate(
+
+    // Strip administrative fields
+    const sanitized: Record<string, any> = { ...body };
+    PROTECTED_ADMIN_FIELDS.forEach((f) => {
+      delete sanitized[f];
+    });
+    delete sanitized._id;
+    delete sanitized.ownerId; // Never overwrite ownership
+
+    const isDraft = sanitized.status === "draft";
+    const isSubmitting = sanitized.status === "pending" || sanitized.submitForApproval === true;
+
+    let targetStatus = existingProperty.status;
+    if (isDraft) {
+      targetStatus = "draft";
+    } else if (isSubmitting || existingProperty.status === "rejected") {
+      targetStatus = "pending";
+    }
+
+    // Preserve existing room IDs and validate rooms
+    const existingRooms = Array.isArray(existingProperty.rooms) ? existingProperty.rooms : [];
+    const updatedRooms = (Array.isArray(sanitized.rooms) ? sanitized.rooms : existingRooms).map(
+      (r: any, idx: number) => {
+        // If room matches existing ID or index, retain stable identifier
+        const matched = existingRooms.find((er: any) => er.id && String(er.id) === String(r.id));
+        const stableId = matched?.id || r.id || `${Date.now()}-${idx}`;
+
+        const rawPrice = r.price !== undefined ? r.price : (r.prices !== undefined ? r.prices : (r.pricePerNight !== undefined ? r.pricePerNight : 0));
+        const parsedPrice = Number(rawPrice) || 0;
+
+        return {
+          ...r,
+          id: String(stableId),
+          price: parsedPrice,
+          prices: parsedPrice, // dual-field compatibility for legacy consumers
+          originalPrice: r.originalPrice ? Number(r.originalPrice) : undefined,
+          maxGuests: Number(r.maxGuests) || 2,
+          availability: Math.max(Number(r.availability) || 1, 0),
+          amenities: Array.isArray(r.amenities) ? r.amenities.filter(Boolean) : [],
+          images: Array.isArray(r.images) ? r.images.filter(Boolean) : [],
+        };
+      }
+    );
+
+    // Compute derived starting price
+    let calculatedStartingPrice = Number(sanitized.price) || Number(existingProperty.price) || 0;
+    if (updatedRooms.length > 0) {
+      const roomPrices = updatedRooms
+        .map((r: any) => r.price)
+        .filter((pr: number) => pr > 0);
+      if (roomPrices.length > 0) {
+        calculatedStartingPrice = Math.min(...roomPrices);
+      }
+    }
+
+    const updateDoc: any = {
+      ...sanitized,
+      rooms: updatedRooms,
+      price: calculatedStartingPrice,
+      status: targetStatus,
+      updatedAt: new Date(),
+    };
+
+    if (targetStatus === "pending" && existingProperty.status !== "pending") {
+      updateDoc.submittedAt = new Date();
+    }
+
+    // If an approved property is edited, maintain approved status unless structural re-review requested
+    if (existingProperty.status === "approved" && !isDraft && !isSubmitting) {
+      updateDoc.status = "approved";
+    }
+
+    const updatedResult = await collection.findOneAndUpdate(
       { _id: new ObjectId(id) },
-      { $set: { ...body, updatedAt: new Date() } },
+      { $set: updateDoc },
       { returnDocument: "after" }
     );
 
-    if (!updated) {
-      return NextResponse.json(
-        { error: "Property not found" },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(updated.value);
+    return NextResponse.json({
+      success: true,
+      message: "Property updated successfully",
+      property: updatedResult ? updatedResult.value : null,
+    });
   } catch (error: any) {
+    console.error("[Owner Property PUT] Error:", error);
     return NextResponse.json(
-      { error: error.message },
+      { error: error.message || "Failed to update property" },
       { status: 500 }
     );
-  } finally {
-    if (client) await client.close();
   }
 }
 
@@ -129,43 +210,73 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  let client: MongoClient | null = null;
   try {
     const { id } = await params;
-    const user = verifyToken(req);
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid property ID" }, { status: 400 });
     }
 
-    client = new MongoClient(process.env.MONGODB_URI || "mongodb://localhost:27017");
-    await client.connect();
-    const db = client.db("travelexpertz");
-    const collection = db.collection("ownerproperties");
-
-    const property = await collection.findOne({ _id: new ObjectId(id) });
-    if (!property) {
+    const authResult = await verifyAndReconcileOwner(req);
+    if (!authResult.success || !authResult.owner) {
       return NextResponse.json(
-        { error: "Property not found" },
-        { status: 404 }
+        { error: authResult.error || "Unauthorized" },
+        { status: authResult.status || 401 }
       );
     }
 
-    if (property.ownerId.toString() !== user.userId) {
+    const { owner } = authResult;
+    const db = await getDb();
+    const collection = db.collection("ownerproperties");
+    const bookingsCol = db.collection("bookings");
+
+    const property = await collection.findOne({ _id: new ObjectId(id) });
+    if (!property) {
+      return NextResponse.json({ error: "Property not found" }, { status: 404 });
+    }
+
+    // Ownership check
+    const isOwner = owner.canonicalOwnerIds.some(
+      (cid) => property.ownerId && String(cid) === String(property.ownerId)
+    );
+
+    if (!isOwner) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Forbidden: You do not own this property" },
         { status: 403 }
       );
     }
 
-    await collection.deleteOne({ _id: new ObjectId(id) });
+    // Guardrail: Check for existing bookings
+    const propertyObjectId = new ObjectId(id);
+    const existingBookingsCount = await bookingsCol.countDocuments({
+      $or: [
+        { hotelId: propertyObjectId },
+        { homestayId: propertyObjectId },
+        { propertyId: propertyObjectId },
+      ],
+    });
 
-    return NextResponse.json({ message: "Property deleted" });
+    if (existingBookingsCount > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Destructive deletion is prohibited because this property has active or historical booking records. You may deactivate the property instead.",
+        },
+        { status: 400 }
+      );
+    }
+
+    await collection.deleteOne({ _id: propertyObjectId });
+
+    return NextResponse.json({
+      success: true,
+      message: "Property deleted successfully",
+    });
   } catch (error: any) {
+    console.error("[Owner Property DELETE] Error:", error);
     return NextResponse.json(
-      { error: error.message },
+      { error: error.message || "Failed to delete property" },
       { status: 500 }
     );
-  } finally {
-    if (client) await client.close();
   }
 }

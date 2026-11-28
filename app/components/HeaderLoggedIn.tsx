@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { UserRound, LayoutDashboard, Building2, ChevronRight } from "lucide-react";
+import OwnerProfileDropdown from "./OwnerProfileDropdown";
 
 type HeaderLoggedInProps = {
   currentPage?:
@@ -22,6 +24,8 @@ type HeaderLoggedInProps = {
   userName?: string;
   isHeroPage?: boolean;
   solidHeader?: boolean;
+  isOwner?: boolean;
+  ownerProfile?: { profileImage?: string; ownerName?: string } | null;
 };
 
 const navItems: Array<{
@@ -44,6 +48,8 @@ export default function HeaderLoggedIn({
   userName = "User",
   isHeroPage = false,
   solidHeader = false,
+  isOwner = false,
+  ownerProfile = null,
 }: HeaderLoggedInProps) {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -60,6 +66,9 @@ export default function HeaderLoggedIn({
 
   const handleLogout = () => {
     localStorage.removeItem("user");
+    localStorage.removeItem("ownerToken");
+    localStorage.removeItem("token");
+    localStorage.removeItem("owner");
     window.location.href = "/";
   };
 
@@ -81,7 +90,7 @@ export default function HeaderLoggedIn({
         }}
       >
         <div
-          className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14"
+          className="w-full max-w-[1200px] mx-auto px-4"
           style={{
             position: "relative",
           }}
@@ -90,7 +99,7 @@ export default function HeaderLoggedIn({
             <Link
               href="/"
               aria-label="YatraExpertz Home"
-              className="relative flex items-center justify-center shrink-0 overflow-hidden header-logo-link"
+              className="relative flex items-center justify-center shrink-0 overflow-hidden header-logo-link transition-transform hover:scale-105"
               style={{
                 height: "40px",
                 width: "58px",
@@ -125,9 +134,9 @@ export default function HeaderLoggedIn({
                     aria-current={isActive ? "page" : undefined}
                     className="nav-link"
                     style={{
-                      fontSize: "1.05rem",
-                      fontWeight: "500",
-                      padding: "0.5rem 0.25rem",
+                      fontSize: "0.95rem",
+                      fontWeight: "600",
+                      padding: "0.7rem 0.35rem",
                       color: isActive
                         ? "#0B6DFF"
                         : isHeroPage && !scrolled
@@ -138,7 +147,7 @@ export default function HeaderLoggedIn({
                       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
                       cursor: "pointer",
                       position: "relative",
-                      paddingBottom: "0.25rem",
+                      paddingBottom: "0.35rem",
                       borderBottom: isActive
                         ? "2px solid #0B6DFF"
                         : "2px solid transparent",
@@ -177,50 +186,10 @@ export default function HeaderLoggedIn({
                 marginLeft: "auto",
               }}
             >
-              {/* Wishlist Icon */}
-              <Link
-                href="/user/wishlist"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  color: scrolled ? "var(--primary)" : "white",
-                  transition: "transform 0.2s ease, color 0.2s ease",
-                  padding: "0.5rem",
-                  borderRadius: "0.5rem",
-                  height: "fit-content",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "scale(1.15)";
-                  e.currentTarget.style.backgroundColor = scrolled
-                    ? "rgba(0, 102, 204, 0.1)"
-                    : "rgba(255, 255, 255, 0.2)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "scale(1)";
-                  e.currentTarget.style.backgroundColor = "transparent";
-                }}
-              >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "1.5rem" }}
-                >
-                  favorite
-                </span>
-              </Link>
-
-              {/* Bookings Icon and Profile - grouped together */}
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.3rem",
-                }}
-              >
-                {/* Bookings Icon */}
+              {/* Wishlist Icon — hidden for property owners */}
+              {!isOwner && (
                 <Link
-                  href="/user/bookings"
+                  href="/user/wishlist"
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -247,209 +216,260 @@ export default function HeaderLoggedIn({
                     className="material-symbols-outlined"
                     style={{ fontSize: "1.5rem" }}
                   >
-                    calendar_month
+                    favorite
                   </span>
                 </Link>
+              )}
 
-                {/* Profile Dropdown */}
-                <div
-                  style={{
-                    position: "relative",
-                  }}
-                >
-                  <button
-                    onClick={() => setShowProfileMenu(!showProfileMenu)}
+              {/* Bookings Icon and Profile - grouped together */}
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                }}
+              >
+                {/* Bookings Icon — hidden for property owners */}
+                {!isOwner && (
+                  <Link
+                    href="/user/bookings"
                     style={{
-                      display: "flex",
+                      display: "inline-flex",
                       alignItems: "center",
-                      gap: "0.5rem",
-                      backgroundColor: "transparent",
-                      border: `2px solid ${scrolled ? "var(--primary)" : "white"}`,
-                      borderRadius: "0.5rem",
-                      padding: "0.6rem 0.85rem",
+                      justifyContent: "center",
                       cursor: "pointer",
-                      fontWeight: 600,
-                      fontSize: "0.95rem",
                       color: scrolled ? "var(--primary)" : "white",
-                      transition: "all 0.2s ease",
-                      whiteSpace: "nowrap",
+                      transition: "transform 0.2s ease, color 0.2s ease",
+                      padding: "0.5rem",
+                      borderRadius: "0.5rem",
+                      height: "fit-content",
                     }}
                     onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = "scale(1.15)";
                       e.currentTarget.style.backgroundColor = scrolled
-                        ? "var(--primary)"
-                        : "white";
-                      e.currentTarget.style.color = scrolled
-                        ? "white"
-                        : "var(--primary)";
+                        ? "rgba(0, 102, 204, 0.1)"
+                        : "rgba(255, 255, 255, 0.2)";
                     }}
                     onMouseLeave={(e) => {
-                      if (!showProfileMenu) {
-                        e.currentTarget.style.backgroundColor = "transparent";
-                        e.currentTarget.style.color = scrolled
-                          ? "var(--primary)"
-                          : "white";
-                      }
+                      e.currentTarget.style.transform = "scale(1)";
+                      e.currentTarget.style.backgroundColor = "transparent";
                     }}
                   >
                     <span
                       className="material-symbols-outlined"
-                      style={{ fontSize: "1.25rem" }}
+                      style={{ fontSize: "1.5rem" }}
                     >
-                      account_circle
+                      calendar_month
                     </span>
-                    <span>{userName}</span>
-                  </button>
+                  </Link>
+                )}
 
-                  {showProfileMenu && (
-                    <div
+                {/* Profile Dropdown — owner gets circular photo, travellers get existing button */}
+                {isOwner && ownerProfile ? (
+                  <OwnerProfileDropdown
+                    profileImage={ownerProfile.profileImage}
+                    ownerName={ownerProfile.ownerName}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      position: "relative",
+                    }}
+                  >
+                    <button
+                      onClick={() => setShowProfileMenu(!showProfileMenu)}
                       style={{
-                        position: "absolute",
-                        top: "100%",
-                        right: 0,
-                        marginTop: "0.5rem",
-                        backgroundColor: "white",
-                        border: "1px solid var(--border-200)",
-                        borderRadius: "0.5rem",
-                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                        zIndex: 1000,
-                        minWidth: "auto",
-                        overflow: "visible",
                         display: "flex",
-                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        backgroundColor: "transparent",
+                        border: `2px solid ${scrolled ? "var(--primary)" : "white"}`,
+                        borderRadius: "0.5rem",
+                        padding: "0.6rem 0.85rem",
+                        cursor: "pointer",
+                        fontWeight: 600,
+                        fontSize: "0.95rem",
+                        color: scrolled ? "var(--primary)" : "white",
+                        transition: "all 0.2s ease",
                         whiteSpace: "nowrap",
                       }}
-                      onMouseLeave={() => setShowProfileMenu(false)}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = scrolled
+                          ? "var(--primary)"
+                          : "white";
+                        e.currentTarget.style.color = scrolled
+                          ? "white"
+                          : "var(--primary)";
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!showProfileMenu) {
+                          e.currentTarget.style.backgroundColor = "transparent";
+                          e.currentTarget.style.color = scrolled
+                            ? "var(--primary)"
+                            : "white";
+                        }
+                      }}
                     >
-                      <Link
-                        href="/user/profile"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          padding: "0.75rem 1rem",
-                          color: "var(--primary)",
-                          textDecoration: "none",
-                          fontSize: "0.9rem",
-                          transition: "background-color 0.2s ease",
-                          borderRight: "1px solid var(--border-200)",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f3f4f6";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: "1.25rem" }}
                       >
-                        My Profile
-                      </Link>
-                      <Link
-                        href="/user/bookings"
+                        account_circle
+                      </span>
+                      <span>{userName}</span>
+                    </button>
+
+                    {showProfileMenu && (
+                      <div
                         style={{
+                          position: "absolute",
+                          top: "100%",
+                          right: 0,
+                          marginTop: "0.5rem",
+                          backgroundColor: "white",
+                          border: "1px solid var(--border-200)",
+                          borderRadius: "0.5rem",
+                          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
+                          zIndex: 1000,
+                          minWidth: "auto",
+                          overflow: "visible",
                           display: "flex",
-                          alignItems: "center",
-                          padding: "0.75rem 1rem",
-                          color: "var(--primary)",
-                          textDecoration: "none",
-                          fontSize: "0.9rem",
-                          transition: "background-color 0.2s ease",
-                          borderRight: "1px solid var(--border-200)",
+                          flexDirection: "row",
+                          whiteSpace: "nowrap",
                         }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f3f4f6";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
+                        onMouseLeave={() => setShowProfileMenu(false)}
                       >
-                        My Bookings
-                      </Link>
-                      <Link
-                        href="/user/cab-bookings"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          padding: "0.75rem 1rem",
-                          color: "var(--primary)",
-                          textDecoration: "none",
-                          fontSize: "0.9rem",
-                          transition: "background-color 0.2s ease",
-                          borderRight: "1px solid var(--border-200)",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f3f4f6";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
-                      >
-                        Cab bookings
-                      </Link>
-                      <Link
-                        href="/user/wishlist"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          padding: "0.75rem 1rem",
-                          color: "var(--primary)",
-                          textDecoration: "none",
-                          fontSize: "0.9rem",
-                          transition: "background-color 0.2s ease",
-                          borderRight: "1px solid var(--border-200)",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f3f4f6";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
-                      >
-                        Wishlist
-                      </Link>
-                      <Link
-                        href="/user/transactions"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          padding: "0.75rem 1rem",
-                          color: "var(--primary)",
-                          textDecoration: "none",
-                          fontSize: "0.9rem",
-                          transition: "background-color 0.2s ease",
-                          borderRight: "1px solid var(--border-200)",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f3f4f6";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
-                      >
-                        Transactions
-                      </Link>
-                      <button
-                        onClick={handleLogout}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          padding: "0.75rem 1rem",
-                          color: "#dc2626",
-                          backgroundColor: "transparent",
-                          border: "none",
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          transition: "background-color 0.2s ease",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#fee2e2";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
-                      >
-                        Logout
-                      </button>
-                    </div>
-                  )}
-                </div>
+                        <Link
+                          href="/user/profile"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            padding: "0.75rem 1rem",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            fontSize: "0.9rem",
+                            transition: "background-color 0.2s ease",
+                            borderRight: "1px solid var(--border-200)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#f3f4f6";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          My Profile
+                        </Link>
+                        <Link
+                          href="/user/bookings"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            padding: "0.75rem 1rem",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            fontSize: "0.9rem",
+                            transition: "background-color 0.2s ease",
+                            borderRight: "1px solid var(--border-200)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#f3f4f6";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          My Bookings
+                        </Link>
+                        <Link
+                          href="/user/cab-bookings"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            padding: "0.75rem 1rem",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            fontSize: "0.9rem",
+                            transition: "background-color 0.2s ease",
+                            borderRight: "1px solid var(--border-200)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#f3f4f6";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          Cab bookings
+                        </Link>
+                        <Link
+                          href="/user/wishlist"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            padding: "0.75rem 1rem",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            fontSize: "0.9rem",
+                            transition: "background-color 0.2s ease",
+                            borderRight: "1px solid var(--border-200)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#f3f4f6";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          Wishlist
+                        </Link>
+                        <Link
+                          href="/user/transactions"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            padding: "0.75rem 1rem",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            fontSize: "0.9rem",
+                            transition: "background-color 0.2s ease",
+                            borderRight: "1px solid var(--border-200)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#f3f4f6";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          Transactions
+                        </Link>
+                        <button
+                          onClick={handleLogout}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            padding: "0.75rem 1rem",
+                            color: "#dc2626",
+                            backgroundColor: "transparent",
+                            border: "none",
+                            cursor: "pointer",
+                            fontSize: "0.9rem",
+                            transition: "background-color 0.2s ease",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#fee2e2";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          Logout
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -537,7 +557,7 @@ export default function HeaderLoggedIn({
         style={{
           position: "fixed",
           inset: 0,
-          top: "64px",
+          top: "76px",
           backgroundColor: "rgba(0, 0, 0, 0.4)",
           backdropFilter: "blur(4px)",
           zIndex: 9997,
@@ -553,10 +573,10 @@ export default function HeaderLoggedIn({
         className="lg:hidden"
         style={{
           position: "fixed",
-          top: "64px",
+          top: "76px",
           right: 0,
           width: "min(320px, 85vw)",
-          height: "calc(100vh - 64px)",
+          height: "calc(100vh - 76px)",
           backgroundColor: "white",
           boxShadow: "-8px 0 30px rgba(0, 0, 0, 0.15)",
           zIndex: 9998,
@@ -648,119 +668,162 @@ export default function HeaderLoggedIn({
           })}
 
           {/* Mobile User Menu */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              borderTop: "1px solid #f1f5f9",
-              marginTop: "1rem",
-              paddingTop: "1rem",
-              animation: "slideInRight 0.3s ease forwards",
-              animationDelay: "0.35s",
-              opacity: 0,
-            }}
-          >
-            <div
-              style={{
-                padding: "0.75rem 1.5rem",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.75rem",
-              }}
-            >
-              <div
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "12px",
-                  background:
-                    "linear-gradient(135deg, var(--primary) 0%, #0052a3 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "white",
-                  boxShadow: "0 4px 12px rgba(0, 102, 204, 0.3)",
-                }}
-              >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "1.25rem" }}
-                >
-                  person
-                </span>
-              </div>
-              <div>
-                <p
-                  style={{
-                    fontWeight: 600,
-                    fontSize: "0.95rem",
-                    color: "#1f2937",
-                    marginBottom: "0.125rem",
-                  }}
-                >
-                  {userName}
-                </p>
-                <p
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "#94a3b8",
-                  }}
-                >
-                  Manage your account
-                </p>
-              </div>
-            </div>
-
+          {isOwner && ownerProfile ? (
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
-                padding: "0.5rem 0",
+                borderTop: "1px solid #f1f5f9",
+                marginTop: "1rem",
+                paddingTop: "1rem",
+                animation: "slideInRight 0.3s ease forwards",
+                animationDelay: "0.35s",
+                opacity: 0,
               }}
             >
-              {[
-                {
-                  href: "/user/profile",
-                  label: "My Profile",
-                  icon: "account_circle",
-                },
-                {
-                  href: "/user/bookings",
-                  label: "My Bookings",
-                  icon: "calendar_month",
-                },
-                {
-                  href: "/user/cab-bookings",
-                  label: "Cab bookings",
-                  icon: "directions_car",
-                },
-                { href: "/user/wishlist", label: "Wishlist", icon: "favorite" },
-                {
-                  href: "/user/transactions",
-                  label: "Transactions",
-                  icon: "receipt_long",
-                },
-              ].map((item, index) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
+              <div
+                style={{
+                  padding: "0.75rem 1.5rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
+                {ownerProfile.profileImage ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={ownerProfile.profileImage}
+                    alt={ownerProfile.ownerName || "Owner"}
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "50%",
+                      objectFit: "cover",
+                      border: "2px solid #0066CC",
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "50%",
+                      background: "linear-gradient(135deg, #0066CC 0%, #004C99 100%)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "white",
+                      fontWeight: 700,
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    {(() => {
+                      const name = ownerProfile.ownerName || userName || "Owner";
+                      const parts = name.trim().split(/\s+/).filter(Boolean);
+                      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+                    })()}
+                  </div>
+                )}
+                <div>
+                  <p
+                    style={{
+                      fontWeight: 600,
+                      fontSize: "0.95rem",
+                      color: "#1f2937",
+                      marginBottom: "0.125rem",
+                    }}
+                  >
+                    {ownerProfile.ownerName || userName}
+                  </p>
+                  <p
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "#0066CC",
+                      fontWeight: 500,
+                    }}
+                  >
+                    Property Owner
+                  </p>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  padding: "0.5rem 0",
+                }}
+              >
+                {[
+                  { href: "/owner/profile", label: "My Profile", icon: UserRound },
+                  { href: "/owner/dashboard", label: "Dashboard", icon: LayoutDashboard },
+                  { href: "/owner/properties/add", label: "List Property", icon: Building2 },
+                ].map((item, index) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      style={{
+                        padding: "0.875rem 1.5rem",
+                        fontSize: "0.9rem",
+                        fontWeight: "500",
+                        color: "#1e293b",
+                        textDecoration: "none",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                        animation: `slideInRight 0.3s ease forwards`,
+                        animationDelay: `${0.4 + index * 0.05}s`,
+                        opacity: 0,
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = "#EFF6FF";
+                        e.currentTarget.style.paddingLeft = "1.75rem";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = "transparent";
+                        e.currentTarget.style.paddingLeft = "1.5rem";
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <Icon size={18} color="#0066CC" />
+                        <span>{item.label}</span>
+                      </div>
+                      <ChevronRight size={16} color="#94A3B8" />
+                    </Link>
+                  );
+                })}
+
+                <button
+                  onClick={() => {
+                    handleLogout();
+                    setMobileMenuOpen(false);
+                  }}
                   style={{
                     padding: "0.875rem 1.5rem",
+                    marginTop: "0.5rem",
                     fontSize: "0.9rem",
                     fontWeight: "500",
-                    color: "#4b5563",
-                    textDecoration: "none",
+                    color: "#dc2626",
+                    backgroundColor: "transparent",
+                    border: "none",
+                    borderTop: "1px solid #fee2e2",
+                    cursor: "pointer",
+                    textAlign: "left",
                     display: "flex",
                     alignItems: "center",
                     gap: "0.75rem",
                     transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
                     animation: `slideInRight 0.3s ease forwards`,
-                    animationDelay: `${0.4 + index * 0.05}s`,
+                    animationDelay: "0.6s",
                     opacity: 0,
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = "#f8fafc";
+                    e.currentTarget.style.backgroundColor = "#fef2f2";
                     e.currentTarget.style.paddingLeft = "1.75rem";
                   }}
                   onMouseLeave={(e) => {
@@ -770,57 +833,189 @@ export default function HeaderLoggedIn({
                 >
                   <span
                     className="material-symbols-outlined"
-                    style={{ fontSize: "1.25rem", color: "#94a3b8" }}
+                    style={{ fontSize: "1.25rem" }}
                   >
-                    {item.icon}
+                    logout
                   </span>
-                  {item.label}
-                </Link>
-              ))}
-
-              <button
-                onClick={() => {
-                  handleLogout();
-                  setMobileMenuOpen(false);
-                }}
+                  Logout
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                borderTop: "1px solid #f1f5f9",
+                marginTop: "1rem",
+                paddingTop: "1rem",
+                animation: "slideInRight 0.3s ease forwards",
+                animationDelay: "0.35s",
+                opacity: 0,
+              }}
+            >
+              <div
                 style={{
-                  padding: "0.875rem 1.5rem",
-                  marginTop: "0.5rem",
-                  fontSize: "0.9rem",
-                  fontWeight: "500",
-                  color: "#dc2626",
-                  backgroundColor: "transparent",
-                  border: "none",
-                  borderTop: "1px solid #fee2e2",
-                  cursor: "pointer",
-                  textAlign: "left",
+                  padding: "0.75rem 1.5rem",
                   display: "flex",
                   alignItems: "center",
                   gap: "0.75rem",
-                  transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-                  animation: `slideInRight 0.3s ease forwards`,
-                  animationDelay: "0.6s",
-                  opacity: 0,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = "#fef2f2";
-                  e.currentTarget.style.paddingLeft = "1.75rem";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = "transparent";
-                  e.currentTarget.style.paddingLeft = "1.5rem";
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "1.25rem" }}
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "12px",
+                    background:
+                      "linear-gradient(135deg, var(--primary) 0%, #0052a3 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "white",
+                    boxShadow: "0 4px 12px rgba(0, 102, 204, 0.3)",
+                  }}
                 >
-                  logout
-                </span>
-                Logout
-              </button>
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: "1.25rem" }}
+                  >
+                    person
+                  </span>
+                </div>
+                <div>
+                  <p
+                    style={{
+                      fontWeight: 600,
+                      fontSize: "0.95rem",
+                      color: "#1f2937",
+                      marginBottom: "0.125rem",
+                    }}
+                  >
+                    {userName}
+                  </p>
+                  <p
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "#94a3b8",
+                    }}
+                  >
+                    Manage your account
+                  </p>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  padding: "0.5rem 0",
+                }}
+              >
+                {[
+                  {
+                    href: "/user/profile",
+                    label: "My Profile",
+                    icon: "account_circle",
+                  },
+                  {
+                    href: "/user/bookings",
+                    label: "My Bookings",
+                    icon: "calendar_month",
+                  },
+                  {
+                    href: "/user/cab-bookings",
+                    label: "Cab bookings",
+                    icon: "directions_car",
+                  },
+                  { href: "/user/wishlist", label: "Wishlist", icon: "favorite" },
+                  {
+                    href: "/user/transactions",
+                    label: "Transactions",
+                    icon: "receipt_long",
+                  },
+                ].map((item, index) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      padding: "0.875rem 1.5rem",
+                      fontSize: "0.9rem",
+                      fontWeight: "500",
+                      color: "#4b5563",
+                      textDecoration: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.75rem",
+                      transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                      animation: `slideInRight 0.3s ease forwards`,
+                      animationDelay: `${0.4 + index * 0.05}s`,
+                      opacity: 0,
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = "#f8fafc";
+                      e.currentTarget.style.paddingLeft = "1.75rem";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                      e.currentTarget.style.paddingLeft = "1.5rem";
+                    }}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: "1.25rem", color: "#94a3b8" }}
+                    >
+                      {item.icon}
+                    </span>
+                    {item.label}
+                  </Link>
+                ))}
+
+                <button
+                  onClick={() => {
+                    handleLogout();
+                    setMobileMenuOpen(false);
+                  }}
+                  style={{
+                    padding: "0.875rem 1.5rem",
+                    marginTop: "0.5rem",
+                    fontSize: "0.9rem",
+                    fontWeight: "500",
+                    color: "#dc2626",
+                    backgroundColor: "transparent",
+                    border: "none",
+                    borderTop: "1px solid #fee2e2",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.75rem",
+                    transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                    animation: `slideInRight 0.3s ease forwards`,
+                    animationDelay: "0.6s",
+                    opacity: 0,
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = "#fef2f2";
+                    e.currentTarget.style.paddingLeft = "1.75rem";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "transparent";
+                    e.currentTarget.style.paddingLeft = "1.5rem";
+                  }}
+                >
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: "1.25rem" }}
+                  >
+                    logout
+                  </span>
+                  Logout
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </nav>
       </div>
 
@@ -871,9 +1066,33 @@ export default function HeaderLoggedIn({
 
           header > div {
             width: 100%;
-            max-width: 1440px !important;
-            padding-left: 3.5rem !important;
-            padding-right: 2rem !important;
+            max-width: 1200px !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+          }
+
+          .travel-header-row {
+            position: relative;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            height: 76px !important;
+            width: 100% !important;
+          }
+
+          .travel-header-row > a {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+          }
+
+          .travel-header-row .travel-header-nav {
+            position: static !important;
+            transform: none !important;
+            width: auto !important;
+            max-width: none !important;
+            justify-content: flex-start !important;
+            margin: 0 !important;
           }
 
           .header-mobile-menu-toggle {
@@ -905,6 +1124,8 @@ export default function HeaderLoggedIn({
           .travel-header-nav .nav-link {
             flex: 0 0 auto;
             font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            padding: 0.7rem 0.35rem !important;
             white-space: nowrap;
           }
         }
@@ -915,6 +1136,7 @@ export default function HeaderLoggedIn({
           }
           .travel-header-nav .nav-link {
             font-size: 0.95rem !important;
+            font-weight: 600 !important;
             padding-left: 0.35rem !important;
             padding-right: 0.35rem !important;
           }
@@ -926,6 +1148,7 @@ export default function HeaderLoggedIn({
           }
           .travel-header-nav .nav-link {
             font-size: 0.88rem !important;
+            font-weight: 600 !important;
             padding-left: 0.22rem !important;
             padding-right: 0.22rem !important;
           }
@@ -937,6 +1160,7 @@ export default function HeaderLoggedIn({
           }
           .travel-header-nav .nav-link {
             font-size: 0.78rem !important;
+            font-weight: 600 !important;
             padding-left: 0.16rem !important;
             padding-right: 0.16rem !important;
           }
