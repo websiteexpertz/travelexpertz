@@ -19,14 +19,14 @@ export default function RootLayoutClient({
   const heroPages = ["/", "/home", "/hotels", "/homestays", "/packages"];
   const isHeroPage = heroPages.includes(pathname || "");
 
-  // Apply navbar spacing to all non-hero pages
-  const shouldApplySpacing = !isHeroPage;
+  // Apply navbar spacing to all non-hero public pages (exclude admin and owner dashboards)
+  const shouldApplySpacing = !isHeroPage && !isAdminPage && !isOwnerPage;
 
   return (
     <>
       <GoogleAnalytics />
       <CookieConsent />
-      <WhatsAppChat />
+      {!isAdminPage && !isOwnerPage && <WhatsAppChat />}
 
       <div className={shouldApplySpacing ? "navbar-spacing-wrapper" : ""}>
         {children}
