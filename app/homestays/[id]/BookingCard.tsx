@@ -8,8 +8,16 @@ interface BookingCardProps {
   basePrice: number;
   rating: number;
   reviews: number;
-  rooms: any[];
+  rooms: BookableRoom[];
 }
+
+type BookableRoom = {
+  id?: string;
+  _id?: string;
+  roomId?: string;
+  type?: string;
+  price?: number;
+};
 
 export default function BookingCard({
   homestayId,
@@ -23,8 +31,9 @@ export default function BookingCard({
   const [checkout, setCheckout] = useState("");
   const [guests, setGuests] = useState(2);
   const [selectedRoom, setSelectedRoom] = useState("");
+  const [startingReview, setStartingReview] = useState(false);
 
-  const handleBookNow = () => {
+  const handleBookNow = async () => {
     if (!checkin || !checkout) {
       alert("Please select check-in and check-out dates");
       return;
@@ -35,11 +44,39 @@ export default function BookingCard({
       return;
     }
 
-    const roomId = selectedRoom || rooms[0]?.id;
-
-    router.push(
-      `/booking?homestayId=${homestayId}&roomId=${roomId}&checkin=${checkin}&checkout=${checkout}&guests=${guests}`
-    );
+    const roomId = selectedRoom || rooms[0]?.id || rooms[0]?._id || rooms[0]?.roomId;
+    if (!roomId) {
+      alert("No bookable room is configured for this property.");
+      return;
+    }
+    setStartingReview(true);
+    try {
+      const response = await fetch("/api/booking-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          propertyType: "homestay",
+          propertyId: homestayId,
+          roomId: String(roomId),
+          checkIn: checkin,
+          checkOut: checkout,
+          rooms: 1,
+          guests,
+          paymentOption: "full",
+          guestDetails: {},
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.quote) {
+        throw new Error(data.error || "Unable to prepare booking review.");
+      }
+      router.push("/booking/review");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Unable to prepare booking review.");
+    } finally {
+      setStartingReview(false);
+    }
   };
 
   const calculateNights = () => {
@@ -218,9 +255,9 @@ export default function BookingCard({
             }}
           >
             <option value="">Choose a room...</option>
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.type} - ₹{room.price}/night
+          {rooms.map((room) => (
+              <option key={room.id || room._id || room.roomId} value={room.id || room._id || room.roomId}>
+                {room.type || "Room"} - ₹{room.price ?? "Rate unavailable"}/night
               </option>
             ))}
           </select>
@@ -230,6 +267,7 @@ export default function BookingCard({
       {/* Book Button */}
       <button
         onClick={handleBookNow}
+        disabled={startingReview}
         style={{
           width: "100%",
           padding: "1rem",
@@ -249,7 +287,7 @@ export default function BookingCard({
           e.currentTarget.style.backgroundColor = "#e11d48";
         }}
       >
-        Reserve
+        {startingReview ? "Preparing review..." : "Continue to Booking Review"}
       </button>
 
       {/* Price Breakdown */}
@@ -308,7 +346,7 @@ export default function BookingCard({
           marginTop: "1rem",
         }}
       >
-        You won't be charged yet
+          You won&apos;t be charged yet
       </p>
     </div>
   );

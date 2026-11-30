@@ -1,0 +1,242 @@
+.shell {
+  min-height: calc(100vh - var(--navbar-height-desktop));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px 48px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at top right, rgba(0, 102, 204, 0.08), transparent 42%),
+    radial-gradient(circle at bottom left, rgba(15, 41, 69, 0.06), transparent 46%),
+    #f4f7fa;
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 32px 32px 28px;
+  box-shadow:
+    0 20px 50px rgba(15, 41, 69, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+  border: 1px solid #e8eef5;
+  box-sizing: border-box;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.logo {
+  margin-bottom: 10px;
+}
+
+.lockBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+
+.subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.tabs {
+  display: flex;
+  background: #f1f5f9;
+  border-radius: 50px;
+  padding: 4px;
+  margin-bottom: 22px;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 50px;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: transparent;
+  color: #64748b;
+}
+
+.tabActive {
+  background: linear-gradient(135deg, #0066cc, #0052a3);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 102, 204, 0.28);
+}
+
+.errorBox {
+  padding: 0.75rem 0.9rem;
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.formGroup {
+  margin-bottom: 16px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: #334155;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  font-size: 15px;
+  color: #0f172a;
+  background: #fff;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input:focus {
+  border-color: #0066cc;
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.12);
+}
+
+.passwordWrap {
+  position: relative;
+}
+
+.passwordInput {
+  padding-right: 44px;
+}
+
+.togglePassword {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #94a3b8;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.togglePassword:hover {
+  color: #475569;
+}
+
+.forgotRow {
+  text-align: right;
+  margin: -4px 0 18px;
+}
+
+.forgotLink {
+  color: #0066cc;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgotLink:hover {
+  text-decoration: underline;
+}
+
+.submitButton {
+  width: 100%;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, #0066cc, #0052a3);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.submitButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(0, 102, 204, 0.28);
+}
+
+.submitOwner {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+}
+
+.submitOwner:hover:not(:disabled) {
+  box-shadow: 0 8px 18px rgba(22, 163, 74, 0.28);
+}
+
+.submitButton:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.footerNote {
+  margin: 22px 0 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.registerLink {
+  color: #0066cc;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.registerLink:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .shell {
+    min-height: calc(100vh - var(--navbar-height-mobile));
+  }
+
+  .card {
+    padding: 24px 20px 22px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .shell {
+    min-height: calc(100vh - var(--navbar-height-tablet));
+  }
+}

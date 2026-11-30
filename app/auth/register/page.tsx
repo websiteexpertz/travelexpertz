@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/app/components/Header";
+import { safeInternalPath } from "@/app/components/bookingReviewClient";
 import Link from "next/link";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
+  // Read the return destination on the client only. Only internal, validated
+  // paths are honoured to prevent open redirects.
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("redirect");
+    setRedirectTo(safeInternalPath(value));
+  }, []);
   const [accountType, setAccountType] = useState<"user" | "owner">("user");
   const [step, setStep] = useState(1); // 1: email, 2: OTP, 3: password
   const [formData, setFormData] = useState({
@@ -150,9 +158,10 @@ export default function RegisterPage() {
 
         setMessage("Account created successfully! Logging you in...");
 
-        // Auto-login after registration
+        // Auto-login after registration. If registration started from a property
+        // booking, resume the booking review; otherwise use the role dashboard.
         setTimeout(() => {
-          router.push(isOwner ? "/owner/dashboard" : "/user/profile");
+          router.push(redirectTo || (isOwner ? "/owner/dashboard" : "/user/profile"));
         }, 1000);
       } else {
         setError(data.error || "Registration failed");

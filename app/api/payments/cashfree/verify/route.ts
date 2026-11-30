@@ -1,4 +1,4 @@
-import { ObjectId } from "mongodb";
+import { ObjectId, type Document } from "mongodb";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { enqueueBookingConfirmedNotifications } from "@/lib/services/notifications/queue";
@@ -8,6 +8,66 @@ const cashfreeBaseUrl =
   process.env.CASHFREE_ENV === "production"
     ? "https://api.cashfree.com/pg"
     : "https://sandbox.cashfree.com/pg";
+
+function amountMatches(value: unknown, expected: number): boolean {
+  const amount = Number(value);
+  return Number.isFinite(amount) && Math.round(amount * 100) === Math.round(expected * 100);
+}
+
+async function decrementConfirmedInventory(
+  db: Awaited<ReturnType<typeof getDb>>,
+  booking: Document,
+): Promise<boolean> {
+  const roomId = String(booking.roomId || "");
+  if (!roomId) return false;
+
+  const propertyId = booking.hotelId || booking.homestayId;
+  if (!propertyId) return false;
+  const propertyObjectId = ObjectId.isValid(String(propertyId))
+    ? new ObjectId(String(propertyId))
+    : null;
+  const propertyIdValue = propertyObjectId || propertyId;
+  const preferredCollection =
+    booking.propertySource === "ownerproperties"
+      ? ["ownerproperties", "hotels", "homestays"]
+      : [booking.hotelId ? "hotels" : "homestays", "ownerproperties"];
+  const units = Math.max(1, Number(booking.rooms || booking.roomsCount) || 1);
+
+  for (const collectionName of preferredCollection) {
+    const collection = db.collection(collectionName);
+    const property =
+      (await collection.findOne({ _id: propertyIdValue as unknown as ObjectId })) ||
+      (await collection.findOne({ _id: String(propertyId) as unknown as ObjectId }));
+    if (!property) continue;
+    if (roomId === "__property__") {
+      if (!Number.isFinite(Number(property.availability))) continue;
+      const propertyResult = await collection.updateOne(
+        { _id: property._id, availability: { $gte: units } },
+        { $inc: { availability: -units } },
+      );
+      if (propertyResult.modifiedCount > 0) return true;
+      continue;
+    }
+    if (!Array.isArray(property.rooms)) continue;
+    const room = property.rooms.find((candidate: Record<string, unknown>) =>
+      [candidate.id, candidate._id, candidate.roomId].some(
+        (candidateId) => candidateId != null && String(candidateId) === roomId,
+      ),
+    );
+    if (!room || !Number.isFinite(Number(room.availability))) continue;
+    const roomKey = room.id != null ? "id" : room._id != null ? "_id" : "roomId";
+    const roomValue = room[roomKey];
+    const result = await collection.updateOne(
+      {
+        _id: property._id,
+        rooms: { $elemMatch: { [roomKey]: roomValue, availability: { $gte: units } } },
+      },
+      { $inc: { "rooms.$.availability": -units } },
+    );
+    if (result.modifiedCount > 0) return true;
+  }
+  return false;
+}
 
 export async function POST(request: Request) {
   try {
@@ -27,46 +87,48 @@ export async function POST(request: Request) {
     const appId = process.env.CASHFREE_APP_ID;
     const secretKey = process.env.CASHFREE_SECRET_KEY;
 
-    if (booking.cashfreeOrderId.startsWith("DEV_") || !appId || !secretKey) {
+    if (booking.cashfreeOrderId.startsWith("DEV_")) {
       if (process.env.NODE_ENV !== "production") {
-        const isAlreadyPaid = booking.paymentStatus === "paid" && booking.bookingStatus === "confirmed";
-
-        if (!isAlreadyPaid) {
-          await bookings.updateOne(
-            { _id: new ObjectId(bookingId) },
-            {
-              $set: {
-                paymentStatus: "paid",
-                bookingStatus: "confirmed",
-                paymentGateway: "cashfree_simulated",
-                paymentId: booking.cashfreeOrderId,
-                paymentMethod: "simulated",
-                paidAt: new Date(),
-                updatedAt: new Date(),
-              },
-            }
-          );
-
-          const propertyId = booking.hotelId || booking.homestayId;
-          const propertyCollection = booking.hotelId ? "hotels" : "homestays";
-          if (propertyId && booking.roomId) {
-            await db.collection(propertyCollection).updateOne(
-              { _id: new ObjectId(propertyId), "rooms.id": booking.roomId },
-              { $inc: { "rooms.$.availability": -1 } }
-            );
-          }
+        if (!amountMatches(booking.cashfreeOrderAmount, Number(booking.amountToPay))) {
+          return NextResponse.json({ error: "Simulated order amount does not match booking." }, { status: 409 });
         }
+        const transitioned = await bookings.findOneAndUpdate(
+          { _id: new ObjectId(bookingId), paymentStatus: "pending", bookingStatus: "pending" },
+          {
+            $set: {
+              paymentStatus: "paid",
+              bookingStatus: "confirmed",
+              paymentGateway: "cashfree_simulated",
+              paymentId: booking.cashfreeOrderId,
+              paymentMethod: "simulated",
+              paidAt: new Date(),
+              inventoryApplied: false,
+              updatedAt: new Date(),
+            },
+          },
+          { returnDocument: "after" },
+        );
 
-        try {
-          await enqueueBookingConfirmedNotifications(bookingId, { database: db });
-          await new NotificationProcessor({ database: db }).processBatch({ batchSize: 5 });
-        } catch (queueErr) {
-          console.error("Error enqueuing simulated booking notifications:", queueErr);
+        if (transitioned) {
+          const inventoryApplied = await decrementConfirmedInventory(db, transitioned);
+          await bookings.updateOne(
+            { _id: new ObjectId(bookingId), inventoryApplied: false },
+            { $set: { inventoryApplied, inventoryUpdatedAt: new Date() } },
+          );
+          try {
+            await enqueueBookingConfirmedNotifications(bookingId, { database: db });
+            await new NotificationProcessor({ database: db }).processBatch({ batchSize: 5 });
+          } catch (queueErr) {
+            console.error("Error enqueuing simulated booking notifications:", queueErr);
+          }
         }
 
         return NextResponse.json({ status: "PAID" });
       }
 
+      return NextResponse.json({ error: "Cashfree credentials are not configured" }, { status: 500 });
+    }
+    if (!appId || !secretKey) {
       return NextResponse.json({ error: "Cashfree credentials are not configured" }, { status: 500 });
     }
 
@@ -84,57 +146,68 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Could not verify payment" }, { status: 502 });
     }
 
-    if (order.order_status === "PAID") {
-      const isAlreadyPaid = booking.paymentStatus === "paid" && booking.bookingStatus === "confirmed";
-
-      if (!isAlreadyPaid) {
-        const paymentsResponse = await fetch(`${cashfreeBaseUrl}/orders/${encodeURIComponent(booking.cashfreeOrderId)}/payments`, {
-          headers: {
-            "x-client-id": appId,
-            "x-client-secret": secretKey,
-            "x-api-version": "2023-08-01",
-          },
-        });
-        const payments = await paymentsResponse.json();
-        const successfulPayment = Array.isArray(payments)
-          ? payments.find((payment: { payment_status?: string }) => payment.payment_status === "SUCCESS")
-          : undefined;
-
-        await bookings.updateOne(
-          { _id: new ObjectId(bookingId) },
-          {
-            $set: {
-              paymentStatus: "paid",
-              bookingStatus: "confirmed",
-              paymentGateway: "cashfree",
-              paymentId: successfulPayment?.cf_payment_id?.toString() || booking.cashfreeOrderId,
-              paymentMethod: successfulPayment?.payment_group || "cashfree",
-              paidAt: new Date(),
-              updatedAt: new Date(),
-            },
-          }
-        );
-
-        const propertyId = booking.hotelId || booking.homestayId;
-        const propertyCollection = booking.hotelId ? "hotels" : "homestays";
-        if (propertyId && booking.roomId) {
-          await db.collection(propertyCollection).updateOne(
-            { _id: new ObjectId(propertyId), "rooms.id": booking.roomId },
-            { $inc: { "rooms.$.availability": -1 } }
-          );
-        }
+    if (
+      order.order_status === "PAID" &&
+      order.order_currency === "INR" &&
+      amountMatches(order.order_amount, Number(booking.cashfreeOrderAmount)) &&
+      amountMatches(booking.cashfreeOrderAmount, Number(booking.amountToPay))
+    ) {
+      const paymentsResponse = await fetch(`${cashfreeBaseUrl}/orders/${encodeURIComponent(booking.cashfreeOrderId)}/payments`, {
+        headers: {
+          "x-client-id": appId,
+          "x-client-secret": secretKey,
+          "x-api-version": "2023-08-01",
+        },
+      });
+      const payments = await paymentsResponse.json();
+      const successfulPayment = Array.isArray(payments)
+        ? payments.find((payment: { payment_status?: string; payment_amount?: number; payment_currency?: string }) =>
+            payment.payment_status === "SUCCESS" &&
+            payment.payment_currency === "INR" &&
+            amountMatches(payment.payment_amount, Number(booking.cashfreeOrderAmount)),
+          )
+        : undefined;
+      if (!successfulPayment) {
+        return NextResponse.json({ error: "The successful payment amount could not be verified." }, { status: 409 });
       }
 
-      try {
-        await enqueueBookingConfirmedNotifications(bookingId, { database: db });
-        await new NotificationProcessor({ database: db }).processBatch({ batchSize: 5 });
-      } catch (queueErr) {
-        console.error("Error enqueuing booking notifications on Cashfree verify:", queueErr);
+      const transitioned = await bookings.findOneAndUpdate(
+        { _id: new ObjectId(bookingId), paymentStatus: "pending", bookingStatus: "pending" },
+        {
+          $set: {
+            paymentStatus: "paid",
+            bookingStatus: "confirmed",
+            paymentGateway: "cashfree",
+            paymentId: successfulPayment.cf_payment_id?.toString() || booking.cashfreeOrderId,
+            paymentMethod: successfulPayment.payment_group || "cashfree",
+            paidAt: new Date(),
+            inventoryApplied: false,
+            updatedAt: new Date(),
+          },
+        },
+        { returnDocument: "after" },
+      );
+
+      if (transitioned) {
+        const inventoryApplied = await decrementConfirmedInventory(db, transitioned);
+        await bookings.updateOne(
+          { _id: new ObjectId(bookingId), inventoryApplied: false },
+          { $set: { inventoryApplied, inventoryUpdatedAt: new Date() } },
+        );
+        try {
+          await enqueueBookingConfirmedNotifications(bookingId, { database: db });
+          await new NotificationProcessor({ database: db }).processBatch({ batchSize: 5 });
+        } catch (queueErr) {
+          console.error("Error enqueuing booking notifications on Cashfree verify:", queueErr);
+        }
       }
 
       return NextResponse.json({ status: "PAID" });
     }
 
+    if (order.order_status === "PAID") {
+      return NextResponse.json({ error: "Cashfree's paid amount does not match the booking." }, { status: 409 });
+    }
     return NextResponse.json({ status: order.order_status || "PENDING" });
   } catch (error) {
     console.error("Cashfree payment verification failed", error);

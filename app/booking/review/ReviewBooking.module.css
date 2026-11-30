@@ -1,0 +1,1064 @@
+.page {
+  min-height: 100vh;
+  padding-bottom: 48px;
+  background: #f4f6f9;
+  color: #0f172a;
+  font-family: inherit;
+}
+
+.progressWrap {
+  display: flex;
+  justify-content: center;
+  padding: 25px 24px 17px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  width: min(680px, 100%);
+}
+
+.progressStep,
+.progressStepDone,
+.progressStepActive {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  color: #64748b;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.progressStep > span,
+.progressStepDone > span,
+.progressStepActive > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.progressStepDone {
+  color: #15803d;
+}
+
+.progressStepDone > span {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.progressStepActive {
+  color: #0066cc;
+}
+
+.progressStepActive > span {
+  background: #0066cc;
+  color: #fff;
+}
+
+.progressLine,
+.progressLineDone {
+  height: 2px;
+  flex: 1 1 auto;
+  min-width: 35px;
+  margin: 0 13px;
+  background: #cbd5e1;
+}
+
+.progressLineDone {
+  background: #22c55e;
+}
+
+.container {
+  width: min(1280px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.backLink,
+.cardHeading a,
+.propertyInfo > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0066cc;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.backLink {
+  margin: 4px 0 16px;
+}
+
+.heading {
+  margin-bottom: 24px;
+}
+
+.heading h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.heading p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.leftColumn,
+.rightColumn {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+}
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(15 23 42 / 4%);
+}
+
+.card h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.cardHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.propertySummary,
+.roomSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.propertyPhoto,
+.roomPhoto {
+  display: grid;
+  flex: 0 0 156px;
+  width: 156px;
+  height: 112px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #eef4fb;
+  color: #64748b;
+}
+
+.roomPhoto {
+  flex-basis: 132px;
+  width: 132px;
+  height: 105px;
+}
+
+.propertyPhoto img,
+.roomPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.propertyInfo,
+.roomInfo {
+  min-width: 0;
+}
+
+.propertyInfo h3,
+.roomInfo h3 {
+  margin: 2px 0 6px;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.propertyCategory {
+  margin: 0 0 6px;
+  color: #b45309;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.locationLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 5px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.address {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.propertyInfo > a {
+  margin-top: 3px;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 20px;
+  padding: 17px 0;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.dateBlock {
+  display: grid;
+  gap: 5px;
+  padding: 0 18px 0 0;
+}
+
+.dateBlock + .dateBlock {
+  padding: 0 0 0 22px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.dateBlock > span,
+.guestGrid label > span,
+.specialRequests > span {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.dateBlock strong {
+  font-size: 16px;
+}
+
+.dateBlock small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.stayFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  padding-top: 16px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.stayFacts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stayFacts svg {
+  color: #64748b;
+}
+
+.roomInfo h3 {
+  margin-top: 1px;
+}
+
+.roomInfo > p {
+  margin: 5px 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.roomInfo > .roomMeta {
+  color: #475569;
+  font-size: 12px;
+}
+
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  color: #15803d;
+  font-size: 12px;
+  list-style: none;
+}
+
+.amenities li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cancellationInline {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cancellationInline svg {
+  flex: 0 0 auto;
+  color: #15803d;
+}
+
+.cancellationBlock {
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+.cancellationHead {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.cancellationHead h3 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cancellationHead small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.cancellationTable {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.cancellationTable th,
+.cancellationTable td {
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.cancellationTable th {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.cancellationTable th:last-child,
+.cancellationTable td:last-child {
+  text-align: right;
+}
+
+.cancellationTable tbody tr + tr td {
+  border-top: 1px solid #eef2f7;
+}
+
+.cancellationTable td {
+  color: #475569;
+}
+
+.cancellationConditions {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cancellationConditions li {
+  margin-bottom: 5px;
+}
+
+.cancellationFallback {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cancellationRefundNote {
+  margin: 12px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.savingLabel {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.guestGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.guestGrid label,
+.specialRequests {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.guestGrid input,
+.specialRequests textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+}
+
+.guestGrid input:focus,
+.specialRequests textarea:focus {
+  border-color: #0066cc;
+  outline: 3px solid rgb(0 102 204 / 12%);
+}
+
+.guestGrid input[readonly] {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.specialRequests {
+  margin-top: 18px;
+}
+
+.specialRequests textarea {
+  resize: vertical;
+}
+
+.specialRequests small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.policyRow {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 16px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.policyRow:first-of-type {
+  margin-top: 8px;
+}
+
+.policyIcon {
+  display: flex;
+  color: #15803d;
+}
+
+.policyRow h3 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.policyRow p {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.rightColumn {
+  position: sticky;
+  top: 20px;
+}
+
+.stickyCard h2,
+.paymentCard h2 {
+  margin-bottom: 15px;
+}
+
+.priceSubhead {
+  margin: 0 0 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.priceLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+.priceLine strong {
+  flex: 0 0 auto;
+  color: #0f172a;
+  font-weight: 650;
+}
+
+.totalLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 15px;
+}
+
+.totalLine strong:last-child {
+  font-size: 21px;
+}
+
+.inclusiveText {
+  margin: 10px 0 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.paymentCard {
+  display: grid;
+  gap: 10px;
+}
+
+.paymentCard h2 {
+  margin-bottom: 3px;
+}
+
+.paymentOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.paymentSelected {
+  border-color: #0066cc;
+  background: #eff6ff;
+}
+
+.paymentOption input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #0066cc;
+}
+
+.paymentOptionBody {
+  display: grid;
+  flex: 1;
+  gap: 7px;
+  min-width: 0;
+}
+
+.paymentOptionTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.paymentOptionTop strong:last-child {
+  flex: 0 0 auto;
+  color: #0066cc;
+}
+
+.paymentOption small {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.amountNow {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0 1px;
+  padding: 16px 0;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.amountNow > span {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.amountNow > strong {
+  color: #0066cc;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.amountNow > small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.termsCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 4px 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.termsCheck input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: #0066cc;
+}
+
+.termsCheck a {
+  color: #0066cc;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.payButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #0066cc;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.payButton:hover:not(:disabled) {
+  background: #0052a3;
+}
+
+.payButton:disabled {
+  background: #cbd5e1;
+  color: #475569;
+  cursor: not-allowed;
+}
+
+.cashfreeNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.cashfreeNote svg {
+  color: #15803d;
+}
+
+.sessionNote {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.supportCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.supportCard > svg {
+  flex: 0 0 auto;
+  color: #0066cc;
+}
+
+.supportCard h2 {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+
+.supportCard a,
+.supportCard small {
+  display: block;
+  color: #0066cc;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.supportCard small {
+  margin-top: 4px;
+  color: #64748b;
+}
+
+.errorNotice,
+.priceNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fff7f7;
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.errorNotice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.priceNotice {
+  align-items: center;
+  justify-content: space-between;
+  border-color: #fed7aa;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.priceNotice p {
+  margin: 3px 0 0;
+}
+
+.priceNotice button,
+.secondaryButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #0066cc;
+  border-radius: 8px;
+  background: #fff;
+  color: #0066cc;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.priceNotice button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.loadingState,
+.errorState {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(560px, calc(100% - 40px));
+  margin: 80px auto;
+  padding: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  color: #64748b;
+  text-align: center;
+}
+
+.loadingState p,
+.errorState p {
+  margin: 0;
+}
+
+.errorState > svg {
+  color: #dc2626;
+}
+
+.errorState h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 21px;
+}
+
+.spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #dbeafe;
+  border-top-color: #0066cc;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.mobilePayBar {
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1024px) {
+  .columns {
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.95fr);
+    gap: 18px;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .rightColumn {
+    top: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding-bottom: 100px;
+  }
+
+  .container {
+    width: min(100% - 32px, 600px);
+  }
+
+  .progressWrap {
+    padding: 20px 16px 14px;
+  }
+
+  .progressStep,
+  .progressStepDone,
+  .progressStepActive {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .progressStep > span,
+  .progressStepDone > span,
+  .progressStepActive > span {
+    width: 25px;
+    height: 25px;
+  }
+
+  .progressLine,
+  .progressLineDone {
+    min-width: 16px;
+    margin: 0 7px;
+  }
+
+  .heading {
+    margin-bottom: 19px;
+  }
+
+  .heading h1 {
+    font-size: 26px;
+  }
+
+  .heading p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .leftColumn,
+  .rightColumn {
+    gap: 16px;
+  }
+
+  .rightColumn {
+    position: static;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .propertySummary,
+  .roomSummary {
+    gap: 12px;
+  }
+
+  .propertyPhoto {
+    flex-basis: 110px;
+    width: 110px;
+    height: 92px;
+  }
+
+  .roomPhoto {
+    flex-basis: 96px;
+    width: 96px;
+    height: 90px;
+  }
+
+  .propertyInfo h3,
+  .roomInfo h3 {
+    font-size: 15px;
+  }
+
+  .address,
+  .locationLine {
+    font-size: 12px;
+  }
+
+  .dateBlock {
+    padding-right: 10px;
+  }
+
+  .dateBlock + .dateBlock {
+    padding-left: 12px;
+  }
+
+  .dateBlock strong {
+    font-size: 14px;
+  }
+
+  .stayFacts {
+    gap: 12px 18px;
+    font-size: 12px;
+  }
+
+  .guestGrid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .cardHeading {
+    align-items: flex-start;
+  }
+
+  .cardHeading h2 {
+    font-size: 16px;
+  }
+
+  .cardHeading a {
+    font-size: 11px;
+    text-align: right;
+  }
+
+  .priceNotice {
+    display: grid;
+  }
+
+  .priceNotice button {
+    justify-self: start;
+  }
+
+  .mobilePayBar {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px max(11px, env(safe-area-inset-bottom));
+    border-top: 1px solid #e2e8f0;
+    background: rgb(255 255 255 / 97%);
+    box-shadow: 0 -5px 18px rgb(15 23 42 / 8%);
+  }
+
+  .mobilePayBar > div {
+    display: grid;
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .mobilePayBar > div span {
+    color: #64748b;
+    font-size: 10px;
+  }
+
+  .mobilePayBar > div strong {
+    color: #0f172a;
+    font-size: 16px;
+  }
+
+  .mobilePayBar .payButton {
+    width: auto;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .progressStep,
+  .progressStepDone,
+  .progressStepActive {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .progressLine,
+  .progressLineDone {
+    min-width: 10px;
+    margin: 0 4px;
+  }
+
+  .mobilePayBar .payButton {
+    gap: 5px;
+    padding: 9px 8px;
+    font-size: 11px;
+  }
+}

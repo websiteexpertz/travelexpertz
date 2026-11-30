@@ -425,7 +425,7 @@ function BookingPageContent() {
               </h3>
               <p style={{ color: "#666", lineHeight: "1.6" }}>
                 {bookingData.room.cancellationPolicy ||
-                  "Free cancellation up to 48 hours before check-in. 50% refund for cancellations within 48 hours."}
+                  "Before 24 hours of Check-In: 100% of Booking Charges. Within 24 hours of Check-In: 50% of Booking Charges. Cancellations are permitted only before the scheduled Check-In Time."}
               </p>
             </div>
           </div>

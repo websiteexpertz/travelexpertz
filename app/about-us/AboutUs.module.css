@@ -1,0 +1,959 @@
+/* ──────────────────────────────────────────────────────────────
+   Yatra Expertz — About Us page (scoped styles)
+   All rules are namespaced to avoid global CSS conflicts.
+   ────────────────────────────────────────────────────────────── */
+
+.page {
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  overflow-x: hidden;
+}
+
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+/* ── Shared typography helpers ──────────────────────────────── */
+.label {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0066cc;
+  margin: 0 0 14px;
+}
+
+.heading {
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0 0 20px;
+}
+
+.subheading {
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  line-height: 1.3;
+  color: #0f172a;
+  margin: 0 0 16px;
+}
+
+.body {
+  font-size: clamp(15px, 1.6vw, 18px);
+  line-height: 1.8;
+  color: #475569;
+  margin: 0 0 18px;
+}
+
+.blue {
+  color: #0066cc;
+}
+
+.section {
+  padding: clamp(60px, 9vw, 100px) 0;
+}
+
+.sectionLight {
+  background: #f4f7fa;
+}
+
+.sectionWarm {
+  background: #faf8f3;
+}
+
+.sectionHomestay {
+  background: #f2f3e9;
+}
+
+.sectionDark {
+  background: #0f2945;
+  color: #ffffff;
+}
+
+.sectionDark .heading {
+  color: #ffffff;
+}
+
+.sectionDark .body {
+  color: #cbd5e1;
+}
+
+.center {
+  text-align: center;
+}
+
+.center .label,
+.center .heading,
+.center .body {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.underline {
+  display: block;
+  width: 72px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0066cc, #3b82f6);
+  margin: 18px auto 0;
+}
+
+.underlineLeft {
+  margin: 18px 0 0;
+}
+
+/* ── Scroll reveal animation ────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.revealVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Section 1: Hero ────────────────────────────────────────── */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: clamp(560px, 64vw, 680px);
+  background: #f4f7fa;
+  overflow: hidden;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(48px, 7vw, 96px);
+  max-width: 720px;
+}
+
+.heroLabel {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #0066cc;
+  margin: 0 0 22px;
+}
+
+.heroTitle {
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0 0 22px;
+}
+
+.heroLead {
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.8;
+  color: #475569;
+  margin: 0 0 26px;
+  max-width: 540px;
+}
+
+.heroTagline {
+  font-size: clamp(16px, 1.8vw, 21px);
+  font-weight: 700;
+  font-style: italic;
+  color: #0f172a;
+  margin: 0;
+}
+
+.heroUnderline {
+  width: 72px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0066cc, #3b82f6);
+  margin: 0 0 28px;
+}
+
+.heroImage {
+  position: relative;
+  overflow: hidden;
+}
+
+.heroImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: heroZoom 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroZoom {
+  from {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.heroText .heroLabel,
+.heroText .heroTitle,
+.heroText .heroLead,
+.heroText .heroTagline,
+.heroText .heroUnderline {
+  opacity: 0;
+  animation: heroFadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.heroText .heroLabel {
+  animation-delay: 0.1s;
+}
+.heroText .heroTitle {
+  animation-delay: 0.2s;
+}
+.heroText .heroLead {
+  animation-delay: 0.35s;
+}
+.heroText .heroTagline {
+  animation-delay: 0.5s;
+}
+.heroText .heroUnderline {
+  animation-delay: 0.6s;
+}
+
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroImage img,
+  .heroText .heroLabel,
+  .heroText .heroTitle,
+  .heroText .heroLead,
+  .heroText .heroTagline,
+  .heroText .heroUnderline {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hero bottom strip */
+.heroStrip {
+  background: #0f2945;
+  color: #ffffff;
+  padding: 26px 24px;
+}
+
+.heroStripInner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.heroStripItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.heroStripItem svg {
+  color: #93c5fd;
+  flex-shrink: 0;
+}
+
+.heroStripItem span {
+  font-size: clamp(14px, 1.4vw, 17px);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* ── Section 2: Meaning of Travel ───────────────────────────── */
+.mosaic {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 20px;
+  margin: 40px 0;
+}
+
+.mosaic img {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15, 41, 69, 0.08);
+  transition: transform 0.5s ease;
+}
+
+.mosaic img:hover {
+  transform: translateY(-4px);
+}
+
+/* ── Section 3: Story ───────────────────────────────────────── */
+.storyGrid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+}
+
+.storyImage img {
+  width: 100%;
+  height: 560px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 41, 69, 0.15);
+}
+
+/* ── Section 4: Vision cards ────────────────────────────────── */
+.visionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin: 36px 0 0;
+}
+
+.visionCard {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 26px 24px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.visionCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(15, 41, 69, 0.08);
+}
+
+.visionIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #0066cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.visionCard p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.visionCardFull {
+  grid-column: 1 / -1;
+}
+
+.quotePanel {
+  background: #0f2945;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: clamp(32px, 5vw, 56px);
+  margin-top: 40px;
+  position: relative;
+  overflow: hidden;
+}
+
+.quotePanel svg {
+  color: rgba(147, 197, 253, 0.25);
+  position: absolute;
+  top: 24px;
+  left: 24px;
+}
+
+.quotePanel p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 600;
+  line-height: 1.5;
+  color: #ffffff;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+/* ── Section 5: What We Offer ───────────────────────────────── */
+.servicesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+  margin-top: 40px;
+}
+
+.serviceCard {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+
+.serviceCard:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 44px rgba(15, 41, 69, 0.12);
+}
+
+.serviceCardImage {
+  position: relative;
+  height: 230px;
+  overflow: hidden;
+}
+
+.serviceCardImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.serviceCard:hover .serviceCardImage img {
+  transform: scale(1.06);
+}
+
+.serviceCardBody {
+  padding: 24px;
+}
+
+.serviceCardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.serviceCardIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #0066cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.serviceCard h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.serviceCard ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.serviceCard li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 15px;
+  color: #475569;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.serviceCard li:last-child {
+  border-bottom: none;
+}
+
+.serviceCard li svg {
+  color: #0066cc;
+  flex-shrink: 0;
+}
+
+.comingSoon {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── Section 6: Homestays ───────────────────────────────────── */
+.homestayGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+}
+
+.homestayMosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  height: 460px;
+}
+
+.homestayMosaic .big {
+  grid-column: 1 / -1;
+}
+
+.homestayMosaic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(15, 41, 69, 0.1);
+  transition: transform 0.5s ease;
+}
+
+.homestayMosaic img:hover {
+  transform: scale(1.03);
+}
+
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  background: #0066cc;
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 600;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background 0.25s ease, transform 0.2s ease;
+  margin-top: 8px;
+}
+
+.btnPrimary:hover {
+  background: #0052a3;
+  transform: translateY(-2px);
+}
+
+/* ── Section 7: Mission / Vision ────────────────────────────── */
+.mvGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  margin-top: 40px;
+}
+
+.mvCard {
+  border-radius: 16px;
+  padding: clamp(32px, 4vw, 48px);
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: transform 0.4s ease;
+}
+
+.mvCard:hover {
+  transform: translateY(-4px);
+}
+
+.mvMission {
+  background: #eff6ff;
+  color: #0f172a;
+}
+
+.mvVision {
+  background: #0f2945;
+  color: #ffffff;
+}
+
+.mvIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.mvMission .mvIcon {
+  background: #dbeafe;
+  color: #0066cc;
+}
+
+.mvVision .mvIcon {
+  background: rgba(147, 197, 253, 0.18);
+  color: #93c5fd;
+}
+
+.mvCard h3 {
+  margin: 0 0 14px;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
+}
+
+.mvCard p {
+  margin: 0;
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.75;
+}
+
+.mvVision p {
+  color: #cbd5e1;
+}
+
+/* ── Section 8: Why Yatra Expertz ───────────────────────────── */
+.whyGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.whyCard {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: clamp(24px, 3vw, 32px);
+  height: 100%;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.whyCard:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 38px rgba(15, 41, 69, 0.1);
+}
+
+.whyIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: #eff6ff;
+  color: #0066cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.whyCard h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.whyCard p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #475569;
+}
+
+/* ── Section 9: Destinations ────────────────────────────────── */
+.destGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin: 40px 0;
+}
+
+.destCard {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0f2945;
+  transition: transform 0.4s ease;
+}
+
+.destCard:hover {
+  transform: translateY(-6px);
+}
+
+.destImage {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+}
+
+.destImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.destCard:hover .destImage img {
+  transform: scale(1.08);
+}
+
+.destCard h3 {
+  margin: 0;
+  padding: 16px 18px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+}
+
+.destClosing {
+  margin-top: 32px;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: #ffffff;
+  text-align: center;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ── Section 10: Founders ───────────────────────────────────── */
+.founders {
+  max-width: 850px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.founderQuoteIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #0066cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 28px;
+}
+
+.founders blockquote {
+  margin: 0;
+  font-size: clamp(17px, 1.8vw, 21px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.85;
+  color: #334155;
+}
+
+.founders blockquote p {
+  margin: 0 0 22px;
+}
+
+.founders blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.founderAttr {
+  margin-top: 32px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  font-style: normal;
+}
+
+/* ── Section 11: CTA ────────────────────────────────────────── */
+.cta {
+  background: #0f2945;
+  color: #ffffff;
+  text-align: center;
+  padding: clamp(60px, 9vw, 100px) 24px;
+}
+
+.cta h2 {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.ctaTagline {
+  margin: 0 0 8px;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ctaHindi {
+  margin: 0 0 36px;
+  font-size: clamp(15px, 1.5vw, 18px);
+  color: #93c5fd;
+  font-style: italic;
+}
+
+.ctaButtons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 36px;
+}
+
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 600;
+  border-radius: 10px;
+  text-decoration: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.btnGhost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #ffffff;
+}
+
+.ctaContact {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: #cbd5e1;
+}
+
+.ctaContact a {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.ctaContact a:hover {
+  color: #93c5fd;
+}
+
+.ctaContactItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .whyGrid,
+  .destGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .heroImage {
+    height: 360px;
+    order: -1;
+  }
+
+  .heroText {
+    padding: 40px 24px;
+    max-width: none;
+  }
+
+  .heroStripInner {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .mosaic {
+    grid-template-columns: 1fr;
+  }
+
+  .mosaic img {
+    height: 220px;
+  }
+
+  .storyGrid,
+  .homestayGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .storyImage img {
+    height: 380px;
+  }
+
+  .homestayMosaic {
+    height: auto;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 260px 200px;
+  }
+
+  .visionGrid,
+  .servicesGrid,
+  .mvGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 18px;
+  }
+
+  .whyGrid,
+  .destGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .destImage {
+    height: 200px;
+  }
+
+  .ctaButtons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .ctaButtons .btnPrimary,
+  .ctaButtons .btnGhost {
+    width: 100%;
+    justify-content: center;
+  }
+}

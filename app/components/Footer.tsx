@@ -69,19 +69,13 @@ export default function Footer() {
             <h4>Company</h4>
             <ul className="footer-links">
               <li>
-                <a href="/about">About Us</a>
+                <a href="/about-us">About Us</a>
               </li>
               <li>
                 <a href="/blogs">Blogs</a>
               </li>
               <li>
                 <a href="/events">Events</a>
-              </li>
-              <li>
-                <a href="#">Careers</a>
-              </li>
-              <li>
-                <a href="#">Press</a>
               </li>
             </ul>
           </div>
@@ -114,13 +108,16 @@ export default function Footer() {
             </ul>
           </div>
           <div className="footer-col">
-            <h4>Legal</h4>
+            <h4>Policies</h4>
             <ul className="footer-links">
               <li>
-                <a href="/privacy-policy">Privacy Policy</a>
+                <a href="/terms-and-conditions">Terms &amp; Conditions</a>
               </li>
               <li>
-                <a href="#">Terms of Service</a>
+                <a href="/cancellation-policy">Cancellation Policy</a>
+              </li>
+              <li>
+                <a href="/refund-policy">Refund Policy</a>
               </li>
             </ul>
           </div>

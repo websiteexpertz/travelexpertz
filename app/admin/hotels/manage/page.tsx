@@ -76,7 +76,7 @@ const emptyHotel: Hotel = {
   rooms: [],
   userReviews: [],
   policies: {
-    cancellation: "Free cancellation up to 24 hours before check-in",
+    cancellation: "",
     checkIn: "Check-in from 2:00 PM",
     checkOut: "Check-out by 11:00 AM",
     pets: "Pets not allowed",
@@ -96,7 +96,7 @@ const emptyRoom: Room = {
   amenities: [],
   images: [],
   availability: 5,
-  cancellationPolicy: "Free cancellation up to 24 hours before check-in",
+  cancellationPolicy: "",
   mealPlan: "Room Only",
 };
 
@@ -1603,22 +1603,18 @@ export default function ManageHotels() {
                           </div>
                         </div>
 
-                        <div>
-                          <label style={styles.label}>
-                            Cancellation Policy
-                          </label>
-                          <input
-                            type="text"
-                            value={currentRoom.cancellationPolicy}
-                            onChange={(e) =>
-                              setCurrentRoom({
-                                ...currentRoom,
-                                cancellationPolicy: e.target.value,
-                              })
-                            }
-                            style={styles.input}
-                            placeholder="e.g., Free cancellation up to 24 hours"
-                          />
+                        <div
+                          style={{
+                            padding: "0.75rem 1rem",
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                          }}
+                        >
+                          <label style={styles.label}>Cancellation Policy</label>
+                          <div style={{ fontSize: "0.8rem", color: "#64748b", marginTop: "0.25rem" }}>
+                            This cancellation policy is automatically applied to all properties by Yatra Expertz.
+                          </div>
                         </div>
 
                         {/* Room Amenities */}
@@ -1992,7 +1988,7 @@ export default function ManageHotels() {
                             <div
                               style={{ fontSize: "0.85rem", color: "#64748b" }}
                             >
-                              🍽️ {room.mealPlan} • 🔄 {room.cancellationPolicy}
+                              🍽️ {room.mealPlan} • 🔄 Yatra Expertz Cancellation Policy
                             </div>
                           </div>
                           <div style={{ display: "flex", gap: "0.75rem" }}>
@@ -2029,26 +2025,18 @@ export default function ManageHotels() {
               {/* Policies Tab */}
               {activeTab === "policies" && (
                 <div style={{ display: "grid", gap: "1.5rem" }}>
-                  <div>
+                  <div
+                    style={{
+                      padding: "1rem",
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "8px",
+                    }}
+                  >
                     <label style={styles.label}>Cancellation Policy</label>
-                    <textarea
-                      value={formData.policies.cancellation}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          policies: {
-                            ...formData.policies,
-                            cancellation: e.target.value,
-                          },
-                        })
-                      }
-                      style={{
-                        ...styles.input,
-                        minHeight: "80px",
-                        resize: "vertical",
-                      }}
-                      placeholder="Cancellation policy details..."
-                    />
+                    <div style={{ fontSize: "0.8rem", color: "#64748b", marginTop: "0.25rem" }}>
+                      This cancellation policy is automatically applied to all properties by Yatra Expertz.
+                    </div>
                   </div>
                   <div>
                     <label style={styles.label}>Check-in Policy</label>

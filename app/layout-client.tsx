@@ -12,8 +12,10 @@ export default function RootLayoutClient({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const isBookingReviewPage = pathname === "/booking/review";
   const isAdminPage = pathname?.startsWith("/admin");
   const isOwnerPage = pathname?.startsWith("/owner");
+  const isAuthPage = pathname?.startsWith("/auth");
 
   // Hero pages that should NOT have top spacing (navbar overlays content)
   const heroPages = ["/", "/home", "/hotels", "/homestays", "/packages"];
@@ -22,17 +24,21 @@ export default function RootLayoutClient({
   // Apply navbar spacing to all non-hero public pages (exclude admin and owner dashboards)
   const shouldApplySpacing = !isHeroPage && !isAdminPage && !isOwnerPage;
 
+  if (isBookingReviewPage) {
+    return <>{children}</>;
+  }
+
   return (
     <>
       <GoogleAnalytics />
       <CookieConsent />
-      {!isAdminPage && !isOwnerPage && <WhatsAppChat />}
+      {!isAdminPage && !isOwnerPage && !isAuthPage && <WhatsAppChat />}
 
       <div className={shouldApplySpacing ? "navbar-spacing-wrapper" : ""}>
         {children}
       </div>
 
-      {!isAdminPage && !isOwnerPage && <Footer />}
+      {!isAdminPage && !isOwnerPage && !isAuthPage && <Footer />}
     </>
   );
 }

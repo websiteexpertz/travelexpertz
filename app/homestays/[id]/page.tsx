@@ -6,6 +6,12 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "../../components/Header";
 import HotelAvailabilityCalendar from "../../components/HotelAvailabilityCalendar";
+import BookingAuthModal from "../../components/BookingAuthModal";
+import {
+  BOOKING_REVIEW_PATH,
+  checkBookingSession,
+  createBookingIntent,
+} from "../../components/bookingReviewClient";
 import {
   Sparkles,
   ShieldCheck,
@@ -118,7 +124,30 @@ export default function HomestayDetailPage() {
   const [inquiryPhone, setInquiryPhone] = useState("");
   const [inquiryMessage, setInquiryMessage] = useState("");
   const [isSubmittingInquiry, setIsSubmittingInquiry] = useState(false);
+  const [isStartingReview, setIsStartingReview] = useState(false);
   const [inquirySuccess, setInquirySuccess] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  // Centralized Yatra Expertz cancellation policy (managed by Super Admin).
+  const [cancellationPolicy, setCancellationPolicy] = useState<{
+    title: string;
+    cancellationRules: Array<{ label: string; chargePercentage: number }>;
+    conditions: string[];
+  }>({
+    title: "Yatra Expertz Cancellation Policy",
+    cancellationRules: [
+      { label: "Before 24 hours of Check-In", chargePercentage: 100 },
+      { label: "Within 24 hours of Check-In", chargePercentage: 50 },
+    ],
+    conditions: [
+      "Cancellations are permitted only before the scheduled Check-In Time.",
+      "No cancellation requests will be accepted after the Check-In Time.",
+      "Cancellation requests must be submitted through the official Yatra Expertz website or customer support channels.",
+      "The cancellation time will be calculated based on the scheduled Check-In Time mentioned in the booking confirmation.",
+      "Once a cancellation is confirmed, applicable refunds will be processed according to the refund policy.",
+    ],
+  });
 
   // Policies Expand State
   const [expandedPolicies, setExpandedPolicies] = useState<Record<number, boolean>>({
@@ -149,7 +178,19 @@ export default function HomestayDetailPage() {
           const data = await res.json();
           if (isMounted) {
             setHomestay(data);
-            if (data.rooms?.[0]?.maxGuests) {
+            const queryRoomId = searchParams.get("roomId");
+            const availableRooms = Array.isArray(data.rooms) ? data.rooms : [];
+            if (availableRooms.length > 0) {
+              setBookingMode("room");
+              setSelectedRoomId(
+                queryRoomId ||
+                  String(availableRooms[0].id || availableRooms[0]._id || availableRooms[0].roomId || ""),
+              );
+            } else {
+              setBookingMode("homestay");
+              setSelectedRoomId(null);
+            }
+            if (!searchParams.get("guests") && availableRooms[0]?.maxGuests) {
               setGuestCount(data.rooms[0].maxGuests);
             }
             setLoading(false);
@@ -167,7 +208,51 @@ export default function HomestayDetailPage() {
     return () => {
       isMounted = false;
     };
+  }, [homestayId, searchParams]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/booking-review", { credentials: "include", cache: "no-store" })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const quote = data?.quote;
+        if (!active || !quote || quote.property.id !== homestayId || quote.property.type !== "homestay") return;
+        setCheckIn(quote.selection.checkIn);
+        setCheckOut(quote.selection.checkOut);
+        setGuestCount(quote.selection.guests);
+        setBookingMode(quote.selection.roomId === "__property__" ? "homestay" : "room");
+        setSelectedRoomId(
+          quote.selection.roomId === "__property__" ? null : quote.selection.roomId,
+        );
+        setInquiryName(quote.guestDetails.name || "");
+        setInquiryEmail(quote.guestDetails.email || "");
+        setInquiryPhone(quote.guestDetails.phone || "");
+        setInquiryMessage(quote.guestDetails.specialRequests || "");
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, [homestayId]);
+
+  // Fetch the centralized Yatra Expertz cancellation policy.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/cancellation-policy", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.cancellationRules) return;
+        setCancellationPolicy({
+          title: data.title || "Yatra Expertz Cancellation Policy",
+          cancellationRules: data.cancellationRules,
+          conditions: Array.isArray(data.conditions) ? data.conditions : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ScrollSpy for Sticky Navigation Tabs
   useEffect(() => {
@@ -266,7 +351,7 @@ export default function HomestayDetailPage() {
   const propertyType = homestay?.propertyType || "Villa";
   const propertyCity = homestay?.city || "Dehradun";
   const propertyLocation = homestay?.address || "IT-Park, Dehradun, Uttarakhand, India";
-  const baseNightlyRate = Number(homestay?.rooms?.[0]?.price || homestay?.price || 1200);
+  const baseNightlyRate = Number(homestay?.rooms?.[0]?.price || homestay?.price || 0);
 
   // Photos resolution
   const rawImages: string[] = useMemo(() => {
@@ -280,69 +365,30 @@ export default function HomestayDetailPage() {
       "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
     ];
-
-    const combined = [...list.filter(Boolean), ...fallbacks];
-    return combined.slice(0, 3);
+    return [...list.filter(Boolean), ...fallbacks].slice(0, 3);
   }, [homestay]);
 
-  // 3 distinct room options with availability counts
   const roomsList = useMemo(() => {
-    return [
-      {
-        id: "room-deluxe-mountain",
-        type: "Deluxe Mountain View Suite",
-        availabilityCount: 3,
-        price: baseNightlyRate,
-        originalPrice: Math.round(baseNightlyRate * 1.8),
-        maxGuests: 3,
-        bedType: "1 King Bed + Balcony",
-        size: 320,
-        description: "Spacious private suite featuring panoramic views, attached balcony, and modern comforts.",
-        amenities: ["Free High-Speed Wi-Fi", "Private Mountain Balcony", "Hot Water Shower", "Air Conditioning"],
-        images: ["https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"],
-        cancellationPolicy: "Free cancellation up to 24 hours before check-in",
-        mealPlan: "Complimentary breakfast & tea included",
-        roomView: "Panoramic Mountain & Valley View",
-      },
-      {
-        id: "room-executive-garden",
-        type: "Executive Heritage Garden Suite",
-        availabilityCount: 2,
-        price: Math.round(baseNightlyRate * 1.35),
-        originalPrice: Math.round(baseNightlyRate * 2.2),
-        maxGuests: 4,
-        bedType: "1 King Bed + 1 Daybed",
-        size: 440,
-        description: "Charming heritage suite with direct courtyard access, study corner, and vintage aesthetics.",
-        amenities: ["Courtyard Access", "Dedicated Work Desk", "High-Speed Wi-Fi", "Ensuite Bathtub"],
-        images: ["https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80"],
-        cancellationPolicy: "Free cancellation up to 24 hours before check-in",
-        mealPlan: "Breakfast & evening tea included",
-        roomView: "Private Garden & Courtyard View",
-      },
-      {
-        id: "room-family-duplex",
-        type: "Family Duplex Attic Suite",
-        availabilityCount: 2,
-        price: Math.round(baseNightlyRate * 1.7),
-        originalPrice: Math.round(baseNightlyRate * 2.8),
-        maxGuests: 6,
-        bedType: "2 King Beds + Attic Balcony",
-        size: 620,
-        description: "Expansive 2-level duplex suite ideal for families or traveling groups seeking privacy.",
-        amenities: ["Duplex Attic Floor", "Double Ensuite Bathrooms", "Smart TV & Wi-Fi", "Scenic Sunset Balcony"],
-        images: ["https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"],
-        cancellationPolicy: "Full refund up to 7 days before check-in",
-        mealPlan: "Custom home-cooked meals available",
-        roomView: "Forest Ridge & Sunset View",
-      },
-    ];
-  }, [baseNightlyRate]);
+    const source = Array.isArray(homestay?.rooms) ? homestay.rooms : [];
+    return source
+      .map((room: any) => ({
+        ...room,
+        id: String(room.id ?? room._id ?? room.roomId ?? ""),
+        type: room.type || room.name || room.roomType || "Room",
+        price: Number(room.price ?? room.pricePerNight ?? room.nightlyRate ?? 0),
+        availabilityCount: room.availability ?? room.inventory ?? room.units,
+        images: [
+          ...(Array.isArray(room.images) ? room.images : []),
+          ...(room.image ? [room.image] : []),
+        ].filter((image: unknown) => typeof image === "string" && image.length > 0),
+      }))
+      .filter((room: any) => room.id);
+  }, [homestay]);
 
   // Selected room object (only used when bookingMode === "room")
   const activeRoom = useMemo(() => {
     if (bookingMode === "room" && selectedRoomId) {
-      return roomsList.find((r) => r.id === selectedRoomId) || roomsList[0];
+      return roomsList.find((r: any) => r.id === selectedRoomId) || null;
     }
     return null;
   }, [bookingMode, selectedRoomId, roomsList]);
@@ -356,6 +402,68 @@ export default function HomestayDetailPage() {
     const days = Math.round(diff / (1000 * 60 * 60 * 24));
     return days > 0 ? days : 1;
   }, [checkIn, checkOut]);
+
+  const handleContinueToReview = async () => {
+    if (!checkIn || !checkOut) {
+      setBookingError("Select check-in and check-out dates before continuing.");
+      return;
+    }
+    if (!inquiryName.trim() || !inquiryEmail.trim() || !inquiryPhone.trim()) {
+      setBookingError("Enter your name, email address, and mobile number.");
+      return;
+    }
+    const roomId = bookingMode === "room" ? activeRoom?.id : "__property__";
+    if (!roomId) {
+      setBookingError("Select an available room before continuing.");
+      return;
+    }
+
+    setIsStartingReview(true);
+    setBookingError("");
+    try {
+      // Mandatory authentication checkpoint. Identity is verified by the server
+      // session; the client never asserts a userId or role.
+      const session = await checkBookingSession();
+
+      // Persist the selection as a secure, expiring server-managed booking
+      // intent so it survives authentication. No booking or payment is created.
+      const prepared = await createBookingIntent({
+        propertyType: "homestay",
+        propertyId: homestayId,
+        roomId,
+        checkIn,
+        checkOut,
+        rooms: 1,
+        guests: guestCount,
+        paymentOption: "full",
+        guestDetails: {
+          name: inquiryName,
+          email: inquiryEmail,
+          phone: inquiryPhone,
+          specialRequests: inquiryMessage,
+        },
+      });
+
+      if (!prepared.ok) {
+        throw new Error(prepared.error);
+      }
+
+      if (!session.authenticated) {
+        // Guest checkout is not permitted: prompt authentication and resume the
+        // booking after a successful login via the saved intent.
+        setShowAuthModal(true);
+        return;
+      }
+
+      router.push(BOOKING_REVIEW_PATH);
+    } catch (error) {
+      setBookingError(
+        error instanceof Error ? error.message : "Unable to prepare your booking review.",
+      );
+    } finally {
+      setIsStartingReview(false);
+    }
+  };
 
   // Handle Enquiry submission
   const handleSendEnquiry = async (e: React.FormEvent) => {
@@ -1222,7 +1330,9 @@ export default function HomestayDetailPage() {
                 },
                 {
                   title: "Refund & Cancellation Policy",
-                  desc: "Full refund up to 14 days before check-in; 50% refund between 7 and 14 days; non-refundable within 7 days of scheduled arrival.",
+                  desc: `${cancellationPolicy.cancellationRules
+                    .map((rule) => `${rule.label}: ${rule.chargePercentage}% of Booking Charges`)
+                    .join(". ")}. ${cancellationPolicy.conditions.join(" ")}`,
                 },
                 {
                   title: "Contract Policy & Obligations",
@@ -1340,7 +1450,8 @@ export default function HomestayDetailPage() {
               </div>
             </div>
 
-            {/* DEFAULT OPTION: BOOK ENTIRE HOMESTAY */}
+            {/* An entire-property choice is available only when no room inventory is stored. */}
+            {roomsList.length === 0 && (
             <div
               style={{
                 background: bookingMode === "homestay" ? "#eff6ff" : "#f8fafc",
@@ -1394,7 +1505,7 @@ export default function HomestayDetailPage() {
                     )}
                   </div>
                   <p style={{ margin: "0.2rem 0 0", fontSize: "0.825rem", color: "#475569" }}>
-                    Reserve the entire property exclusively • Accommodates up to {guestCount} guests • Full kitchen, lawn &amp; living access
+                    Reserve the entire property exclusively
                   </p>
                 </div>
               </div>
@@ -1402,11 +1513,11 @@ export default function HomestayDetailPage() {
               <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#0f172a" }}>
-                    {formatInr(baseNightlyRate)}
+                    {baseNightlyRate > 0 ? formatInr(baseNightlyRate) : "Rate unavailable"}
                     <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}> / night</span>
                   </div>
                   <span style={{ fontSize: "0.75rem", color: "#0066cc", fontWeight: 700 }}>
-                    1 Full Property Available
+                    {Number(homestay?.availability) > 0 ? `${homestay.availability} available` : "Availability verified at review"}
                   </span>
                 </div>
 
@@ -1436,17 +1547,19 @@ export default function HomestayDetailPage() {
               </div>
             </div>
 
-            <div style={{ margin: "1rem 0 0.75rem", fontSize: "0.825rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+            )}
+
+            {roomsList.length > 0 && <div style={{ margin: "1rem 0 0.75rem", fontSize: "0.825rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.03em" }}>
               Or Choose an Individual Room ({roomsList.length} Categories Available):
-            </div>
+            </div>}
 
             {/* 3 INDIVIDUAL ROOM CATEGORY CARDS */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              {roomsList.map((room) => {
+              {roomsList.map((room: any) => {
                 const isSelected = bookingMode === "room" && selectedRoomId === room.id;
-                const discountPct = room.originalPrice
+                const discountPct = room.originalPrice && Number(room.originalPrice) > room.price
                   ? Math.round(((room.originalPrice - room.price) / room.originalPrice) * 100)
-                  : 15;
+                  : 0;
 
                 return (
                   <div
@@ -1470,15 +1583,17 @@ export default function HomestayDetailPage() {
                     >
                       {/* Left: Room Image, Availability Count Pill & Specs Button */}
                       <div style={{ position: "relative", height: "100%", minHeight: "190px", background: "#f1f5f9" }}>
-                        <img
-                          src={room.images?.[0] || rawImages[0]}
-                          alt={room.type}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
-                        />
+                        {room.images?.[0] || rawImages[0] ? (
+                          <img
+                            src={room.images?.[0] || rawImages[0]}
+                            alt={room.type}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        ) : (
+                          <div style={{ display: "grid", height: "100%", minHeight: "190px", placeItems: "center", color: "#64748b" }}>
+                            No room photo provided
+                          </div>
+                        )}
                         {discountPct > 0 && (
                           <span
                             style={{
@@ -1498,7 +1613,7 @@ export default function HomestayDetailPage() {
                           </span>
                         )}
 
-                        <span
+                        {room.availabilityCount != null && <span
                           style={{
                             position: "absolute",
                             bottom: "8px",
@@ -1512,8 +1627,8 @@ export default function HomestayDetailPage() {
                             backdropFilter: "blur(4px)",
                           }}
                         >
-                          🟢 {room.availabilityCount} Rooms Available
-                        </span>
+                          {room.availabilityCount} Rooms Available
+                        </span>}
                       </div>
 
                       {/* Right: Room Specs, Amenities, Price & Select CTA */}
@@ -1625,18 +1740,20 @@ export default function HomestayDetailPage() {
                         >
                           <div>
                             <div style={{ display: "flex", alignItems: "baseline", gap: "0.4rem" }}>
-                              {room.originalPrice > room.price && (
+                              {Number(room.originalPrice) > room.price && (
                                 <span style={{ fontSize: "0.85rem", color: "#94a3b8", textDecoration: "line-through" }}>
                                   {formatInr(room.originalPrice)}
                                 </span>
                               )}
                               <span style={{ fontSize: "1.45rem", fontWeight: 800, color: "#0f172a" }}>
-                                {formatInr(room.price)}
+                                {room.price > 0 ? formatInr(room.price) : "Rate unavailable"}
                               </span>
-                              <span style={{ fontSize: "0.8rem", color: "#64748b" }}>/ night</span>
+                              {room.price > 0 && <span style={{ fontSize: "0.8rem", color: "#64748b" }}>/ night</span>}
                             </div>
                             <p style={{ margin: "0.15rem 0 0", fontSize: "0.75rem", color: "#64748b" }}>
-                              + {formatInr(Math.round(room.price * 0.12))} taxes &amp; fees • {room.availabilityCount} available
+                              {room.availabilityCount != null
+                                ? `${room.availabilityCount} available`
+                                : "Availability is checked during booking review"}
                             </p>
                           </div>
 
@@ -1867,23 +1984,21 @@ export default function HomestayDetailPage() {
               boxShadow: "0 4px 20px rgba(0, 0, 0, 0.06)",
             }}
           >
-            {/* Price Header (Starting From, Strikethrough, Best Rate Badge) */}
+            {/* Price Header */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.85rem" }}>
               <div>
                 <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.15rem" }}>
-                  Starting from
+                  Selected room rate
                 </div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
                   <span style={{ fontSize: "1.85rem", fontWeight: 800, color: "#111827" }}>
-                    {formatInr(currentNightlyRate)}
+                    {currentNightlyRate > 0 ? formatInr(currentNightlyRate) : "Rate unavailable"}
                   </span>
-                  <span style={{ fontSize: "0.85rem", color: "#9ca3af", textDecoration: "line-through" }}>
-                    {formatInr(currentNightlyRate * 2)} original
-                  </span>
+                  {currentNightlyRate > 0 && <span style={{ fontSize: "0.85rem", color: "#64748b" }}>/ night</span>}
                 </div>
               </div>
 
-              <span
+              {currentNightlyRate > 0 && <span
                 style={{
                   background: "#f0fdf4",
                   color: "#16a34a",
@@ -1894,8 +2009,8 @@ export default function HomestayDetailPage() {
                   fontWeight: 700,
                 }}
               >
-                Best Rate
-              </span>
+                Current Rate
+              </span>}
             </div>
 
             {/* Title & Subtitle */}
@@ -2204,7 +2319,7 @@ export default function HomestayDetailPage() {
                   </div>
                 </div>
 
-                {/* Price Breakdown Snapshot */}
+                {/* The review page supplies the server-calculated total. */}
                 <div
                   style={{
                     background: "#f8fafc",
@@ -2216,36 +2331,37 @@ export default function HomestayDetailPage() {
                     gap: "0.3rem",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
-                    <span>
-                      {bookingMode === "room" ? "1 Room" : "Entire Homestay"} × {nightsCount} Night{nightsCount > 1 ? "s" : ""}
-                    </span>
-                    <strong>{formatInr(currentNightlyRate * nightsCount)}</strong>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
-                    <span>Taxes &amp; Service Fees</span>
-                    <strong>{formatInr(Math.round(currentNightlyRate * nightsCount * 0.12))}</strong>
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      color: "#0f172a",
-                      fontWeight: 800,
-                      fontSize: "0.95rem",
-                      borderTop: "1px solid #e2e8f0",
-                      paddingTop: "0.35rem",
-                      marginTop: "0.2rem",
-                    }}
-                  >
-                    <span>Total Payable</span>
-                    <span style={{ color: "#0066cc" }}>
-                      {formatInr(Math.round(currentNightlyRate * nightsCount * 1.12))}
-                    </span>
-                  </div>
+                  <span style={{ color: "#475569" }}>
+                    Taxes, applicable charges, and the final total are calculated on the booking review page.
+                  </span>
                 </div>
 
-                {/* CTA Button: Send Enquiry */}
+                {bookingError && (
+                  <p role="alert" style={{ margin: "0 0 0.75rem", color: "#b91c1c", fontSize: "0.82rem" }}>
+                    {bookingError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleContinueToReview()}
+                  disabled={isStartingReview}
+                  style={{
+                    width: "100%",
+                    padding: "0.85rem",
+                    marginBottom: "0.5rem",
+                    background: "#0066cc",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "10px",
+                    fontWeight: 750,
+                    fontSize: "0.95rem",
+                    cursor: isStartingReview ? "not-allowed" : "pointer",
+                  }}
+                >
+                  {isStartingReview ? "Preparing review..." : "Continue to Booking Review"}
+                </button>
+
+                {/* Preserve the existing host enquiry action. */}
                 <button
                   type="submit"
                   disabled={isSubmittingInquiry}
@@ -2485,6 +2601,23 @@ export default function HomestayDetailPage() {
           </div>
         </div>
       )}
+
+      <BookingAuthModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onSuccess={() => {
+          setShowAuthModal(false);
+          router.push(BOOKING_REVIEW_PATH);
+        }}
+        selection={{
+          propertyName: propertyTitle,
+          roomName:
+            bookingMode === "room" ? activeRoom?.type || activeRoom?.name || "" : "Entire Homestay",
+          checkIn,
+          checkOut,
+          nights: nightsCount,
+        }}
+      />
     </div>
   );
 }

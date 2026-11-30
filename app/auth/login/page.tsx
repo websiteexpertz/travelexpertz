@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Header from "@/app/components/Header";
+import Image from "next/image";
 import Link from "next/link";
+import { Eye, EyeOff, Lock } from "lucide-react";
+import Header from "@/app/components/Header";
+import { safeInternalPath } from "@/app/components/bookingReviewClient";
+import styles from "./Login.module.css";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
+  // Read the return destination on the client only. Only internal, validated
+  // paths are honoured to prevent open redirects.
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("redirect");
+    setRedirectTo(safeInternalPath(value));
+  }, []);
   const [accountType, setAccountType] = useState<"user" | "owner">("user");
   const [formData, setFormData] = useState({
     email: "",
@@ -49,14 +60,18 @@ export default function LoginPage() {
             localStorage.setItem("user", JSON.stringify(userObj));
             localStorage.setItem("ownerToken", data.accessToken);
           }
-          router.push("/owner/dashboard");
+          // Resume a booking review when login started from a property booking;
+          // otherwise fall back to the owner dashboard.
+          router.push(redirectTo || "/owner/dashboard");
         } else {
           console.log("Login successful:", {
             email: data.user.email,
             role: data.user.role,
           });
           localStorage.setItem("user", JSON.stringify(data.user));
-          router.push("/");
+          // Resume a booking review when login started from a property booking;
+          // otherwise fall back to the homepage.
+          router.push(redirectTo || "/");
         }
       } else {
         setError(data.error || "Login failed");
@@ -81,277 +96,121 @@ export default function LoginPage() {
   return (
     <>
       <Header solidHeader={true} />
-      <div
-        style={{
-          minHeight: "100vh",
-          background: "#f3f4f6",
-          paddingBottom: "2rem",
-        }}
-      >
-        <div style={{ maxWidth: "350px", margin: "0 auto", padding: "0 1rem" }}>
-          {/* Main Card */}
-          <div
-            style={{
-              background: "white",
-              borderRadius: "12px",
-              padding: "1.75rem",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-            }}
-          >
-            {/* Account Type Toggle */}
-            <div
-              style={{
-                display: "flex",
-                background: "#f1f5f9",
-                borderRadius: "50px",
-                padding: "4px",
-                marginBottom: "1.5rem",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountType("user");
-                  setError("");
-                }}
-                style={{
-                  flex: 1,
-                  padding: "0.6rem 1rem",
-                  borderRadius: "50px",
-                  border: "none",
-                  fontSize: "0.85rem",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  transition: "all 0.3s ease",
-                  background:
-                    accountType === "user"
-                      ? "linear-gradient(135deg, #3b82f6, #2563eb)"
-                      : "transparent",
-                  color: accountType === "user" ? "white" : "#64748b",
-                  boxShadow:
-                    accountType === "user"
-                      ? "0 2px 8px rgba(59,130,246,0.3)"
-                      : "none",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                }}
-              >
-                Traveler Account
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountType("owner");
-                  setError("");
-                }}
-                style={{
-                  flex: 1,
-                  padding: "0.6rem 1rem",
-                  borderRadius: "50px",
-                  border: "none",
-                  fontSize: "0.85rem",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  transition: "all 0.3s ease",
-                  background:
-                    accountType === "owner"
-                      ? "linear-gradient(135deg, #3b82f6, #2563eb)"
-                      : "transparent",
-                  color: accountType === "owner" ? "white" : "#64748b",
-                  boxShadow:
-                    accountType === "owner"
-                      ? "0 2px 8px rgba(59,130,246,0.3)"
-                      : "none",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                }}
-              >
-                Property Owner Account
-              </button>
+      <div className={styles.shell}>
+        <div className={styles.card}>
+          <div className={styles.brand}>
+            <div className={styles.logo}>
+              <Image
+                src="/logo.webp"
+                alt="Yatra Expertz"
+                width={52}
+                height={52}
+                priority
+              />
             </div>
-
-            <h1
-              style={{
-                margin: "0 0 0.5rem",
-                fontSize: "1.5rem",
-                fontWeight: 700,
-                textAlign: "center",
-              }}
-            >
-              Welcome Back
-            </h1>
-            <p
-              style={{
-                margin: "0 0 1.5rem",
-                color: "#6b7280",
-                textAlign: "center",
-              }}
-            >
+            <div className={styles.lockBadge}>
+              <Lock size={13} /> Secure Login
+            </div>
+            <h1 className={styles.title}>Welcome Back</h1>
+            <p className={styles.subtitle}>
               {accountType === "owner"
                 ? "Login to manage your properties"
                 : "Login to continue your journey"}
             </p>
-
-            {/* Error Message */}
-            {error && (
-              <div
-                style={{
-                  padding: "0.75rem",
-                  background: "#fee2e2",
-                  color: "#991b1b",
-                  borderRadius: "8px",
-                  marginBottom: "1rem",
-                  fontSize: "0.9rem",
-                }}
-              >
-                {error}
-              </div>
-            )}
-
-            {/* Login Form */}
-            <form onSubmit={handleLogin}>
-              <div style={{ marginBottom: "1.25rem" }}>
-                <label
-                  style={{
-                    display: "block",
-                    marginBottom: "0.5rem",
-                    fontWeight: 600,
-                    fontSize: "0.875rem",
-                  }}
-                >
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange("email", e.target.value)}
-                  placeholder="Enter your email"
-                  required
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "8px",
-                    fontSize: "0.875rem",
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: "1.25rem" }}>
-                <label
-                  style={{
-                    display: "block",
-                    marginBottom: "0.5rem",
-                    fontWeight: 600,
-                    fontSize: "0.875rem",
-                  }}
-                >
-                  Password
-                </label>
-                <div style={{ position: "relative" }}>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={formData.password}
-                    onChange={(e) =>
-                      handleInputChange("password", e.target.value)
-                    }
-                    placeholder="Enter your password"
-                    required
-                    style={{
-                      width: "100%",
-                      padding: "0.625rem",
-                      paddingRight: "2.5rem",
-                      border: "1px solid #d1d5db",
-                      borderRadius: "8px",
-                      fontSize: "0.875rem",
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: "absolute",
-                      right: "0.5rem",
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      fontSize: "1.1rem",
-                      color: "#6b7280",
-                      padding: "0.25rem",
-                      display: "flex",
-                      alignItems: "center",
-                    }}
-                  >
-                    {showPassword ? "🙈" : "👁️"}
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: "1.5rem", textAlign: "right" }}>
-                <a
-                  href="/auth/forgot-password"
-                  style={{
-                    color: "#0066cc",
-                    fontSize: "0.9rem",
-                    textDecoration: "none",
-                  }}
-                >
-                  Forgot Password?
-                </a>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || !formData.email || !formData.password}
-                style={{
-                  width: "100%",
-                  padding: "0.625rem",
-                  background:
-                    loading || !formData.email || !formData.password
-                      ? "#9ca3af"
-                      : accountType === "owner"
-                        ? "#16a34a"
-                        : "#0066cc",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                  cursor:
-                    loading || !formData.email || !formData.password
-                      ? "not-allowed"
-                      : "pointer",
-                }}
-              >
-                {loading
-                  ? "Logging in..."
-                  : accountType === "owner"
-                    ? "Login as Owner"
-                    : "Login"}
-              </button>
-            </form>
           </div>
 
-          {/* Sign Up Link */}
-          <p
-            style={{
-              marginTop: "1.25rem",
-              textAlign: "center",
-              color: "#6b7280",
-              fontSize: "0.875rem",
-            }}
-          >
-            Don't have an account?{" "}
-            <Link
-              href="/auth/register"
-              style={{
-                color: "#0066cc",
-                fontWeight: 600,
-                textDecoration: "none",
+          <div className={styles.tabs}>
+            <button
+              type="button"
+              className={`${styles.tab} ${accountType === "user" ? styles.tabActive : ""}`}
+              onClick={() => {
+                setAccountType("user");
+                setError("");
               }}
             >
+              Traveler Account
+            </button>
+            <button
+              type="button"
+              className={`${styles.tab} ${accountType === "owner" ? styles.tabActive : ""}`}
+              onClick={() => {
+                setAccountType("owner");
+                setError("");
+              }}
+            >
+              Property Owner
+            </button>
+          </div>
+
+          {error && <div className={styles.errorBox}>{error}</div>}
+
+          <form onSubmit={handleLogin}>
+            <div className={styles.formGroup}>
+              <label className={styles.label} htmlFor="login-email">
+                Email Address
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => handleInputChange("email", e.target.value)}
+                placeholder="Enter your email"
+                autoComplete="email"
+                required
+                className={styles.input}
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label className={styles.label} htmlFor="login-password">
+                Password
+              </label>
+              <div className={styles.passwordWrap}>
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={(e) => handleInputChange("password", e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  required
+                  className={`${styles.input} ${styles.passwordInput}`}
+                />
+                <button
+                  type="button"
+                  className={styles.togglePassword}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.forgotRow}>
+              <Link href="/auth/forgot-password" className={styles.forgotLink}>
+                Forgot Password?
+              </Link>
+            </div>
+
+            <button
+              type="submit"
+              className={`${styles.submitButton} ${
+                accountType === "owner" ? styles.submitOwner : ""
+              }`}
+              disabled={loading || !formData.email || !formData.password}
+            >
+              {loading
+                ? "Logging in..."
+                : accountType === "owner"
+                  ? "Login as Owner"
+                  : "Login"}
+            </button>
+          </form>
+
+          <p className={styles.footerNote}>
+            Don&apos;t have an account?{" "}
+            <Link href="/auth/register" className={styles.registerLink}>
               Sign Up
             </Link>
           </p>

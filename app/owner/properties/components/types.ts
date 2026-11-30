@@ -96,7 +96,7 @@ export const INITIAL_PROPERTY_STATE: OwnerPropertyFormState = {
   checkInTime: "2:00 PM",
   checkOutTime: "11:00 AM",
   policies: {
-    cancellation: "Free cancellation up to 24 hours before check-in",
+    cancellation: "",
     checkIn: "Check-in from 2:00 PM with valid government ID",
     checkOut: "Check-out by 11:00 AM",
     pets: "Pets not allowed",

@@ -28,7 +28,7 @@ const EMPTY_ROOM: Room = {
   amenities: ["Free WiFi", "Attached Bathroom"],
   images: [],
   availability: 5,
-  cancellationPolicy: "Free cancellation up to 24 hours before check-in",
+  cancellationPolicy: "",
   mealPlan: "None",
   roomView: "",
 };
