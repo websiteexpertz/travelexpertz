@@ -33,8 +33,11 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   try {
     const auth = resolveAdminAuth(request);
-    if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { error: auth.error || "Unauthorized" },
+        { status: 401 },
+      );
     }
 
     const body = await request.json();
@@ -55,7 +58,7 @@ export async function PUT(request: NextRequest) {
           key,
           url,
           label: label || key,
-          updatedBy: auth.username || auth.id || "admin",
+          updatedBy: auth.username || auth.adminId || "admin",
           updatedAt: new Date(),
         },
         $setOnInsert: { createdAt: new Date() },
