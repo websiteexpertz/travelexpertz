@@ -122,6 +122,11 @@ export async function PUT(
     });
     delete sanitized._id;
     delete sanitized.ownerId; // Never overwrite ownership
+    // Cancellation policy is centralized and managed by Super Admin only.
+    delete sanitized.cancellationPolicy;
+    if (sanitized.policies && typeof sanitized.policies === "object") {
+      delete sanitized.policies.cancellation;
+    }
 
     const isDraft = sanitized.status === "draft";
     const isSubmitting = sanitized.status === "pending" || sanitized.submitForApproval === true;
@@ -154,6 +159,7 @@ export async function PUT(
           availability: Math.max(Number(r.availability) || 1, 0),
           amenities: Array.isArray(r.amenities) ? r.amenities.filter(Boolean) : [],
           images: Array.isArray(r.images) ? r.images.filter(Boolean) : [],
+          cancellationPolicy: undefined,
         };
       }
     );

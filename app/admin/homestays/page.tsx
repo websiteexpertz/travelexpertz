@@ -89,7 +89,7 @@ const emptyHomestay: Homestay = {
   rooms: [],
   userReviews: [],
   policies: {
-    cancellation: "Free cancellation up to 24 hours before check-in",
+    cancellation: "",
     checkIn: "Check-in from 2:00 PM",
     checkOut: "Check-out by 11:00 AM",
     pets: "Pets allowed with prior approval",
@@ -2602,23 +2602,18 @@ export default function AdminHomestays() {
                       >
                         Cancellation Policy
                       </label>
-                      <input
-                        value={roomFormData.cancellationPolicy}
-                        onChange={(e) =>
-                          setRoomFormData((prev) => ({
-                            ...prev,
-                            cancellationPolicy: e.target.value,
-                          }))
-                        }
-                        placeholder="Free cancellation up to 48 hours"
+                      <div
                         style={{
-                          width: "100%",
                           padding: "0.75rem",
-                          border: "1px solid #d1d5db",
+                          background: "#f9fafb",
+                          border: "1px solid #e5e7eb",
                           borderRadius: "8px",
-                          fontSize: "0.95rem",
+                          fontSize: "0.85rem",
+                          color: "#6b7280",
                         }}
-                      />
+                      >
+                        This cancellation policy is automatically applied to all properties by Yatra Expertz.
+                      </div>
                     </div>
 
                     <div>
@@ -2991,7 +2986,7 @@ export default function AdminHomestays() {
                                   </div>
                                 )}
                                 {room.cancellationPolicy && (
-                                  <div>🔄 {room.cancellationPolicy}</div>
+                                  <div>🔄 Yatra Expertz Cancellation Policy</div>
                                 )}
                               </div>
                             </div>
@@ -3372,23 +3367,16 @@ export default function AdminHomestays() {
                     Cancellation Policy
                   </label>
                   <input
-                    value={formData.policies?.cancellation || ""}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        policies: {
-                          ...(prev.policies || emptyHomestay.policies),
-                          cancellation: e.target.value,
-                        },
-                      }))
-                    }
-                    placeholder="Free cancellation up to 24 hours before check-in"
+                    value="This cancellation policy is automatically applied to all properties by Yatra Expertz."
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "0.75rem",
-                      border: "1px solid #d1d5db",
+                      background: "#f9fafb",
+                      border: "1px solid #e5e7eb",
                       borderRadius: "8px",
-                      fontSize: "0.95rem",
+                      fontSize: "0.85rem",
+                      color: "#6b7280",
                     }}
                   />
                 </div>

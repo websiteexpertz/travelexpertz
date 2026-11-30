@@ -192,6 +192,12 @@ export async function POST(req: NextRequest) {
     PROTECTED_ADMIN_FIELDS.forEach((f) => {
       delete sanitized[f];
     });
+    // Cancellation policy is centralized and managed by Super Admin only.
+    // Strip any owner-supplied cancellation policy to prevent overrides.
+    delete sanitized.cancellationPolicy;
+    if (sanitized.policies && typeof sanitized.policies === "object") {
+      delete (sanitized.policies as Record<string, unknown>).cancellation;
+    }
 
     // Check draft status
     const isDraft = sanitized.status === "draft" || sanitized.isDraft === true;
@@ -258,7 +264,6 @@ export async function POST(req: NextRequest) {
           bedType: String(r.bedType || "Double Bed"),
           size: Number(r.size) || 0,
           availability: Math.max(Number(r.availability) || 1, 0),
-          cancellationPolicy: String(r.cancellationPolicy || "Free cancellation up to 24 hours before check-in"),
           mealPlan: String(r.mealPlan || "None"),
           roomView: String(r.roomView || ""),
           amenities: Array.isArray(r.amenities) ? r.amenities.filter(Boolean).map(String) : [],

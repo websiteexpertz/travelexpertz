@@ -286,7 +286,7 @@ export default function Step8Review({
           </div>
           <div>
             <span className="text-slate-400 block text-[11px]">Cancellation Policy</span>
-            <span className="font-semibold text-slate-800">{formData.policies.cancellation}</span>
+            <span className="font-semibold text-slate-800">Applied automatically by Yatra Expertz</span>
           </div>
           <div>
             <span className="text-slate-400 block text-[11px]">Host Contact</span>

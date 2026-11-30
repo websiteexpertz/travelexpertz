@@ -1,5 +1,6 @@
-import { MongoClient, ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 import { NextResponse } from "next/server";
+import { getDb } from "@/lib/db";
 import { sendEmail } from "@/lib/services/email";
 import {
   enqueueBookingConfirmedNotifications,
@@ -11,14 +12,15 @@ import {
   handleBookingRescheduledDocuments,
   handleBookingCancelledDocuments,
 } from "@/lib/services/documents/generator";
+import {
+  BookingReviewError,
+  createPendingBookingFromReview,
+} from "@/lib/services/booking-review";
 
-const uri = process.env.MONGODB_URI || "mongodb://localhost:27017";
-const dbName = "travelexpertz";
+const dbName = process.env.MONGODB_DB || "travelexpertz";
 
 async function connectDB() {
-  const client = new MongoClient(uri);
-  await client.connect();
-  return client.db(dbName);
+  return getDb(dbName);
 }
 
 // GET - Fetch bookings
@@ -35,9 +37,10 @@ export async function GET(request: Request) {
 
     // Get single booking by ID
     if (id) {
-      const booking = await bookingsCollection.findOne({
-        _id: new ObjectId(id),
-      });
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json({ error: "Invalid booking ID" }, { status: 400 });
+      }
+      const booking = await bookingsCollection.findOne({ _id: new ObjectId(id) });
       
       if (!booking) {
         return NextResponse.json(
@@ -46,16 +49,32 @@ export async function GET(request: Request) {
         );
       }
 
-      const propertyCollection = booking.hotelId ? "hotels" : "homestays";
       const propertyId = booking.hotelId || booking.homestayId;
-      const property = propertyId
-        ? await db.collection(propertyCollection).findOne({
-            _id: new ObjectId(propertyId),
-          })
+      const propertyIdText = propertyId ? String(propertyId) : "";
+      const propertyIdQuery = ObjectId.isValid(propertyIdText)
+        ? new ObjectId(propertyIdText)
+        : propertyIdText;
+      const propertyCollections = booking.propertySource === "ownerproperties"
+        ? ["ownerproperties", "hotels", "homestays"]
+        : [booking.hotelId ? "hotels" : "homestays", "ownerproperties"];
+      let property = null;
+      for (const collectionName of propertyCollections) {
+        property =
+          (await db.collection(collectionName).findOne({ _id: propertyIdQuery as unknown as ObjectId })) ||
+          (await db.collection(collectionName).findOne({ _id: propertyIdText as unknown as ObjectId }));
+        if (property) break;
+      }
+      const room = Array.isArray(property?.rooms)
+        ? property.rooms.find((candidate: Record<string, unknown>) =>
+            [candidate.id, candidate._id, candidate.roomId].some(
+              (roomId) => roomId != null && String(roomId) === String(booking.roomId),
+            ),
+          )
         : null;
 
       return NextResponse.json({
         ...booking,
+        room,
         homestay: property,
         hotel: booking.hotelId ? property : undefined,
       });
@@ -82,8 +101,33 @@ export async function GET(request: Request) {
   }
 }
 
-// POST - Create new booking
+// POST - Create a pending booking from the validated review quote.
 export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const db = await connectDB();
+    const booking = await createPendingBookingFromReview(request, body, db);
+    return NextResponse.json(booking, { status: 201 });
+  } catch (error) {
+    if (error instanceof BookingReviewError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: error.code,
+          returnPath: error.returnPath,
+        },
+        { status: error.status },
+      );
+    }
+    console.error("Error creating pending review booking:", error);
+    return NextResponse.json(
+      { error: "Failed to create pending booking" },
+      { status: 500 },
+    );
+  }
+}
+
+async function legacyCreateBooking(request: Request) {
   try {
     const body = await request.json();
 

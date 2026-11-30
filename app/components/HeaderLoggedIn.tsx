@@ -5,43 +5,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { UserRound, LayoutDashboard, Building2, ChevronRight } from "lucide-react";
 import OwnerProfileDropdown from "./OwnerProfileDropdown";
+import { headerNavItems, type HeaderNavigationKey } from "./header-navigation";
 
 type HeaderLoggedInProps = {
-  currentPage?:
-  | "home"
-  | "hotels"
-  | "packages"
-  | "homestays"
-  | "deals"
-  | "luxury"
-  | "events"
-  | "cabs"
-  | "verified"
-  | "profile"
-  | "bookings"
-  | "wishlist"
-  | "transactions";
+  currentPage?: HeaderNavigationKey
+    | "luxury"
+    | "verified"
+    | "profile"
+    | "bookings"
+    | "wishlist"
+    | "transactions";
   userName?: string;
   isHeroPage?: boolean;
   solidHeader?: boolean;
   isOwner?: boolean;
   ownerProfile?: { profileImage?: string; ownerName?: string } | null;
 };
-
-const navItems: Array<{
-  key: NonNullable<HeaderLoggedInProps["currentPage"]>;
-  label: string;
-  href: string;
-}> = [
-    { key: "home", label: "Home", href: "/" },
-    { key: "hotels", label: "Hotels", href: "/hotels" },
-    { key: "homestays", label: "Homestays", href: "/homestays" },
-    { key: "packages", label: "Packages", href: "/packages" },
-    { key: "deals", label: "Deals", href: "/deals" },
-    { key: "luxury", label: "Luxury", href: "/luxury" },
-    { key: "events", label: "Events", href: "/events" },
-    { key: "cabs", label: "Cab", href: "/cabs" },
-  ];
 
 export default function HeaderLoggedIn({
   currentPage,
@@ -124,7 +103,7 @@ export default function HeaderLoggedIn({
               aria-label="Primary"
               className="hidden lg:flex travel-header-nav"
             >
-              {navItems.map((item) => {
+              {headerNavItems.map((item) => {
                 const isActive = currentPage === item.key;
 
                 return (
@@ -612,7 +591,7 @@ export default function HeaderLoggedIn({
             </p>
           </div>
 
-          {navItems.map((item, index) => {
+          {headerNavItems.map((item, index) => {
             const isActive = currentPage === item.key;
             return (
               <Link

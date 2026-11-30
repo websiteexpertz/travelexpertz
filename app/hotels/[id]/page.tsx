@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { useParams, useSearchParams } from "next/navigation";
-import { load } from "@cashfreepayments/cashfree-js";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Header from "../../components/Header";
 import HotelAvailabilityCalendar from "../../components/HotelAvailabilityCalendar";
+import BookingAuthModal from "../../components/BookingAuthModal";
+import {
+  BOOKING_REVIEW_PATH,
+  checkBookingSession,
+  createBookingIntent,
+} from "../../components/bookingReviewClient";
 
 const HotelLocationMap = dynamic(() => import("../../components/HotelLocationMap"), {
   ssr: false,
@@ -96,6 +101,7 @@ const formatInr = (value: number) =>
 
 export default function HotelDetails() {
   const params = useParams();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const hotelId = params?.id as string;
 
@@ -110,12 +116,11 @@ export default function HotelDetails() {
   const [bookingDetails, setBookingDetails] = useState({
     checkIn: searchParams.get("checkIn") || "",
     checkOut: searchParams.get("checkOut") || "",
-    rooms: 1,
+    rooms: Number(searchParams.get("rooms")) || 1,
     guests: Number(searchParams.get("guests")) || 2,
   });
 
   const [showBookingForm, setShowBookingForm] = useState(false);
-  const [userProfile, setUserProfile] = useState<any>(null);
   const [guestDetails, setGuestDetails] = useState({
     name: "",
     email: "",
@@ -126,10 +131,11 @@ export default function HotelDetails() {
   const [processingPayment, setProcessingPayment] = useState(false);
   const [selectedRoomForBooking, setSelectedRoomForBooking] = useState<Room | null>(null);
   const [roomForDetails, setRoomForDetails] = useState<Room | null>(null);
-  const [selectedRouteOrigin, setSelectedRouteOrigin] = useState<string | null>(null);
-
   const [similarHotels, setSimilarHotels] = useState<any[]>([]);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [centralCancellationPolicy, setCentralCancellationPolicy] = useState<string>(
+    "Before 24 hours of Check-In: 100% of booking charges. Within 24 hours of Check-In: 50% of booking charges.",
+  );
 
   // 1. Auth check
   useEffect(() => {
@@ -137,13 +143,51 @@ export default function HotelDetails() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/booking-review", { credentials: "include", cache: "no-store" })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const quote = data?.quote;
+        if (!active || !quote || quote.property.id !== hotelId || quote.property.type !== "hotel") return;
+        setBookingDetails({
+          checkIn: quote.selection.checkIn,
+          checkOut: quote.selection.checkOut,
+          rooms: quote.selection.rooms,
+          guests: quote.selection.guests,
+        });
+        setGuestDetails({
+          name: quote.guestDetails.name || "",
+          email: quote.guestDetails.email || "",
+          phone: quote.guestDetails.phone || "",
+          message: quote.guestDetails.specialRequests || "",
+        });
+        setPaymentOption(quote.paymentOption);
+        setShowBookingForm(true);
+        setSelectedRoomForBooking(
+          hotel?.rooms?.find((room) => String(room.id) === quote.selection.roomId) || null,
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [hotelId]);
+
+  useEffect(() => {
     setBookingDetails((current) => ({
       ...current,
       checkIn: searchParams.get("checkIn") || current.checkIn,
       checkOut: searchParams.get("checkOut") || current.checkOut,
+      rooms: Number(searchParams.get("rooms")) || current.rooms,
       guests: Number(searchParams.get("guests")) || current.guests,
     }));
-  }, [searchParams]);
+    const roomId = searchParams.get("roomId");
+    if (roomId && hotel?.rooms) {
+      setSelectedRoomForBooking(
+        hotel.rooms.find((room) => String(room.id) === roomId) || null,
+      );
+    }
+  }, [hotel?.rooms, searchParams]);
 
   const checkAuth = async () => {
     try {
@@ -151,7 +195,6 @@ export default function HotelDetails() {
       if (userString) {
         try {
           const user = JSON.parse(userString);
-          setUserProfile(user);
           setGuestDetails((prev) => ({
             ...prev,
             name: user.name || prev.name,
@@ -169,7 +212,6 @@ export default function HotelDetails() {
       });
       if (response.ok) {
         const user = await response.json();
-        setUserProfile(user);
         setGuestDetails((prev) => ({
           ...prev,
           name: user.name || prev.name,
@@ -222,7 +264,7 @@ export default function HotelDetails() {
 
     fetchHotelDetails();
     fetchReviews();
-  }, [hotelId, refreshKey]);
+  }, [hotelId]);
 
   // 3. Fetch similar hotels
   useEffect(() => {
@@ -258,6 +300,25 @@ export default function HotelDetails() {
     fetchSimilarHotels();
   }, [hotel]);
 
+  // Fetch the centralized Yatra Expertz cancellation policy.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/cancellation-policy", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.cancellationRules) {
+          const summary = data.cancellationRules
+            .map((r: any) => `${r.label}: ${r.chargePercentage}% of booking charges`)
+            .join(". ");
+          setCentralCancellationPolicy(summary);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // 4. Calculations
   const calculateNights = () => {
     if (!bookingDetails.checkIn || !bookingDetails.checkOut) return 1;
@@ -269,25 +330,8 @@ export default function HotelDetails() {
 
   const bookingNights = calculateNights();
   const activeRoom = selectedRoomForBooking || (hotel?.rooms && hotel.rooms[0]) || null;
-  const baseRoomPrice = activeRoom?.price || 0;
-  const originalRoomPrice = activeRoom?.originalPrice || Math.round(baseRoomPrice * 1.25);
-  const bookingBase = baseRoomPrice * bookingNights * bookingDetails.rooms;
-
-  const bookingCommission =
-    (activeRoom?.minimumAdvance ||
-      bookingBase *
-        (Number(hotel?.commissionRate ?? 10) / 100 / Math.max(bookingNights, 1))) *
-    bookingNights;
-
-  const bookingTax =
-    Math.max(
-      0,
-      (activeRoom?.taxesAndFees || 0) * bookingNights * bookingDetails.rooms - bookingCommission
-    ) || bookingBase * (Number(hotel?.taxRate ?? 12) / 100);
-
-  const bookingTotal = bookingBase + bookingTax + bookingCommission;
-  const depositAmount = bookingCommission;
-  const balanceAtHotel = Math.max(0, bookingTotal - depositAmount);
+  const baseRoomPrice = Number(activeRoom?.price || 0);
+  const originalRoomPrice = Number(activeRoom?.originalPrice || 0);
 
   // 5. Scroll to section
   const scrollToSection = (sectionId: string) => {
@@ -300,7 +344,7 @@ export default function HotelDetails() {
     }
   };
 
-  // 6. Confirm Booking & Cashfree Payment
+  // 6. Start a server-quoted booking review before payment.
   const handleConfirmBooking = async () => {
     if (!activeRoom) {
       alert("Please select a room first");
@@ -320,83 +364,64 @@ export default function HotelDetails() {
       return;
     }
 
+    const checkinDate = new Date(bookingDetails.checkIn);
+    const checkoutDate = new Date(bookingDetails.checkOut);
+    const nights = Math.ceil(
+      (checkoutDate.getTime() - checkinDate.getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    if (nights <= 0) {
+      alert("Check-out date must be after check-in date");
+      return;
+    }
+
+    if (!hotel) {
+      alert("Hotel information not loaded. Please refresh and try again.");
+      return;
+    }
+
     try {
       setProcessingPayment(true);
-      const checkinDate = new Date(bookingDetails.checkIn);
-      const checkoutDate = new Date(bookingDetails.checkOut);
-      const nights = Math.ceil(
-        (checkoutDate.getTime() - checkinDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
 
-      if (nights <= 0) {
-        alert("Check-out date must be after check-in date");
+      // Mandatory authentication checkpoint. Identity is verified by the server
+      // session; the client never asserts a userId or role.
+      const session = await checkBookingSession();
+
+      // Persist the selection as a secure, expiring server-managed booking
+      // intent so it survives authentication. No booking or payment is created.
+      const prepared = await createBookingIntent({
+        propertyType: "hotel",
+        propertyId: hotelId,
+        roomId: activeRoom.id,
+        checkIn: bookingDetails.checkIn,
+        checkOut: bookingDetails.checkOut,
+        rooms: bookingDetails.rooms,
+        guests: bookingDetails.guests,
+        paymentOption,
+        guestDetails: {
+          name: guestDetails.name,
+          email: guestDetails.email,
+          phone: guestDetails.phone,
+          specialRequests: guestDetails.message,
+        },
+      });
+
+      if (!prepared.ok) {
+        alert(prepared.error);
         return;
       }
 
-      if (!hotel) {
-        alert("Hotel information not loaded. Please refresh and try again.");
+      if (!session.authenticated) {
+        // Guest checkout is not permitted: prompt authentication and resume the
+        // booking after a successful login via the saved intent.
+        setShowAuthModal(true);
         return;
       }
 
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          hotelId: hotelId,
-          propertyName: hotel.name,
-          propertyType: "hotel",
-          roomId: activeRoom.id,
-          roomType: activeRoom.type,
-          guestName: guestDetails.name,
-          guestEmail: guestDetails.email,
-          guestPhone: guestDetails.phone,
-          checkin: bookingDetails.checkIn,
-          checkout: bookingDetails.checkOut,
-          checkIn: bookingDetails.checkIn,
-          checkOut: bookingDetails.checkOut,
-          guests: bookingDetails.guests,
-          basePrice: activeRoom.price,
-          paymentInitiated: true,
-          paymentOption,
-          city: hotel.city || hotel.location || "Unknown",
-          ...(userProfile?._id ? { userId: userProfile._id } : {}),
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to create booking");
-      }
-
-      const booking = await response.json();
-      const orderResponse = await fetch("/api/payments/cashfree", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: booking._id }),
-      });
-      if (!orderResponse.ok) {
-        const error = await orderResponse.json();
-        throw new Error(error.error || "Failed to initialize payment");
-      }
-
-      const orderData = await orderResponse.json();
-      if (orderData.mock && orderData.redirectUrl) {
-        window.location.href = orderData.redirectUrl;
-        return;
-      }
-
-      const { paymentSessionId } = orderData;
-      const cashfree = await load({
-        mode: (process.env.NEXT_PUBLIC_CASHFREE_ENV === "production"
-          ? "production"
-          : "sandbox") as "sandbox" | "production",
-      });
-      if (!cashfree) throw new Error("Cashfree checkout could not be loaded");
-      await cashfree.checkout({ paymentSessionId, redirectTarget: "_self" });
+      router.push(BOOKING_REVIEW_PATH);
     } catch (error: any) {
-      console.error("Error creating booking:", error);
-      alert(error.message || "Failed to create booking");
+      console.error("Error preparing booking review:", error);
+      alert(error.message || "Failed to prepare booking review");
     } finally {
       setProcessingPayment(false);
     }
@@ -1142,9 +1167,9 @@ export default function HotelDetails() {
 
                             {/* Inclusions Checkmarks (MakeMyTrip style) */}
                             <div style={{ display: "grid", gap: "0.35rem", fontSize: "0.85rem", color: "#15803d", fontWeight: 600, marginBottom: "1rem" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                                <span>✔</span>
-                                <span>{room.cancellationPolicy || "Free cancellation up to 24 hours before check-in"}</span>
+                              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontWeight: 500 }}>
+                                <span style={{ color: "#64748b" }}>🔄</span>
+                                <span>{centralCancellationPolicy}</span>
                               </div>
                               <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontWeight: 500 }}>
                                 <span style={{ color: "#0066cc" }}>✔</span>
@@ -1335,7 +1360,7 @@ export default function HotelDetails() {
                   Cancellation
                 </span>
                 <p style={{ margin: "0.35rem 0 0", fontWeight: 600, color: "#0f172a", fontSize: "0.95rem" }}>
-                  {hotel.policies?.cancellation || "Free cancellation available up to 24 hours before check-in"}
+                  {centralCancellationPolicy}
                 </p>
               </div>
 
@@ -1508,7 +1533,7 @@ export default function HotelDetails() {
                 </span>
               </div>
               <p style={{ margin: "0.2rem 0 0", color: "#64748b", fontSize: "0.78rem" }}>
-                + {formatInr(activeRoom?.taxesAndFees || Math.round(baseRoomPrice * 0.12))} taxes &amp; fees per night
+                Taxes and applicable charges are confirmed on the booking review page.
               </p>
             </div>
 
@@ -1704,34 +1729,10 @@ export default function HotelDetails() {
                   />
                 </div>
 
-                {/* Payment Option */}
-                <div style={{ marginTop: "0.75rem" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                    Payment Mode
-                  </span>
-                  <div style={{ display: "grid", gap: "0.4rem", marginTop: "0.3rem" }}>
-                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.825rem", cursor: "pointer" }}>
-                      <input
-                        type="radio"
-                        checked={paymentOption === "full"}
-                        onChange={() => setPaymentOption("full")}
-                      />
-                      <span>Pay full now ({formatInr(bookingTotal)})</span>
-                    </label>
-                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.825rem", cursor: "pointer" }}>
-                      <input
-                        type="radio"
-                        checked={paymentOption === "commission"}
-                        onChange={() => setPaymentOption("commission")}
-                      />
-                      <span>Pay deposit now ({formatInr(depositAmount)})</span>
-                    </label>
-                  </div>
-                </div>
               </div>
             )}
 
-            {/* Price Breakdown Summary */}
+            {/* Final totals and payment options are server-calculated on the review page. */}
             <div
               style={{
                 background: "#f8fafc",
@@ -1743,29 +1744,9 @@ export default function HotelDetails() {
                 gap: "0.4rem",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
-                <span>{bookingDetails.rooms} Room × {bookingNights} Night{bookingNights > 1 ? "s" : ""}</span>
-                <strong>{formatInr(bookingBase)}</strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
-                <span>Taxes &amp; Service Fees</span>
-                <strong>{formatInr(bookingTax + bookingCommission)}</strong>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  color: "#0f172a",
-                  fontWeight: 800,
-                  fontSize: "1rem",
-                  borderTop: "1px solid #e2e8f0",
-                  paddingTop: "0.4rem",
-                  marginTop: "0.2rem",
-                }}
-              >
-                <span>Total Payable</span>
-                <span style={{ color: "#0066cc" }}>{formatInr(bookingTotal)}</span>
-              </div>
+              <span style={{ color: "#475569" }}>
+                The current room rate is shown above. Taxes, applicable charges, and the final amount are confirmed on the booking review page.
+              </span>
             </div>
 
             {/* CTA Button */}
@@ -1793,17 +1774,17 @@ export default function HotelDetails() {
                   disabled={processingPayment}
                   style={{
                     padding: "0.85rem",
-                    background: "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+                    background: "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
                     color: "#ffffff",
                     border: "none",
                     borderRadius: "10px",
                     fontWeight: 700,
                     fontSize: "0.95rem",
                     cursor: processingPayment ? "not-allowed" : "pointer",
-                    boxShadow: "0 4px 14px rgba(22, 163, 74, 0.3)",
+                    boxShadow: "0 4px 14px rgba(0, 102, 204, 0.25)",
                   }}
                 >
-                  {processingPayment ? "Processing..." : "Pay & Confirm"}
+                  {processingPayment ? "Preparing review..." : "Continue to Booking Review"}
                 </button>
               </div>
             ) : (
@@ -2228,6 +2209,26 @@ export default function HotelDetails() {
           </div>
         </div>
       )}
+
+      <BookingAuthModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onSuccess={() => {
+          setShowAuthModal(false);
+          router.push(BOOKING_REVIEW_PATH);
+        }}
+        selection={
+          hotel
+            ? {
+                propertyName: hotel.name,
+                roomName: activeRoom?.type || "",
+                checkIn: bookingDetails.checkIn,
+                checkOut: bookingDetails.checkOut,
+                nights: bookingNights,
+              }
+            : null
+        }
+      />
     </div>
   );
 }

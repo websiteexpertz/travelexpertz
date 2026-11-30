@@ -4,51 +4,22 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import HeaderLoggedIn from "./HeaderLoggedIn";
+import { headerNavItems, type HeaderNavigationKey } from "./header-navigation";
 
 type HeaderProps = {
-  currentPage?:
-  | "home"
-  | "hotels"
-  | "packages"
-  | "homestays"
-  | "deals"
-  | "luxury"
-  | "events"
-  | "cabs"
-  | "verified"
-  | "login"
-  | "signup"
-  | "profile"
-  | "bookings"
-  | "wishlist"
-  | "transactions";
+  currentPage?: HeaderNavigationKey
+    | "luxury"
+    | "verified"
+    | "login"
+    | "signup"
+    | "profile"
+    | "bookings"
+    | "wishlist"
+    | "transactions";
   forceBlackText?: boolean;
   isHeroPage?: boolean;
   solidHeader?: boolean;
 };
-
-const navItems: Array<{
-  key: string;
-  label: string;
-  href: string;
-}> = [
-    { key: "home", label: "Home", href: "/" },
-    { key: "hotels", label: "Hotels", href: "/hotels" },
-    { key: "homestays", label: "Homestays", href: "/homestays" },
-    { key: "packages", label: "Packages", href: "/packages" },
-    { key: "deals", label: "Deals", href: "/deals" },
-    { key: "flights", label: "Flights", href: "/services?service=flight" },
-    { key: "cabs", label: "Cabs", href: "/cabs" },
-    { key: "trains", label: "Trains", href: "/services?service=train" },
-    { key: "buses", label: "Buses", href: "/services?service=bus" },
-    { key: "luxury-properties", label: "Luxury Properties", href: "/luxury" },
-    { key: "events", label: "Events", href: "/events" },
-    {
-      key: "list-property",
-      label: "List Your Property",
-      href: "/owner/auth/register",
-    },
-  ];
 
 export default function Header({
   currentPage,
@@ -214,7 +185,7 @@ export default function Header({
               aria-label="Primary"
               className="hidden lg:flex travel-header-nav"
             >
-              {navItems.map((item) => {
+              {headerNavItems.map((item) => {
                 const isActive = currentPage === item.key;
 
                 return (
@@ -420,7 +391,7 @@ export default function Header({
             </p>
           </div>
 
-          {navItems.map((item, index) => {
+          {headerNavItems.map((item, index) => {
             const isActive = currentPage === item.key;
             return (
               <Link

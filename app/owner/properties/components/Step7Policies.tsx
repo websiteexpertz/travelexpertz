@@ -1,8 +1,29 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { OwnerPropertyFormState } from "./types";
-import { Clock, Phone, Mail, User } from "lucide-react";
+import { Clock, Phone, Mail, User, ShieldAlert } from "lucide-react";
+
+interface CancellationPolicyView {
+  title: string;
+  cancellationRules: Array<{ label: string; chargePercentage: number }>;
+  conditions: string[];
+}
+
+const DEFAULT_POLICY: CancellationPolicyView = {
+  title: "Yatra Expertz Cancellation Policy",
+  cancellationRules: [
+    { label: "Before 24 hours of Check-In", chargePercentage: 100 },
+    { label: "Within 24 hours of Check-In", chargePercentage: 50 },
+  ],
+  conditions: [
+    "Cancellations are permitted only before the scheduled Check-In Time.",
+    "No cancellation requests will be accepted after the Check-In Time.",
+    "Cancellation requests must be submitted through the official Yatra Expertz website or customer support channels.",
+    "The cancellation time will be calculated based on the scheduled Check-In Time mentioned in the booking confirmation.",
+    "Once a cancellation is confirmed, applicable refunds will be processed according to the refund policy.",
+  ],
+};
 
 interface Step7Props {
   formData: OwnerPropertyFormState;
@@ -10,6 +31,21 @@ interface Step7Props {
 }
 
 export default function Step7Policies({ formData, setFormData }: Step7Props) {
+  const [policy, setPolicy] = useState<CancellationPolicyView>(DEFAULT_POLICY);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/cancellation-policy", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setPolicy(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
@@ -65,34 +101,51 @@ export default function Step7Policies({ formData, setFormData }: Step7Props) {
           </div>
         </div>
 
-        {/* Cancellation Policy */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Cancellation & Refund Policy <span className="text-rose-500">*</span>
-          </label>
-          <select
-            value={formData.policies.cancellation}
-            onChange={(e) =>
-              setFormData((prev) => ({
-                ...prev,
-                policies: { ...prev.policies, cancellation: e.target.value },
-              }))
-            }
-            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-          >
-            <option value="Free cancellation up to 24 hours before check-in">
-              Flexible — Free cancellation up to 24 hours before check-in
-            </option>
-            <option value="Free cancellation up to 48 hours before check-in">
-              Moderate — Free cancellation up to 48 hours before check-in
-            </option>
-            <option value="50% refund up to 7 days before check-in">
-              Semi-Flexible — 50% refund up to 7 days before check-in
-            </option>
-            <option value="Non-refundable">
-              Strict — 100% Non-refundable upon booking confirmation
-            </option>
-          </select>
+        {/* Cancellation Policy — centralized, read-only */}
+        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Cancellation & Refund Policy
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                This cancellation policy is automatically applied to all properties by Yatra Expertz.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-xs font-semibold text-slate-800">{policy.title}</div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200">
+            <table className="w-full text-[11px]">
+              <thead className="bg-slate-100 text-slate-600">
+                <tr>
+                  <th className="text-left px-3 py-2 font-semibold">Cancellation Time</th>
+                  <th className="text-right px-3 py-2 font-semibold">Cancellation Charges</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {policy.cancellationRules.map((rule, idx) => (
+                  <tr key={idx} className="bg-white">
+                    <td className="px-3 py-2 text-slate-700">{rule.label}</td>
+                    <td className="px-3 py-2 text-right font-medium text-slate-900">
+                      {rule.chargePercentage}% of Booking Charges
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="space-y-1.5">
+            {policy.conditions.map((condition, idx) => (
+              <li key={idx} className="text-[11px] text-slate-600 flex gap-1.5">
+                <span className="text-slate-400">•</span>
+                <span>{condition}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* Pet Policy & House Rules */}
