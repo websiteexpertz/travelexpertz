@@ -1,0 +1,218 @@
+/* Traveller profile dropdown — mirrors OwnerProfileDropdown styling with
+   traveller menu items. Scoped CSS module, no global leakage. */
+
+.dropdownMenu button {
+  all: unset !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  display: flex !important;
+  width: 100% !important;
+  pointer-events: auto !important;
+}
+
+.dropdownWrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+button.avatarButton,
+.avatarButton {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  border: 2px solid #FFFFFF !important;
+  cursor: pointer;
+  padding: 0 !important;
+  margin: 0 !important;
+  background-color: #0F172A !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s ease;
+  flex-shrink: 0 !important;
+  outline: none;
+  position: relative;
+}
+
+button.avatarButton:hover,
+.avatarButton:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 14px rgba(0, 102, 204, 0.28) !important;
+  border-color: #E2E8F0 !important;
+}
+
+button.avatarButton:focus-visible,
+.avatarButton:focus-visible {
+  outline: 2px solid #0066CC;
+  outline-offset: 2px;
+}
+
+button.avatarButton.mobileButton,
+.avatarButton.mobileButton {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.avatarInitials {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, #0066CC 0%, #0F172A 100%);
+  user-select: none;
+  text-transform: uppercase;
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 240px;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  animation: dropdownFadeSlide 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: top right;
+  pointer-events: auto !important;
+}
+
+@keyframes dropdownFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.menuItem {
+  height: 48px !important;
+  min-height: 48px !important;
+  border-radius: 8px !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-decoration: none !important;
+  color: #334155 !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+  cursor: pointer !important;
+  border: none !important;
+  background: transparent !important;
+  width: 100% !important;
+  outline: none !important;
+  pointer-events: auto !important;
+  position: static !important;
+  white-space: nowrap !important;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background-color: #EFF6FF;
+  color: #0066CC;
+}
+
+.menuItemLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.leftIcon {
+  width: 20px;
+  height: 20px;
+  color: #0066CC;
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.itemLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.chevronIcon {
+  width: 16px;
+  height: 16px;
+  color: #94A3B8;
+  flex-shrink: 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.menuItem:hover .chevronIcon,
+.menuItem:focus-visible .chevronIcon {
+  color: #0066CC;
+  transform: translateX(2px);
+}
+
+.menuDivider {
+  height: 1px;
+  background-color: #F1F5F9;
+  margin: 4px 6px;
+  flex-shrink: 0;
+}
+
+.logoutItem {
+  color: #DC2626 !important;
+}
+
+.logoutItem:hover,
+.logoutItem:focus-visible {
+  background-color: #FEF2F2 !important;
+  color: #DC2626 !important;
+}
+
+.logoutIcon {
+  width: 20px;
+  height: 20px;
+  color: #DC2626;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.logoutItem:hover .logoutIcon,
+.logoutItem:focus-visible .logoutIcon {
+  transform: translateX(1px);
+}
+
+@media (max-width: 480px) {
+  .dropdownMenu {
+    width: min(240px, calc(100vw - 24px));
+    right: 0;
+  }
+}

@@ -386,6 +386,10 @@ export default function HotelDetails() {
       // Mandatory authentication checkpoint. Identity is verified by the server
       // session; the client never asserts a userId or role.
       const session = await checkBookingSession();
+      if (session.error) {
+        alert("Unable to verify your session. Please check your connection and try again.");
+        return;
+      }
 
       // Persist the selection as a secure, expiring server-managed booking
       // intent so it survives authentication. No booking or payment is created.

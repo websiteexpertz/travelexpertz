@@ -60,16 +60,40 @@ export async function GET(request: NextRequest) {
       checkIn: booking.checkIn || booking.checkin,
       checkOut: booking.checkOut || booking.checkout,
       guests: booking.guests || 1,
-      rooms: 1,
-      totalAmount: booking.totalPrice,
+      rooms: booking.rooms || 1,
+      roomType: booking.roomType || booking.room_name || "",
+      totalAmount: booking.totalAmount ?? booking.totalPrice ?? 0,
       bookingStatus: booking.bookingStatus,
       paymentStatus: booking.paymentStatus,
       createdAt: booking.createdAt,
     }));
 
+    // Enrich with property images for dashboard cards.
+    const propIds = transformedBookings
+      .map((b: any) => b.propertyId)
+      .filter((id: string) => id && ObjectId.isValid(id));
+    const imageMap = new Map<string, string>();
+    if (propIds.length) {
+      const oids = propIds.map((id: string) => new ObjectId(id));
+      const [hotels, homestays] = await Promise.all([
+        db.collection("hotels").find({ _id: { $in: oids } }).project({ images: 1 }).toArray(),
+        db.collection("homestays").find({ _id: { $in: oids } }).project({ images: 1 }).toArray(),
+      ]);
+      for (const doc of [...hotels, ...homestays] as any[]) {
+        const imgs = doc.images;
+        const first = Array.isArray(imgs) ? imgs[0] : null;
+        const url = typeof first === "string" ? first : first?.url;
+        if (url) imageMap.set(doc._id.toString(), url);
+      }
+    }
+    const enriched = transformedBookings.map((b: any) => ({
+      ...b,
+      propertyImage: imageMap.get(b.propertyId) || "",
+    }));
+
     return NextResponse.json({
-      bookings: transformedBookings,
-      count: transformedBookings.length,
+      bookings: enriched,
+      count: enriched.length,
     });
   } catch (error) {
     console.error("Get bookings error:", error);

@@ -58,6 +58,15 @@ export interface OwnerPropertyFormState {
     checkIn: string;
     checkOut: string;
     pets: string;
+    guestProfile?: string;
+    idProof?: string;
+    smoking?: string;
+    alcohol?: string;
+    accessibility?: string;
+    infantPolicy?: string;
+    childPolicy?: string;
+    extraBedPolicy?: string;
+    otherRules?: string;
   };
   hostName: string;
   hostEmail: string;

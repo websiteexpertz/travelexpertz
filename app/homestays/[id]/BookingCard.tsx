@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import BookingAuthModal from "../../components/BookingAuthModal";
+import { checkBookingSession } from "../../components/bookingReviewClient";
 
 interface BookingCardProps {
   homestayId: string;
@@ -32,6 +34,7 @@ export default function BookingCard({
   const [guests, setGuests] = useState(2);
   const [selectedRoom, setSelectedRoom] = useState("");
   const [startingReview, setStartingReview] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const handleBookNow = async () => {
     if (!checkin || !checkout) {
@@ -51,6 +54,13 @@ export default function BookingCard({
     }
     setStartingReview(true);
     try {
+      // Mandatory authentication checkpoint before entering booking review.
+      const session = await checkBookingSession();
+      if (session.error) {
+        alert("Unable to verify your session. Please check your connection and try again.");
+        return;
+      }
+
       const response = await fetch("/api/booking-review", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -70,6 +80,10 @@ export default function BookingCard({
       const data = await response.json();
       if (!response.ok || !data.quote) {
         throw new Error(data.error || "Unable to prepare booking review.");
+      }
+      if (!session.authenticated) {
+        setShowAuthModal(true);
+        return;
       }
       router.push("/booking/review");
     } catch (error) {
@@ -348,6 +362,22 @@ export default function BookingCard({
       >
           You won&apos;t be charged yet
       </p>
+
+      <BookingAuthModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onSuccess={() => {
+          setShowAuthModal(false);
+          router.push("/booking/review");
+        }}
+        selection={{
+          propertyName: "",
+          roomName: "",
+          checkIn: checkin,
+          checkOut: checkout,
+          nights,
+        }}
+      />
     </div>
   );
 }

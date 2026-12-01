@@ -34,6 +34,10 @@ export default function Header({
     profileImage?: string;
     ownerName?: string;
   } | null>(null);
+  const [travellerProfile, setTravellerProfile] = useState<{
+    profileImage?: string;
+    travellerName?: string;
+  } | null>(null);
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -118,6 +122,27 @@ export default function Header({
 
     verifyAuthoritativeSession();
 
+    // Fetch the traveller profile photo for the header avatar.
+    const parsedIsOwner = Boolean(
+      parsedUser &&
+        (parsedUser.role === "owner" ||
+          parsedUser.role === "property_owner" ||
+          localStorage.getItem("ownerToken")),
+    );
+    if (parsedUser && !parsedIsOwner) {
+      fetch("/api/auth/user-profile", { credentials: "include", cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((profile) => {
+          if (profile) {
+            setTravellerProfile({
+              profileImage: profile.image || "",
+              travellerName: profile.name || parsedUser.name || parsedUser.email || "Traveller",
+            });
+          }
+        })
+        .catch(() => undefined);
+    }
+
     // Scroll listener for header background
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
@@ -145,6 +170,7 @@ export default function Header({
           solidHeader={solidHeader}
           isOwner={isOwner}
           ownerProfile={ownerProfile}
+          travellerProfile={travellerProfile}
         />
       </>
     );
