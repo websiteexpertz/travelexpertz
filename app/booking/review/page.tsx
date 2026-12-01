@@ -2,28 +2,38 @@
 
 import { load } from "@cashfreepayments/cashfree-js";
 import {
+  Accessibility,
   AlertCircle,
   ArrowLeft,
+  Baby,
   BedDouble,
   Building2,
   CalendarDays,
   Check,
+  CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  ClipboardList,
   Clock3,
   FileCheck2,
+  FileText,
   Headset,
+  IdCard,
   LockKeyhole,
   MapPin,
   Moon,
+  PawPrint,
   ShieldCheck,
   Users,
+  Wine,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Header from "../../components/Header";
 import BookingAuthModal from "../../components/BookingAuthModal";
+import { checkBookingSession } from "../../components/bookingReviewClient";
 import styles from "./ReviewBooking.module.css";
 
 type BookingQuote = {
@@ -143,11 +153,14 @@ export default function BookingReviewPage() {
   });
   const [paymentOption, setPaymentOption] = useState<"full" | "commission">("full");
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [showDetailedPolicies, setShowDetailedPolicies] = useState(false);
+  const [showMustReadRules, setShowMustReadRules] = useState(false);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [returnPath, setReturnPath] = useState("/hotels");
+  const [scrollMode, setScrollMode] = useState<"columns" | "page">("columns");
 
   const loadQuote = useCallback(async () => {
     setLoading(true);
@@ -194,6 +207,33 @@ export default function BookingReviewPage() {
     void loadQuote();
   }, [loadQuote]);
 
+  const [headerHeight, setHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    let observedHeader: Element | null = null;
+    const resizeObserver = new ResizeObserver(() => {
+      setHeaderHeight(observedHeader?.getBoundingClientRect().height || 0);
+    });
+    const syncHeader = () => {
+      const header = document.querySelector("header");
+      if (header !== observedHeader) {
+        if (observedHeader) resizeObserver.unobserve(observedHeader);
+        observedHeader = header;
+        if (header) resizeObserver.observe(header);
+      }
+      setHeaderHeight(header?.getBoundingClientRect().height || 0);
+    };
+    syncHeader();
+    const mutationObserver = new MutationObserver(syncHeader);
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", syncHeader);
+    return () => {
+      mutationObserver.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", syncHeader);
+    };
+  }, []);
+
   useEffect(() => {
     if (!quote || loading || quote.checkoutStarted || quote.requiresAuth) return;
     const timer = window.setTimeout(() => {
@@ -217,6 +257,18 @@ export default function BookingReviewPage() {
   // When the booking intent has no authenticated owner the API hides guest data
   // and flags the review so the visitor must authenticate before continuing.
   const requiresAuth = Boolean(quote?.requiresAuth);
+
+  // The booking intent may have been created before the access token expired.
+  // Ask the session endpoint once — it renews short-lived tokens server-side —
+  // and reload the quote before falling back to the login modal.
+  const authRetryAttempted = useRef(false);
+  useEffect(() => {
+    if (!requiresAuth || authRetryAttempted.current) return;
+    authRetryAttempted.current = true;
+    void checkBookingSession().then((session) => {
+      if (session.authenticated) void loadQuote();
+    });
+  }, [requiresAuth, loadQuote]);
 
   const computedDateLabels = useMemo(() => {
     if (!quote) return null;
@@ -275,6 +327,10 @@ export default function BookingReviewPage() {
 
   async function proceedToPayment() {
     if (!quote || processing) return;
+    if (requiresAuth) {
+      setError("Please log in to continue your booking.");
+      return;
+    }
     setError("");
     if (!guestValid) {
       setError("Enter a valid guest name, email address, and mobile number.");
@@ -395,7 +451,7 @@ export default function BookingReviewPage() {
 
   if (loading) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page} style={{ paddingTop: headerHeight }}>
         <Header solidHeader forceBlackText />
         <div className={styles.loadingState} role="status">
           <span className={styles.spinner} />
@@ -407,7 +463,7 @@ export default function BookingReviewPage() {
 
   if (!quote) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page} style={{ paddingTop: headerHeight }}>
         <Header solidHeader forceBlackText />
         <div className={styles.errorState}>
           <AlertCircle size={28} aria-hidden="true" />
@@ -426,25 +482,31 @@ export default function BookingReviewPage() {
   const propertyPolicy = quote.property.policies;
 
   return (
-    <main className={styles.page}>
+    <main
+      className={`${styles.page} ${scrollMode === "columns" ? styles.dualScroll : ""}`}
+      style={{ paddingTop: headerHeight }}
+    >
       <Header solidHeader forceBlackText />
       <div className={styles.progressWrap}>
-        <div className={styles.progress}>
-          <div className={styles.progressStepDone}>
-            <span><Check size={15} /></span>
-            <strong>Select Room</strong>
-          </div>
-          <i className={styles.progressLineDone} />
-          <div className={styles.progressStepActive}>
-            <span>2</span>
-            <strong>Review Booking</strong>
-          </div>
-          <i className={styles.progressLine} />
-          <div className={styles.progressStep}>
-            <span>3</span>
-            <strong>Payment</strong>
-          </div>
-        </div>
+        <ol className={styles.progress} aria-label="Booking progress">
+          <li className={styles.progressStepDone}>
+            <span className={styles.progressBadge} aria-hidden="true">
+              <Check size={16} />
+            </span>
+            <span className={styles.progressLabel}>Select Booking</span>
+            <span className={styles.progressStatus}>Completed</span>
+          </li>
+          <li className={styles.progressStepActive} aria-current="step">
+            <span className={styles.progressBadge} aria-hidden="true">2</span>
+            <span className={styles.progressLabel}>Review Booking</span>
+            <span className={styles.progressStatus}>Current step</span>
+          </li>
+          <li className={styles.progressStep}>
+            <span className={styles.progressBadge} aria-hidden="true">3</span>
+            <span className={styles.progressLabel}>Payment</span>
+            <span className={styles.progressStatus}>Pending</span>
+          </li>
+        </ol>
       </div>
 
       <div className={styles.container}>
@@ -452,8 +514,32 @@ export default function BookingReviewPage() {
           <ArrowLeft size={16} aria-hidden="true" /> Back to Property
         </Link>
         <div className={styles.heading}>
-          <h1>Review Your Booking</h1>
-          <p>Please verify all your booking details before proceeding to payment.</p>
+          <div className={styles.headingText}>
+            <h1>Review Your Booking</h1>
+            <p>Please verify all your booking details before proceeding to payment.</p>
+          </div>
+          <div
+            className={styles.scrollModeToggle}
+            role="group"
+            aria-label="Page scroll mode"
+          >
+            <button
+              type="button"
+              className={scrollMode === "columns" ? styles.scrollModeActive : ""}
+              aria-pressed={scrollMode === "columns"}
+              onClick={() => setScrollMode("columns")}
+            >
+              Column scroll
+            </button>
+            <button
+              type="button"
+              className={scrollMode === "page" ? styles.scrollModeActive : ""}
+              aria-pressed={scrollMode === "page"}
+              onClick={() => setScrollMode("page")}
+            >
+              Full page scroll
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -484,7 +570,12 @@ export default function BookingReviewPage() {
         )}
 
         <div className={styles.columns}>
-          <div className={styles.leftColumn}>
+          <div
+            className={styles.leftColumn}
+            role="region"
+            aria-label="Property and guest booking details"
+            tabIndex={0}
+          >
             <section className={styles.card} aria-labelledby="property-title">
               <div className={styles.cardHeading}>
                 <h2 id="property-title">Property Details</h2>
@@ -633,7 +724,7 @@ export default function BookingReviewPage() {
                 </label>
               </div>
               <label className={styles.specialRequests}>
-                <span>Special requests (optional)</span>
+                <span>Message to owner (optional)</span>
                 <textarea
                   rows={3}
                   value={guestDetails.specialRequests}
@@ -681,51 +772,189 @@ export default function BookingReviewPage() {
                     {propertyPolicy.cancellation || "The cancellation policy is currently unavailable. Please contact support."}
                   </p>
                 )}
-                {quote.cancellationPolicy && quote.cancellationPolicy.conditions.length > 0 && (
-                  <ul className={styles.cancellationConditions}>
-                    {quote.cancellationPolicy.conditions.map((condition, index) => (
-                      <li key={index}>{condition}</li>
-                    ))}
-                  </ul>
-                )}
-                <p className={styles.cancellationRefundNote}>
-                  Applicable refunds are processed according to the Yatra Expertz refund policy.
-                  {propertyPolicy.refund ? ` ${propertyPolicy.refund}` : ""}
-                </p>
               </div>
-              {propertyPolicy.refund && (
-                <PolicyRow title="Refund eligibility and charges" icon={<FileCheck2 size={18} />}>
-                  {propertyPolicy.refund}
+
+              <div className={styles.policyAccordion}>
+                <button
+                  type="button"
+                  className={styles.policyAccordionToggle}
+                  aria-expanded={showDetailedPolicies}
+                  aria-controls="detailed-policy-content"
+                  onClick={() => setShowDetailedPolicies((current) => !current)}
+                >
+                  <FileText size={18} aria-hidden="true" />
+                  <span>{showDetailedPolicies ? "Hide Detailed Policies" : "View Detailed Policies"}</span>
+                  <ChevronDown
+                    size={18}
+                    aria-hidden="true"
+                    className={`${styles.policyAccordionChevron} ${showDetailedPolicies ? styles.policyAccordionChevronOpen : ""}`}
+                  />
+                </button>
+                <div
+                  id="detailed-policy-content"
+                  className={styles.policyAccordionPanel}
+                  data-open={showDetailedPolicies}
+                  aria-hidden={!showDetailedPolicies}
+                  inert={!showDetailedPolicies}
+                >
+                  <div className={styles.policyAccordionPanelInner}>
+                    <div className={styles.policyAccordionContent}>
+                      <div className={styles.policyAccordionSection}>
+                        <h3 className={styles.policyAccordionHeading}>Cancellation Conditions</h3>
+                        {quote.cancellationPolicy && quote.cancellationPolicy.conditions.length > 0 && (
+                          <ul className={styles.cancellationConditions}>
+                            {quote.cancellationPolicy.conditions.map((condition, index) => (
+                              <li key={index}>
+                                <Check size={14} aria-hidden="true" />
+                                <span>{condition}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className={styles.cancellationRefundNote}>
+                          Applicable refunds are processed according to the Yatra Expertz refund policy.
+                          {propertyPolicy.refund ? ` ${propertyPolicy.refund}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.mustReadRules}>
+                <div className={styles.mustReadHead}>
+                  <ClipboardList size={20} aria-hidden="true" />
+                  <h3>Important Information</h3>
+                </div>
+                <p className={styles.primaryGuestRule}>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <span>Primary guest should be at least 18 years of age.</span>
+                </p>
+                <button
+                  type="button"
+                  className={styles.policyAccordionToggle}
+                  aria-expanded={showMustReadRules}
+                  aria-controls="must-read-rules-content"
+                  onClick={() => setShowMustReadRules((current) => !current)}
+                >
+                  <FileText size={18} aria-hidden="true" />
+                  <span>{showMustReadRules ? "Hide Important Information" : "View All Important Information"}</span>
+                  <ChevronDown
+                    size={18}
+                    aria-hidden="true"
+                    className={`${styles.policyAccordionChevron} ${showMustReadRules ? styles.policyAccordionChevronOpen : ""}`}
+                  />
+                </button>
+                <div
+                  id="must-read-rules-content"
+                  className={styles.policyAccordionPanel}
+                  data-open={showMustReadRules}
+                  aria-hidden={!showMustReadRules}
+                  inert={!showMustReadRules}
+                >
+                  <div className={styles.policyAccordionPanelInner}>
+                    <div className={styles.policyAccordionContent}>
+                      <MustReadCategory
+                        title="Guest Profile"
+                        icon={<Users size={18} />}
+                        lines={ruleLines(propertyPolicy.guestProfile)}
+                      />
+                      <MustReadCategory
+                        title="ID Proof Related"
+                        icon={<IdCard size={18} />}
+                        lines={[
+                          "Passport, Aadhaar, Driving Licence and Government ID are accepted as ID proofs.",
+                          "Local IDs are allowed.",
+                          ...ruleLines(propertyPolicy.idProof),
+                          ...ruleLines(propertyPolicy.identification),
+                        ]}
+                      />
+                      <MustReadCategory
+                        title="Smoking / Alcohol Consumption Rules"
+                        icon={<Wine size={18} />}
+                        lines={[
+                          ...ruleLines(propertyPolicy.smoking),
+                          ...ruleLines(propertyPolicy.alcohol),
+                        ]}
+                      />
+                      <MustReadCategory
+                        title="Property Accessibility"
+                        icon={<Accessibility size={18} />}
+                        lines={ruleLines(propertyPolicy.accessibility)}
+                      />
+                      <MustReadCategory
+                        title="Pets Allowed"
+                        icon={<PawPrint size={18} />}
+                        lines={ruleLines(propertyPolicy.pets)}
+                      />
+                      <MustReadCategory
+                        title="Other Rules"
+                        icon={<ClipboardList size={18} />}
+                        lines={[
+                          ...ruleLines(propertyPolicy.otherRules),
+                          ...ruleLines(propertyPolicy.houseRules),
+                          ...ruleLines(propertyPolicy.restrictions),
+                        ]}
+                      />
+                      <MustReadCategory
+                        title="Infant Policy"
+                        icon={<Baby size={18} />}
+                        lines={ruleLines(propertyPolicy.infantPolicy)}
+                      />
+                      <MustReadCategory
+                        title="Child & Extra Bed Policy"
+                        icon={<BedDouble size={18} />}
+                        lines={[
+                          ...ruleLines(propertyPolicy.childPolicy),
+                          ...ruleLines(propertyPolicy.extraBedPolicy),
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.propertyPolicies}>
+                <h3 className={styles.propertyPoliciesHeading}>Property Policies</h3>
+                {propertyPolicy.refund && (
+                  <PolicyRow title="Refund eligibility and charges" icon={<FileCheck2 size={18} />}>
+                    {propertyPolicy.refund}
+                  </PolicyRow>
+                )}
+                <PolicyRow title="Check-in requirements" icon={<Clock3 size={18} />}>
+                  {propertyPolicy.checkIn || propertyPolicy.identification || "No additional check-in requirements were provided."}
+                  {propertyPolicy.checkInTime ? ` Check-in time: ${propertyPolicy.checkInTime}.` : ""}
                 </PolicyRow>
-              )}
-              <PolicyRow title="Check-in requirements" icon={<Clock3 size={18} />}>
-                {propertyPolicy.checkIn || propertyPolicy.identification || "No additional check-in requirements were provided."}
-                {propertyPolicy.checkInTime ? ` Check-in time: ${propertyPolicy.checkInTime}.` : ""}
-              </PolicyRow>
-              <PolicyRow title="Check-out requirements" icon={<Clock3 size={18} />}>
-                {propertyPolicy.checkOut || "No additional check-out requirements were provided."}
-                {propertyPolicy.checkOutTime ? ` Check-out time: ${propertyPolicy.checkOutTime}.` : ""}
-              </PolicyRow>
-              <PolicyRow title="Identification" icon={<FileCheck2 size={18} />}>
-                {propertyPolicy.identification || "Identification requirements were not specified by the property."}
-              </PolicyRow>
-              <PolicyRow title="Pet policy" icon={<Building2 size={18} />}>
-                {propertyPolicy.pets || "Pet policy was not specified by the property."}
-              </PolicyRow>
-              {Array.isArray(propertyPolicy.houseRules) && propertyPolicy.houseRules.length > 0 && (
-                <PolicyRow title="House rules" icon={<ShieldCheck size={18} />}>
-                  {propertyPolicy.houseRules.join(" · ")}
+                <PolicyRow title="Check-out requirements" icon={<Clock3 size={18} />}>
+                  {propertyPolicy.checkOut || "No additional check-out requirements were provided."}
+                  {propertyPolicy.checkOutTime ? ` Check-out time: ${propertyPolicy.checkOutTime}.` : ""}
                 </PolicyRow>
-              )}
-              {Array.isArray(propertyPolicy.restrictions) && propertyPolicy.restrictions.length > 0 && (
-                <PolicyRow title="Other restrictions" icon={<ShieldCheck size={18} />}>
-                  {propertyPolicy.restrictions.join(" · ")}
+                <PolicyRow title="Identification" icon={<FileCheck2 size={18} />}>
+                  {propertyPolicy.identification || "Identification requirements were not specified by the property."}
                 </PolicyRow>
-              )}
+                <PolicyRow title="Pet policy" icon={<Building2 size={18} />}>
+                  {propertyPolicy.pets || "Pet policy was not specified by the property."}
+                </PolicyRow>
+                {Array.isArray(propertyPolicy.houseRules) && propertyPolicy.houseRules.length > 0 && (
+                  <PolicyRow title="House rules" icon={<ShieldCheck size={18} />}>
+                    {propertyPolicy.houseRules.join(" · ")}
+                  </PolicyRow>
+                )}
+                {Array.isArray(propertyPolicy.restrictions) && propertyPolicy.restrictions.length > 0 && (
+                  <PolicyRow title="Other restrictions" icon={<ShieldCheck size={18} />}>
+                    {propertyPolicy.restrictions.join(" · ")}
+                  </PolicyRow>
+                )}
+              </div>
             </section>
           </div>
 
-          <aside className={styles.rightColumn}>
+          <aside
+            className={styles.rightColumn}
+            role="region"
+            aria-label="Price summary and payment options"
+            tabIndex={0}
+          >
             <section className={`${styles.card} ${styles.stickyCard}`} aria-labelledby="price-title">
               <h2 id="price-title">Price Summary</h2>
               <p className={styles.priceSubhead}>
@@ -863,6 +1092,46 @@ function PriceLine({ label, value }: { label: string; value: number }) {
     <div className={styles.priceLine}>
       <span>{label}</span>
       <strong>{currency.format(value)}</strong>
+    </div>
+  );
+}
+
+function ruleLines(value: string | string[] | null | undefined): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean);
+  }
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) return [];
+  return text
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function MustReadCategory({
+  title,
+  icon,
+  lines,
+}: {
+  title: string;
+  icon: ReactNode;
+  lines: string[];
+}) {
+  return (
+    <div className={styles.policyRow}>
+      <span className={styles.policyIcon}>{icon}</span>
+      <div>
+        <h3>{title}</h3>
+        {lines.length > 0 ? (
+          <ul className={styles.mustReadList}>
+            {lines.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>Not specified by the property.</p>
+        )}
+      </div>
     </div>
   );
 }

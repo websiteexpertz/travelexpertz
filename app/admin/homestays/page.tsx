@@ -51,6 +51,15 @@ interface Homestay {
     checkIn: string;
     checkOut: string;
     pets: string;
+    guestProfile?: string;
+    idProof?: string;
+    smoking?: string;
+    alcohol?: string;
+    accessibility?: string;
+    infantPolicy?: string;
+    childPolicy?: string;
+    extraBedPolicy?: string;
+    otherRules?: string;
   };
   propertyType: string;
   hostName: string;
@@ -3411,6 +3420,86 @@ export default function AdminHomestays() {
                       fontSize: "0.95rem",
                     }}
                   />
+                </div>
+
+                {/* Must Read Rules — per-property guest rules on booking review */}
+                <div
+                  style={{
+                    padding: "1rem",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <label
+                    style={{
+                      display: "block",
+                      marginBottom: "0.5rem",
+                      fontWeight: 600,
+                      fontSize: "0.9rem",
+                    }}
+                  >
+                    Must Read Rules
+                  </label>
+                  <div style={{ fontSize: "0.8rem", color: "#64748b", marginBottom: "0.75rem" }}>
+                    Property-specific guest rules shown to travellers on the booking review page.
+                    Leave blank to display &quot;Not specified by the property.&quot; The platform
+                    rule requiring the primary guest to be at least 18 years old always applies.
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+                      gap: "0.75rem",
+                    }}
+                  >
+                    {(
+                      [
+                        ["guestProfile", "Guest Profile Rules"],
+                        ["idProof", "ID Proof Requirements"],
+                        ["smoking", "Smoking Rules"],
+                        ["alcohol", "Alcohol Consumption Rules"],
+                        ["accessibility", "Property Accessibility"],
+                        ["infantPolicy", "Infant Policy"],
+                        ["childPolicy", "Child Policy"],
+                        ["extraBedPolicy", "Extra Bed Policy"],
+                        ["otherRules", "Other Rules"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key}>
+                        <label
+                          style={{
+                            display: "block",
+                            marginBottom: "0.5rem",
+                            fontWeight: 600,
+                            fontSize: "0.85rem",
+                          }}
+                        >
+                          {label}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.policies?.[key] || ""}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              policies: {
+                                ...(prev.policies || emptyHomestay.policies),
+                                [key]: e.target.value,
+                              },
+                            }))
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "0.6rem",
+                            border: "1px solid #d1d5db",
+                            borderRadius: "6px",
+                            fontSize: "0.9rem",
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Custom Fields Section */}

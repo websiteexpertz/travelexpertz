@@ -191,6 +191,54 @@ export default function Step7Policies({ formData, setFormData }: Step7Props) {
           </div>
         </div>
 
+        {/* Must Read Rules — per-property guest rules shown on booking review */}
+        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+          <div>
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              Must Read Rules
+            </h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Property-specific guest rules displayed to travellers on the booking review page.
+              Leave a field blank to show &quot;Not specified by the property.&quot; The platform
+              rule requiring the primary guest to be at least 18 years old always applies.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {(
+              [
+                ["guestProfile", "Guest Profile Rules", "e.g. Minimum stay rules, guest conduct requirements"],
+                ["idProof", "ID Proof Requirements", "e.g. Additional ID conditions beyond standard accepted proofs"],
+                ["smoking", "Smoking Rules", "e.g. Smoking allowed only in designated areas"],
+                ["alcohol", "Alcohol Consumption Rules", "e.g. Alcohol permitted in rooms / not allowed on premises"],
+                ["accessibility", "Property Accessibility", "e.g. Wheelchair access, step-free entry, accessible bathroom"],
+                ["infantPolicy", "Infant Policy", "e.g. Infants below 2 years stay free, no extra bed"],
+                ["childPolicy", "Child Policy", "e.g. Children above 5 years charged as extra guest"],
+                ["extraBedPolicy", "Extra Bed Policy", "e.g. Extra bed charges per night"],
+                ["otherRules", "Other Rules", "e.g. Quiet hours, no parties, visitor policy"],
+              ] as const
+            ).map(([key, label, placeholder]) => (
+              <div key={key}>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  {label}
+                </label>
+                <input
+                  type="text"
+                  value={formData.policies[key] || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      policies: { ...prev.policies, [key]: e.target.value },
+                    }))
+                  }
+                  placeholder={placeholder}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Host Contact Information Card */}
         <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
           <div>

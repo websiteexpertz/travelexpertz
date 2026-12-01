@@ -509,6 +509,16 @@ export async function buildAuthoritativeQuote(
     pets: asText(policiesSource.pets || property.petPolicy) || null,
     houseRules: asStringList(property.houseRules || policiesSource.houseRules),
     restrictions: asStringList(property.restrictions || policiesSource.restrictions),
+    // Must Read Rules — per-property guest rules managed by Super Admin/Owner.
+    guestProfile: asText(policiesSource.guestProfile || property.guestProfileRules) || null,
+    idProof: asText(policiesSource.idProof || property.idProofRequirements) || null,
+    smoking: asText(policiesSource.smoking || property.smokingPolicy) || null,
+    alcohol: asText(policiesSource.alcohol || property.alcoholPolicy) || null,
+    accessibility: asText(policiesSource.accessibility || property.accessibilityInfo) || null,
+    infantPolicy: asText(policiesSource.infantPolicy || property.infantPolicy) || null,
+    childPolicy: asText(policiesSource.childPolicy || property.childPolicy) || null,
+    extraBedPolicy: asText(policiesSource.extraBedPolicy || property.extraBedPolicy) || null,
+    otherRules: asText(policiesSource.otherRules) || null,
   };
   const requiredPoliciesMissing: string[] = [];
   if (!cancellationSummary) requiredPoliciesMissing.push("cancellation policy");

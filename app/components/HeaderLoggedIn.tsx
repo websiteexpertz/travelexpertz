@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { UserRound, LayoutDashboard, Building2, ChevronRight } from "lucide-react";
 import OwnerProfileDropdown from "./OwnerProfileDropdown";
+import TravellerProfileDropdown from "./TravellerProfileDropdown";
 import { headerNavItems, type HeaderNavigationKey } from "./header-navigation";
 
 type HeaderLoggedInProps = {
@@ -20,6 +21,7 @@ type HeaderLoggedInProps = {
   solidHeader?: boolean;
   isOwner?: boolean;
   ownerProfile?: { profileImage?: string; ownerName?: string } | null;
+  travellerProfile?: { profileImage?: string; travellerName?: string } | null;
 };
 
 export default function HeaderLoggedIn({
@@ -29,8 +31,8 @@ export default function HeaderLoggedIn({
   solidHeader = false,
   isOwner = false,
   ownerProfile = null,
+  travellerProfile = null,
 }: HeaderLoggedInProps) {
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -155,7 +157,7 @@ export default function HeaderLoggedIn({
               })}
             </nav>
 
-            {/* Desktop User Actions */}
+            {/* Desktop User Actions — single circular profile photo for both roles */}
             <div
               className="desktop-user-actions"
               style={{
@@ -165,291 +167,17 @@ export default function HeaderLoggedIn({
                 marginLeft: "auto",
               }}
             >
-              {/* Wishlist Icon — hidden for property owners */}
-              {!isOwner && (
-                <Link
-                  href="/user/wishlist"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    color: scrolled ? "var(--primary)" : "white",
-                    transition: "transform 0.2s ease, color 0.2s ease",
-                    padding: "0.5rem",
-                    borderRadius: "0.5rem",
-                    height: "fit-content",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = "scale(1.15)";
-                    e.currentTarget.style.backgroundColor = scrolled
-                      ? "rgba(0, 102, 204, 0.1)"
-                      : "rgba(255, 255, 255, 0.2)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = "scale(1)";
-                    e.currentTarget.style.backgroundColor = "transparent";
-                  }}
-                >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "1.5rem" }}
-                  >
-                    favorite
-                  </span>
-                </Link>
+              {isOwner && ownerProfile ? (
+                <OwnerProfileDropdown
+                  profileImage={ownerProfile.profileImage}
+                  ownerName={ownerProfile.ownerName}
+                />
+              ) : (
+                <TravellerProfileDropdown
+                  profileImage={travellerProfile?.profileImage}
+                  travellerName={travellerProfile?.travellerName || userName}
+                />
               )}
-
-              {/* Bookings Icon and Profile - grouped together */}
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                }}
-              >
-                {/* Bookings Icon — hidden for property owners */}
-                {!isOwner && (
-                  <Link
-                    href="/user/bookings"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      color: scrolled ? "var(--primary)" : "white",
-                      transition: "transform 0.2s ease, color 0.2s ease",
-                      padding: "0.5rem",
-                      borderRadius: "0.5rem",
-                      height: "fit-content",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = "scale(1.15)";
-                      e.currentTarget.style.backgroundColor = scrolled
-                        ? "rgba(0, 102, 204, 0.1)"
-                        : "rgba(255, 255, 255, 0.2)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = "scale(1)";
-                      e.currentTarget.style.backgroundColor = "transparent";
-                    }}
-                  >
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: "1.5rem" }}
-                    >
-                      calendar_month
-                    </span>
-                  </Link>
-                )}
-
-                {/* Profile Dropdown — owner gets circular photo, travellers get existing button */}
-                {isOwner && ownerProfile ? (
-                  <OwnerProfileDropdown
-                    profileImage={ownerProfile.profileImage}
-                    ownerName={ownerProfile.ownerName}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      position: "relative",
-                    }}
-                  >
-                    <button
-                      onClick={() => setShowProfileMenu(!showProfileMenu)}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        backgroundColor: "transparent",
-                        border: `2px solid ${scrolled ? "var(--primary)" : "white"}`,
-                        borderRadius: "0.5rem",
-                        padding: "0.6rem 0.85rem",
-                        cursor: "pointer",
-                        fontWeight: 600,
-                        fontSize: "0.95rem",
-                        color: scrolled ? "var(--primary)" : "white",
-                        transition: "all 0.2s ease",
-                        whiteSpace: "nowrap",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = scrolled
-                          ? "var(--primary)"
-                          : "white";
-                        e.currentTarget.style.color = scrolled
-                          ? "white"
-                          : "var(--primary)";
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!showProfileMenu) {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                          e.currentTarget.style.color = scrolled
-                            ? "var(--primary)"
-                            : "white";
-                        }
-                      }}
-                    >
-                      <span
-                        className="material-symbols-outlined"
-                        style={{ fontSize: "1.25rem" }}
-                      >
-                        account_circle
-                      </span>
-                      <span>{userName}</span>
-                    </button>
-
-                    {showProfileMenu && (
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: "100%",
-                          right: 0,
-                          marginTop: "0.5rem",
-                          backgroundColor: "white",
-                          border: "1px solid var(--border-200)",
-                          borderRadius: "0.5rem",
-                          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                          zIndex: 1000,
-                          minWidth: "auto",
-                          overflow: "visible",
-                          display: "flex",
-                          flexDirection: "row",
-                          whiteSpace: "nowrap",
-                        }}
-                        onMouseLeave={() => setShowProfileMenu(false)}
-                      >
-                        <Link
-                          href="/user/profile"
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0.75rem 1rem",
-                            color: "var(--primary)",
-                            textDecoration: "none",
-                            fontSize: "0.9rem",
-                            transition: "background-color 0.2s ease",
-                            borderRight: "1px solid var(--border-200)",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#f3f4f6";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          My Profile
-                        </Link>
-                        <Link
-                          href="/user/bookings"
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0.75rem 1rem",
-                            color: "var(--primary)",
-                            textDecoration: "none",
-                            fontSize: "0.9rem",
-                            transition: "background-color 0.2s ease",
-                            borderRight: "1px solid var(--border-200)",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#f3f4f6";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          My Bookings
-                        </Link>
-                        <Link
-                          href="/user/cab-bookings"
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0.75rem 1rem",
-                            color: "var(--primary)",
-                            textDecoration: "none",
-                            fontSize: "0.9rem",
-                            transition: "background-color 0.2s ease",
-                            borderRight: "1px solid var(--border-200)",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#f3f4f6";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          Cab bookings
-                        </Link>
-                        <Link
-                          href="/user/wishlist"
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0.75rem 1rem",
-                            color: "var(--primary)",
-                            textDecoration: "none",
-                            fontSize: "0.9rem",
-                            transition: "background-color 0.2s ease",
-                            borderRight: "1px solid var(--border-200)",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#f3f4f6";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          Wishlist
-                        </Link>
-                        <Link
-                          href="/user/transactions"
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0.75rem 1rem",
-                            color: "var(--primary)",
-                            textDecoration: "none",
-                            fontSize: "0.9rem",
-                            transition: "background-color 0.2s ease",
-                            borderRight: "1px solid var(--border-200)",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#f3f4f6";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          Transactions
-                        </Link>
-                        <button
-                          onClick={handleLogout}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0.75rem 1rem",
-                            color: "#dc2626",
-                            backgroundColor: "transparent",
-                            border: "none",
-                            cursor: "pointer",
-                            fontSize: "0.9rem",
-                            transition: "background-color 0.2s ease",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#fee2e2";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          Logout
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* Mobile Hamburger Menu Button */}
@@ -841,27 +569,42 @@ export default function HeaderLoggedIn({
                   gap: "0.75rem",
                 }}
               >
-                <div
-                  style={{
-                    width: "40px",
-                    height: "40px",
-                    borderRadius: "12px",
-                    background:
-                      "linear-gradient(135deg, var(--primary) 0%, #0052a3 100%)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "white",
-                    boxShadow: "0 4px 12px rgba(0, 102, 204, 0.3)",
-                  }}
-                >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "1.25rem" }}
+                {travellerProfile?.profileImage ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={travellerProfile.profileImage}
+                    alt={travellerProfile.travellerName || userName}
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "12px",
+                      objectFit: "cover",
+                      boxShadow: "0 4px 12px rgba(0, 102, 204, 0.3)",
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "12px",
+                      background:
+                        "linear-gradient(135deg, var(--primary) 0%, #0052a3 100%)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "white",
+                      boxShadow: "0 4px 12px rgba(0, 102, 204, 0.3)",
+                    }}
                   >
-                    person
-                  </span>
-                </div>
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: "1.25rem" }}
+                    >
+                      person
+                    </span>
+                  </div>
+                )}
                 <div>
                   <p
                     style={{
@@ -893,25 +636,45 @@ export default function HeaderLoggedIn({
               >
                 {[
                   {
-                    href: "/user/profile",
+                    href: "/traveller/dashboard",
+                    label: "Dashboard",
+                    icon: "space_dashboard",
+                  },
+                  {
+                    href: "/traveller/profile",
                     label: "My Profile",
                     icon: "account_circle",
                   },
                   {
-                    href: "/user/bookings",
+                    href: "/traveller/bookings",
                     label: "My Bookings",
                     icon: "calendar_month",
+                  },
+                  {
+                    href: "/traveller/payments",
+                    label: "Payment History",
+                    icon: "receipt_long",
+                  },
+                  {
+                    href: "/traveller/reviews",
+                    label: "My Reviews",
+                    icon: "star",
+                  },
+                  { href: "/traveller/wishlist", label: "Wishlist", icon: "favorite" },
+                  {
+                    href: "/traveller/support",
+                    label: "Customer Support",
+                    icon: "support_agent",
+                  },
+                  {
+                    href: "/traveller/settings",
+                    label: "Account & Security",
+                    icon: "settings",
                   },
                   {
                     href: "/user/cab-bookings",
                     label: "Cab bookings",
                     icon: "directions_car",
-                  },
-                  { href: "/user/wishlist", label: "Wishlist", icon: "favorite" },
-                  {
-                    href: "/user/transactions",
-                    label: "Transactions",
-                    icon: "receipt_long",
                   },
                 ].map((item, index) => (
                   <Link

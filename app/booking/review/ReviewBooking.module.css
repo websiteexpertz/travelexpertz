@@ -7,72 +7,115 @@
 }
 
 .progressWrap {
-  display: flex;
-  justify-content: center;
-  padding: 25px 24px 17px;
+  --progress-badge-size: 36px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 26px 24px 22px;
 }
 
 .progress {
   display: flex;
-  align-items: center;
-  width: min(680px, 100%);
+  align-items: flex-start;
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
 }
 
 .progressStep,
 .progressStepDone,
 .progressStepActive {
+  position: relative;
+  flex: 1 1 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 9px;
-  flex: 0 0 auto;
-  color: #64748b;
-  font-size: 13px;
-  white-space: nowrap;
+  min-width: 0;
+  text-align: center;
 }
 
-.progressStep > span,
-.progressStepDone > span,
-.progressStepActive > span {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 50%;
-  background: #e2e8f0;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.progressStepDone {
-  color: #15803d;
-}
-
-.progressStepDone > span {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.progressStepActive {
-  color: #0066cc;
-}
-
-.progressStepActive > span {
-  background: #0066cc;
-  color: #fff;
-}
-
-.progressLine,
-.progressLineDone {
+.progressStep::after,
+.progressStepDone::after,
+.progressStepActive::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--progress-badge-size) / 2 - 1px);
+  left: calc(50% + var(--progress-badge-size) / 2 + 6px);
+  width: calc(100% - var(--progress-badge-size) - 12px);
   height: 2px;
-  flex: 1 1 auto;
-  min-width: 35px;
-  margin: 0 13px;
   background: #cbd5e1;
 }
 
-.progressLineDone {
+.progressStepDone::after {
   background: #22c55e;
+}
+
+.progressStep:last-child::after {
+  display: none;
+}
+
+.progressBadge {
+  display: grid;
+  width: var(--progress-badge-size);
+  height: var(--progress-badge-size);
+  place-items: center;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.progressStepDone .progressBadge {
+  background: #e8f5e9;
+  color: #15803d;
+}
+
+.progressStepActive .progressBadge {
+  background: #0066cc;
+  color: #fff;
+  box-shadow: 0 0 0 4px rgb(0 102 204 / 12%);
+}
+
+.progressStep .progressBadge {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+}
+
+.progressLabel {
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.progressStepDone .progressLabel {
+  color: #15803d;
+}
+
+.progressStepActive .progressLabel {
+  color: #0066cc;
+  font-weight: 700;
+}
+
+.progressStatus {
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.progressStepDone .progressStatus {
+  color: #15803d;
+}
+
+.progressStepActive .progressStatus {
+  color: #0066cc;
+}
+
+.progressStep .progressStatus {
+  color: #94a3b8;
 }
 
 .container {
@@ -877,27 +920,17 @@
   }
 
   .progressWrap {
-    padding: 20px 16px 14px;
+    --progress-badge-size: 30px;
+    padding: 18px 16px 14px;
   }
 
-  .progressStep,
-  .progressStepDone,
-  .progressStepActive {
-    gap: 6px;
-    font-size: 11px;
+  .progressLabel {
+    margin-top: 8px;
+    font-size: 12px;
   }
 
-  .progressStep > span,
-  .progressStepDone > span,
-  .progressStepActive > span {
-    width: 25px;
-    height: 25px;
-  }
-
-  .progressLine,
-  .progressLineDone {
-    min-width: 16px;
-    margin: 0 7px;
+  .progressStatus {
+    display: none;
   }
 
   .heading {
@@ -1043,22 +1076,319 @@
 }
 
 @media (max-width: 380px) {
-  .progressStep,
-  .progressStepDone,
-  .progressStepActive {
-    gap: 4px;
-    font-size: 10px;
-  }
-
-  .progressLine,
-  .progressLineDone {
-    min-width: 10px;
-    margin: 0 4px;
+  .progressLabel {
+    font-size: 11px;
   }
 
   .mobilePayBar .payButton {
     gap: 5px;
     padding: 9px 8px;
     font-size: 11px;
+  }
+}
+
+.policyAccordion {
+  margin-top: 16px;
+}
+
+.policyAccordionToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 16px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #f4f8fd;
+  color: #0066cc;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.policyAccordionToggle:hover {
+  background: #eef5fd;
+}
+
+.policyAccordionToggle:focus-visible {
+  outline: 3px solid rgb(0 102 204 / 25%);
+  outline-offset: 2px;
+}
+
+.policyAccordionToggle > span {
+  flex: 1;
+}
+
+.policyAccordionChevron {
+  flex: 0 0 auto;
+  transition: transform 0.28s ease;
+}
+
+.policyAccordionChevronOpen {
+  transform: rotate(180deg);
+}
+
+.policyAccordionPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.28s ease,
+    opacity 0.28s ease,
+    visibility 0s linear 0.28s;
+}
+
+.policyAccordionPanel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.28s ease,
+    opacity 0.28s ease,
+    visibility 0s;
+}
+
+.policyAccordionPanelInner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.policyAccordionContent {
+  padding: 20px;
+  background: #fff;
+}
+
+.policyAccordionSection + .policyAccordionSection {
+  margin-top: 4px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.policyAccordionHeading {
+  margin: 0 0 12px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.policyAccordionContent .cancellationConditions,
+.policyAccordionContent .cancellationRefundNote,
+.policyAccordionContent .policyRow p {
+  line-height: 1.7;
+}
+
+.policyAccordionContent .cancellationConditions li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.policyAccordionContent .cancellationConditions li svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: #0066cc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .policyAccordionPanel,
+  .policyAccordionChevron {
+    transition: none;
+  }
+}
+
+.propertyPolicies {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.propertyPoliciesHeading {
+  margin: 0 0 4px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mustReadRules {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.mustReadHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #15803d;
+}
+
+.mustReadHead h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mustReadRules .policyAccordionToggle {
+  margin-top: 14px;
+}
+
+.primaryGuestRule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.primaryGuestRule svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #15803d;
+}
+
+.mustReadList {
+  margin: 0;
+  padding-left: 18px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.mustReadList li {
+  margin-bottom: 5px;
+}
+
+/* Scroll-mode toggle (desktop only; hidden on smaller screens) */
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.headingText {
+  min-width: 0;
+}
+
+.scrollModeToggle {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.scrollModeToggle button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.scrollModeToggle button:hover {
+  color: #0f172a;
+}
+
+.scrollModeToggle .scrollModeActive {
+  background: #0066cc;
+  color: #fff;
+}
+
+/* Desktop: independent vertical scrolling for the two review columns.
+   The header, progress indicator, back link and heading stay stationary;
+   each column scrolls its own content without chaining to the other.
+   Only active while the "Column scroll" mode is selected. */
+@media (min-width: 1024px) and (min-height: 620px) {
+  .scrollModeToggle {
+    display: inline-flex;
+  }
+
+  .page.dualScroll {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .dualScroll .progressWrap {
+    flex-shrink: 0;
+  }
+
+  .dualScroll .container {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .dualScroll .columns {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    gap: 24px;
+  }
+
+  .dualScroll .leftColumn {
+    flex: 1.85 1 0;
+  }
+
+  .dualScroll .rightColumn {
+    flex: 1 1 0;
+    min-width: 300px;
+  }
+
+  .dualScroll .leftColumn,
+  .dualScroll .rightColumn {
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    padding-bottom: 24px;
+    align-content: start;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .dualScroll .leftColumn::-webkit-scrollbar,
+  .dualScroll .rightColumn::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .dualScroll .leftColumn::-webkit-scrollbar-track,
+  .dualScroll .rightColumn::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .dualScroll .leftColumn::-webkit-scrollbar-thumb,
+  .dualScroll .rightColumn::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+  }
+
+  .dualScroll .leftColumn::-webkit-scrollbar-thumb:hover,
+  .dualScroll .rightColumn::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .dualScroll .rightColumn {
+    position: static;
+    top: auto;
   }
 }

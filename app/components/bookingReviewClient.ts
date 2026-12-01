@@ -24,6 +24,8 @@ export type BookingIntentInput = {
 export type BookingSession = {
   authenticated: boolean;
   role?: "traveler" | "owner" | string;
+  /** True when the session check itself failed (network/server error). */
+  error?: boolean;
 };
 
 // Resolve the authoritative, server-validated authentication session.
@@ -33,11 +35,14 @@ export async function checkBookingSession(): Promise<BookingSession> {
       credentials: "include",
       cache: "no-store",
     });
-    if (!response.ok) return { authenticated: false };
+    if (response.status === 401 || response.status === 403) {
+      return { authenticated: false };
+    }
+    if (!response.ok) return { authenticated: false, error: true };
     const data = await response.json();
     return { authenticated: Boolean(data?.authenticated), role: data?.role };
   } catch {
-    return { authenticated: false };
+    return { authenticated: false, error: true };
   }
 }
 

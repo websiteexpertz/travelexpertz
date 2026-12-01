@@ -87,18 +87,33 @@ export default function BookingAuthModal({
     setError("");
     setLoading(true);
     try {
-      const response = await fetch("/api/user/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email, password, role: "user" }),
-      });
-      const data = await response.json();
+      const attemptLogin = (loginRole: "user" | "owner") =>
+        fetch("/api/user/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json"},
+          credentials: "include",
+          body: JSON.stringify({ email, password, role: loginRole }),
+        });
+
+      // Traveller accounts live in `users`; property owners may live in
+      // `propertyowners`, which requires the owner role lookup.
+      let response = await attemptLogin("user");
+      let data = await response.json();
+      if (!response.ok) {
+        response = await attemptLogin("owner");
+        data = await response.json();
+      }
       if (!response.ok) {
         setError(data.error || "Login failed. Please try again.");
         return;
       }
-      localStorage.removeItem("ownerToken");
+      if (data.user?.role === "owner") {
+        localStorage.setItem("ownerToken", data.accessToken || "");
+        localStorage.setItem("ownerUser", JSON.stringify(data.user));
+      } else {
+        localStorage.removeItem("ownerToken");
+        localStorage.removeItem("ownerUser");
+      }
       localStorage.setItem("user", JSON.stringify(data.user));
       onSuccess();
     } catch (err) {

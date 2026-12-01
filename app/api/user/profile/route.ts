@@ -49,6 +49,9 @@ export async function GET(request: NextRequest) {
       alternateContact: profile?.alternateContact || "",
       city: profile?.city || "",
       state: profile?.state || "",
+      address: profile?.address || "",
+      pinCode: profile?.pinCode || "",
+      notificationPreferences: profile?.notificationPreferences || null,
       profileImage: profile?.profileImage || "",
     };
 
@@ -116,6 +119,9 @@ export async function PUT(request: NextRequest) {
       alternateContact,
       city,
       state,
+      address,
+      pinCode,
+      notificationPreferences,
     } = data;
 
     // Validate email if provided
@@ -143,6 +149,15 @@ export async function PUT(request: NextRequest) {
     if (alternateContact !== undefined) updateData.alternateContact = alternateContact;
     if (city !== undefined) updateData.city = city;
     if (state !== undefined) updateData.state = state;
+    if (address !== undefined) updateData.address = String(address).slice(0, 300);
+    if (pinCode !== undefined) updateData.pinCode = String(pinCode).replace(/[^0-9-]/g, "").slice(0, 10);
+    if (notificationPreferences !== undefined && notificationPreferences && typeof notificationPreferences === "object") {
+      updateData.notificationPreferences = {
+        bookingUpdates: notificationPreferences.bookingUpdates !== false,
+        paymentNotifications: notificationPreferences.paymentNotifications !== false,
+        promotionalEmails: notificationPreferences.promotionalEmails === true,
+      };
+    }
 
     // Update or create profile
     const result = await profilesCollection.updateOne(

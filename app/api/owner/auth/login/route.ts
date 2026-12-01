@@ -8,7 +8,7 @@ const setAccessToken = (response: NextResponse, token: string) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    maxAge: 15 * 60,
+    maxAge: 30 * 24 * 60 * 60, // 30 days (matches JWT expiry)
     path: "/",
   });
 };
@@ -18,7 +18,7 @@ const setRefreshToken = (response: NextResponse, token: string) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    maxAge: 7 * 24 * 60 * 60,
+    maxAge: 60 * 24 * 60 * 60, // 60 days (matches JWT expiry)
     path: "/",
   });
 };
