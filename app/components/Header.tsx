@@ -181,7 +181,7 @@ export default function Header({
       <header
         className={`${isHeroPage && !scrolled && !solidHeader ? "header-hero" : scrolled || solidHeader || !isHeroPage ? "header-scrolled" : ""} ${forceBlackText && !scrolled && !isHeroPage ? "header-black-text" : ""}`}
       >
-        <div className="w-full max-w-[1200px] mx-auto px-4" style={{ position: "relative" }}>
+        <div className="w-full px-4 lg:px-8" style={{ position: "relative", overflow: "visible" }}>
           <div className="flex items-center travel-header-row">
             <Link
               href="/"
@@ -192,7 +192,6 @@ export default function Header({
                 width: "58px",
                 maxHeight: "40px",
                 maxWidth: "58px",
-                marginRight: "1.25rem",
               }}
             >
               <Image
@@ -640,18 +639,21 @@ export default function Header({
         @media (min-width: 1024px) {
           header > div {
             width: 100%;
-            max-width: 1200px !important;
-            padding-left: 1rem !important;
-            padding-right: 1rem !important;
+            max-width: none !important;
+            padding-left: 32px !important;
+            padding-right: 32px !important;
+            overflow: visible !important;
           }
 
           .travel-header-row {
             position: relative;
-            display: flex !important;
+            display: grid !important;
+            grid-template-columns: auto minmax(0, 1fr) auto !important;
             align-items: center !important;
-            justify-content: flex-start !important;
+            column-gap: 24px !important;
             height: 76px !important;
             width: 100% !important;
+            overflow: visible !important;
           }
 
           .travel-header-row > a {
@@ -663,10 +665,21 @@ export default function Header({
           .travel-header-row .travel-header-nav {
             position: static !important;
             transform: none !important;
-            width: auto !important;
+            width: 100% !important;
+            min-width: 0 !important;
             max-width: none !important;
-            justify-content: flex-start !important;
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            justify-content: space-between !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            scrollbar-width: none !important;
             margin: 0 !important;
+          }
+
+          .travel-header-row .travel-header-nav::-webkit-scrollbar {
+            display: none;
           }
 
           .header-logo-link {
@@ -680,7 +693,8 @@ export default function Header({
             display: flex !important;
             flex: 0 0 auto;
             position: static !important;
-            margin-left: auto !important;
+            margin-left: 0 !important;
+            justify-content: flex-end;
             align-items: center;
           }
 
@@ -691,12 +705,12 @@ export default function Header({
 
         @media (min-width: 1380px) {
           .travel-header-nav {
-            gap: 0.75rem;
+            gap: clamp(0.95rem, 1.4vw, 1.75rem) !important;
           }
           .travel-header-nav .nav-link {
             font-size: 0.95rem !important;
-            padding-left: 0.35rem !important;
-            padding-right: 0.35rem !important;
+            padding-left: 0.25rem !important;
+            padding-right: 0.25rem !important;
           }
         }
 

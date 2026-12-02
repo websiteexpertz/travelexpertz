@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import ManageExploreDestinations from "../components/ManageExploreDestinations";
 
 interface Room {
   id: string;
@@ -974,6 +975,18 @@ export default function AdminHomestays() {
                       </select>
                     </div>
                   </div>
+                  {selectedState && (
+                    <div style={{ marginTop: "0.75rem" }}>
+                      <ManageExploreDestinations
+                        variant="inline"
+                        level={selectedCity ? "city" : "state"}
+                        destinationName={selectedCity || selectedState}
+                        stateName={selectedState}
+                        cityName={selectedCity || undefined}
+                        from={selectedCity ? "city-properties" : "state-properties"}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div>

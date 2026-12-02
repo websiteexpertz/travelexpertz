@@ -61,6 +61,17 @@ interface Hotel {
   hostPhone?: string;
   roomViews: string[];
   taxesAndFees?: number;
+  activeDeal?: {
+    dealId: string;
+    title: string;
+    discountType: "percentage" | "fixed";
+    discountValue: number;
+    originalPrice: number;
+    discountedPrice: number;
+    savingsAmount: number;
+    badgeText: string;
+    bookingEndDate: string;
+  } | null;
 }
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
@@ -883,6 +894,24 @@ function HotelsContent() {
                               No image
                             </div>
                           )}
+                          {hotel.activeDeal && (
+                            <div
+                              style={{
+                                position: "absolute",
+                                top: "0.5rem",
+                                left: "0.5rem",
+                                backgroundColor: "#dc2626",
+                                color: "white",
+                                padding: "0.25rem 0.65rem",
+                                borderRadius: "0.5rem",
+                                fontSize: "0.75rem",
+                                fontWeight: 700,
+                                zIndex: 2,
+                              }}
+                            >
+                              {hotel.activeDeal.badgeText}
+                            </div>
+                          )}
                           {hotel.popular && (
                             <div
                               style={{
@@ -932,19 +961,48 @@ function HotelsContent() {
                               {hotel.name}
                             </h3>
                             <div style={{ flexShrink: 0, textAlign: "right" }}>
-                              <strong
-                                style={{
-                                  display: "block",
-                                  fontSize: "1.25rem",
-                                  color: "#0a66c2",
-                                }}
-                              >
-                                {formatInr(hotel.price)}
-                              </strong>
-                              <small style={{ color: "#6b7280" }}>
-                                + {formatInr(hotel.taxesAndFees ?? 0)} taxes
-                                &amp; fees
-                              </small>
+                              {hotel.activeDeal ? (
+                                <>
+                                  <span
+                                    style={{
+                                      display: "block",
+                                      fontSize: "0.75rem",
+                                      color: "#6b7280",
+                                      textDecoration: "line-through",
+                                    }}
+                                  >
+                                    {formatInr(hotel.activeDeal.originalPrice)}
+                                  </span>
+                                  <strong
+                                    style={{
+                                      display: "block",
+                                      fontSize: "1.25rem",
+                                      color: "#15803d",
+                                    }}
+                                  >
+                                    {formatInr(hotel.activeDeal.discountedPrice)}
+                                  </strong>
+                                  <small style={{ display: "block", color: "#15803d", fontWeight: 600 }}>
+                                    Save {formatInr(hotel.activeDeal.savingsAmount)} / night
+                                  </small>
+                                </>
+                              ) : (
+                                <>
+                                  <strong
+                                    style={{
+                                      display: "block",
+                                      fontSize: "1.25rem",
+                                      color: "#0a66c2",
+                                    }}
+                                  >
+                                    {formatInr(hotel.price)}
+                                  </strong>
+                                  <small style={{ color: "#6b7280" }}>
+                                    + {formatInr(hotel.taxesAndFees ?? 0)} taxes
+                                    &amp; fees
+                                  </small>
+                                </>
+                              )}
                             </div>
                           </div>
                           <p

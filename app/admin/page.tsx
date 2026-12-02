@@ -1,202 +1,496 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  AlertCircle,
+  ArrowRight,
+  Building2,
+  CalendarCheck,
+  IndianRupee,
+  MapPin,
+  Plus,
+  Tags,
+  Users,
+} from "lucide-react";
 
-interface Stats {
-  services: number;
-  testimonials: number;
-  faqs: number;
-  packages: number;
-  whyus: number;
-  hotels: number;
+interface BookingRow {
+  _id: string;
+  bookingReference?: string;
+  propertyName?: string;
+  guestName?: string;
+  totalPrice?: number;
+  bookingStatus?: string;
+  createdAt?: string;
+}
+
+const formatInr = (value: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(Math.max(0, Math.round(value)));
+
+function statusBadgeStyle(status: string) {
+  const s = (status || "").toLowerCase();
+  if (s === "confirmed" || s === "completed" || s === "approved" || s === "active") {
+    return { backgroundColor: "#DCFCE7", color: "#15803D" };
+  }
+  if (s === "pending") {
+    return { backgroundColor: "#FEF3C7", color: "#B45309" };
+  }
+  if (s === "cancelled" || s === "rejected") {
+    return { backgroundColor: "#FEE2E2", color: "#DC2626" };
+  }
+  return { backgroundColor: "#F1F5F9", color: "#64748B" };
 }
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<Stats>({
-    services: 0,
-    testimonials: 0,
-    faqs: 0,
-    packages: 0,
-    whyus: 0,
-    hotels: 0,
-  });
   const [loading, setLoading] = useState(true);
+  const [totalProperties, setTotalProperties] = useState(0);
+  const [totalBookings, setTotalBookings] = useState(0);
+  const [grossBookingValue, setGrossBookingValue] = useState(0);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [pendingApprovals, setPendingApprovals] = useState(0);
+  const [activeDeals, setActiveDeals] = useState(0);
+  const [recentBookings, setRecentBookings] = useState<BookingRow[]>([]);
+  const [allBookings, setAllBookings] = useState<BookingRow[]>([]);
 
   useEffect(() => {
-    const fetchStats = async () => {
+    const fetchDashboardData = async () => {
       try {
         const [
-          servicesRes,
-          testimonialsRes,
-          faqsRes,
-          packagesRes,
-          whyusRes,
           hotelsRes,
+          homestaysRes,
+          bookingsRes,
+          usersRes,
+          approvalsRes,
+          dealsRes,
         ] = await Promise.all([
-          fetch("/api/services", { cache: "no-store" }),
-          fetch("/api/testimonials", { cache: "no-store" }),
-          fetch("/api/faqs", { cache: "no-store" }),
-          fetch("/api/packages", { cache: "no-store" }),
-          fetch("/api/whyus", { cache: "no-store" }),
-          fetch("/api/hotels", { cache: "no-store" }),
+          fetch("/api/hotels?admin=true", { cache: "no-store", credentials: "include" }),
+          fetch("/api/homestays?admin=true", { cache: "no-store", credentials: "include" }),
+          fetch("/api/bookings", { cache: "no-store", credentials: "include" }),
+          fetch("/api/admin/users", { cache: "no-store", credentials: "include" }),
+          fetch("/api/admin/property-approvals?status=pending", {
+            cache: "no-store",
+            credentials: "include",
+          }),
+          fetch("/api/admin/deals", { cache: "no-store", credentials: "include" }),
         ]);
 
-        const servicesData = servicesRes.ok ? await servicesRes.json() : [];
-        const testimonialsData = testimonialsRes.ok
-          ? await testimonialsRes.json()
-          : [];
-        const faqsData = faqsRes.ok ? await faqsRes.json() : [];
-        const packagesData = packagesRes.ok ? await packagesRes.json() : [];
-        const whyusData = whyusRes.ok ? await whyusRes.json() : [];
-        const hotelsData = hotelsRes.ok ? await hotelsRes.json() : [];
+        const hotels = hotelsRes.ok ? await hotelsRes.json() : [];
+        const homestays = homestaysRes.ok ? await homestaysRes.json() : [];
+        const bookingsRaw = bookingsRes.ok ? await bookingsRes.json() : [];
+        const usersRaw = usersRes.ok ? await usersRes.json() : [];
+        const approvalsRaw = approvalsRes.ok ? await approvalsRes.json() : {};
+        const dealsRaw = dealsRes.ok ? await dealsRes.json() : {};
 
-        setStats({
-          services: (Array.isArray(servicesData) ? servicesData : []).length,
-          testimonials: (Array.isArray(testimonialsData)
-            ? testimonialsData
-            : []
-          ).length,
-          faqs: (Array.isArray(faqsData) ? faqsData : []).length,
-          packages: (Array.isArray(packagesData) ? packagesData : []).length,
-          whyus: (Array.isArray(whyusData) ? whyusData : []).length,
-          hotels: (Array.isArray(hotelsData) ? hotelsData : []).length,
-        });
+        const hotelsCount = Array.isArray(hotels) ? hotels.length : 0;
+        const homestaysCount = Array.isArray(homestays) ? homestays.length : 0;
+        setTotalProperties(hotelsCount + homestaysCount);
+
+        const bookingsList: BookingRow[] = Array.isArray(bookingsRaw)
+          ? bookingsRaw
+          : Array.isArray(bookingsRaw?.bookings)
+            ? bookingsRaw.bookings
+            : [];
+        setAllBookings(bookingsList);
+        setTotalBookings(bookingsList.length);
+        setGrossBookingValue(
+          bookingsList.reduce((sum, b) => sum + Number(b.totalPrice || 0), 0),
+        );
+        setRecentBookings(bookingsList.slice(0, 5));
+
+        const usersList = Array.isArray(usersRaw)
+          ? usersRaw
+          : Array.isArray(usersRaw?.users)
+            ? usersRaw.users
+            : [];
+        setTotalUsers(usersList.length);
+
+        const pendingList = Array.isArray(approvalsRaw?.properties)
+          ? approvalsRaw.properties
+          : Array.isArray(approvalsRaw)
+            ? approvalsRaw
+            : [];
+        setPendingApprovals(pendingList.length);
+
+        setActiveDeals(Number(dealsRaw?.stats?.active || 0));
       } catch (error) {
-        console.error("Failed to fetch stats:", error);
+        console.error("Failed to fetch admin dashboard overview:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchStats();
+    fetchDashboardData();
   }, []);
 
-  const cards = [
+  // Build 6-month booking performance from actual booking timestamps
+  const monthlyBars = useMemo(() => {
+    const now = new Date();
+    const months: Array<{ key: string; label: string; count: number }> = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const label = d.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" });
+      months.push({ key, label, count: 0 });
+    }
+    const map = new Map(months.map((m) => [m.key, m]));
+    for (const b of allBookings) {
+      if (!b.createdAt) continue;
+      const dt = new Date(b.createdAt);
+      if (!Number.isFinite(dt.getTime())) continue;
+      const key = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+      const bucket = map.get(key);
+      if (bucket) bucket.count += 1;
+    }
+    const maxCount = Math.max(1, ...months.map((m) => m.count));
+    return months.map((m) => ({
+      ...m,
+      pct: Math.round((m.count / maxCount) * 100),
+    }));
+  }, [allBookings]);
+
+  const kpiCards = [
     {
-      label: "Hotels",
-      count: stats.hotels,
+      label: "Total Properties",
+      value: loading ? "—" : totalProperties.toLocaleString("en-IN"),
+      icon: Building2,
+      iconBg: "#EFF6FF",
+      iconColor: "#0066CC",
       href: "/admin/hotels/manage",
-      color: "#0066cc",
-      icon: "🏨",
     },
     {
-      label: "Hotel Destinations",
-      count: 0,
-      href: "/admin/hotel-destinations",
-      color: "#00b4d8",
-      icon: "🗺️",
+      label: "Total Bookings",
+      value: loading ? "—" : totalBookings.toLocaleString("en-IN"),
+      icon: CalendarCheck,
+      iconBg: "#DCFCE7",
+      iconColor: "#15803D",
+      href: "/admin/bookings",
     },
     {
-      label: "Services",
-      count: stats.services,
-      href: "/admin/services",
-      color: "#00b894",
-      icon: "✈️",
+      label: "Gross Booking Value",
+      value: loading ? "—" : formatInr(grossBookingValue),
+      icon: IndianRupee,
+      iconBg: "#EDE9FE",
+      iconColor: "#6D28D9",
+      href: "/admin/bookings",
     },
     {
-      label: "Packages",
-      count: stats.packages,
-      href: "/admin/packages",
-      color: "#6c5ce7",
-      icon: "📦",
-    },
-    {
-      label: "Testimonials",
-      count: stats.testimonials,
-      href: "/admin/testimonials",
-      color: "#ff6b6b",
-      icon: "⭐",
-    },
-    {
-      label: "FAQs",
-      count: stats.faqs,
-      href: "/admin/faqs",
-      color: "#ffa500",
-      icon: "❓",
-    },
-    {
-      label: "Why Us",
-      count: stats.whyus,
-      href: "/admin/whyus",
-      color: "#e74c3c",
-      icon: "💡",
+      label: "Total Users",
+      value: loading ? "—" : totalUsers.toLocaleString("en-IN"),
+      icon: Users,
+      iconBg: "#FEF3C7",
+      iconColor: "#D97706",
+      href: "/admin/users",
     },
   ];
 
   return (
-    <div>
-      <h1
-        style={{ fontSize: "1.5rem", marginBottom: "1rem", color: "#1a1a2e" }}
-      >
-        Admin Dashboard
-      </h1>
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      {/* Business Overview Heading */}
+      <div>
+        <h2 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "#0F172A" }}>
+          Business Overview
+        </h2>
+        <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#475569" }}>
+          Monitor and manage your travel platform.
+        </p>
+      </div>
 
-      {loading ? (
-        <p>Loading statistics...</p>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "1rem",
-          }}
-        >
-          {cards.map((card) => (
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpiCards.map((card) => {
+          const Icon = card.icon;
+          return (
             <Link
-              key={card.href}
+              key={card.label}
               href={card.href}
-              style={{
-                textDecoration: "none",
-              }}
+              style={{ textDecoration: "none" }}
+              className="bg-white rounded-[14px] border border-[#E2E8F0] p-5 sm:p-6 min-h-[144px] shadow-2xs hover:border-[#0066CC]/40 transition-colors flex flex-col justify-between gap-4"
             >
               <div
                 style={{
-                  background: "white",
-                  borderRadius: "12px",
-                  padding: "1rem",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                  cursor: "pointer",
-                  transition: "all 0.3s ease",
-                  borderLeft: `4px solid ${card.color}`,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.boxShadow =
-                    "0 8px 24px rgba(0, 0, 0, 0.15)";
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.boxShadow =
-                    "0 4px 12px rgba(0, 0, 0, 0.1)";
-                  e.currentTarget.style.transform = "translateY(0)";
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "10px",
+                  backgroundColor: card.iconBg,
+                  color: card.iconColor,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                <div style={{ fontSize: "2rem", marginBottom: "0.75rem" }}>
-                  {card.icon}
-                </div>
-                <h3
-                  style={{
-                    margin: "0 0 0.75rem 0",
-                    color: "#1a1a2e",
-                    fontSize: "0.95rem",
-                  }}
-                >
+                <Icon className="w-5 h-5" />
+              </div>
+              <div>
+                <div style={{ fontSize: "13px", fontWeight: 500, color: "#475569" }}>
                   {card.label}
-                </h3>
+                </div>
                 <div
                   style={{
-                    fontSize: "1.5rem",
-                    fontWeight: "bold",
-                    color: card.color,
+                    fontSize: "26px",
+                    fontWeight: 800,
+                    color: "#0F172A",
+                    marginTop: "4px",
+                    lineHeight: 1.15,
                   }}
                 >
-                  {card.count}
+                  {card.value}
                 </div>
               </div>
             </Link>
-          ))}
+          );
+        })}
+      </div>
+
+      {/* Booking Performance Chart (~65%) + Requires Your Attention (~35%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-6">
+        <div className="bg-white rounded-[14px] border border-[#E2E8F0] p-6 min-h-[320px] shadow-2xs flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "#0F172A" }}>
+                Booking Performance
+              </h3>
+              <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "#64748B" }}>
+                Last 6 months booking volume
+              </p>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+              gap: "12px",
+              alignItems: "end",
+              height: "190px",
+              paddingTop: "16px",
+              borderBottom: "1px dashed #E2E8F0",
+              paddingBottom: "8px",
+            }}
+          >
+            {monthlyBars.map((bar, idx) => {
+              const isLatest = idx === monthlyBars.length - 1;
+              return (
+                <div
+                  key={bar.key}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    height: "100%",
+                    gap: "6px",
+                  }}
+                  title={`${bar.label}: ${bar.count} bookings`}
+                >
+                  <span style={{ fontSize: "11px", fontWeight: 600, color: "#475569" }}>
+                    {bar.count}
+                  </span>
+                  <div
+                    style={{
+                      width: "100%",
+                      maxWidth: "42px",
+                      height: bar.count === 0 ? "2px" : `${Math.max(8, bar.pct)}%`,
+                      borderRadius: bar.count === 0 ? "2px" : "8px 8px 4px 4px",
+                      backgroundColor:
+                        bar.count === 0
+                          ? "#E2E8F0"
+                          : isLatest
+                            ? "#0066CC"
+                            : "#93C5FD",
+                      transition: "height 200ms ease",
+                    }}
+                  />
+                  <span style={{ fontSize: "12px", fontWeight: 600, color: "#475569" }}>
+                    {bar.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      )}
+
+        {/* Requires Your Attention */}
+        <div className="bg-white rounded-[14px] border border-[#E2E8F0] p-6 shadow-2xs flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-[#D97706]" />
+              <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "#0F172A" }}>
+                Requires Your Attention
+              </h3>
+            </div>
+
+            <div className="space-y-2.5">
+              <Link
+                href="/admin/property-approvals"
+                className="flex items-center justify-between p-3 rounded-xl border border-[#E2E8F0] hover:bg-slate-50 transition-colors"
+                style={{ textDecoration: "none" }}
+              >
+                <span style={{ fontSize: "13.5px", fontWeight: 600, color: "#334155" }}>
+                  Pending Property Approvals
+                </span>
+                <span
+                  style={{
+                    padding: "2px 10px",
+                    borderRadius: "9999px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    backgroundColor: pendingApprovals > 0 ? "#FEF3C7" : "#F1F5F9",
+                    color: pendingApprovals > 0 ? "#B45309" : "#64748B",
+                  }}
+                >
+                  {loading ? "—" : pendingApprovals}
+                </span>
+              </Link>
+
+              <Link
+                href="/admin/deals"
+                className="flex items-center justify-between p-3 rounded-xl border border-[#E2E8F0] hover:bg-slate-50 transition-colors"
+                style={{ textDecoration: "none" }}
+              >
+                <span style={{ fontSize: "13.5px", fontWeight: 600, color: "#334155" }}>
+                  Active Owner Deals
+                </span>
+                <span
+                  style={{
+                    padding: "2px 10px",
+                    borderRadius: "9999px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    backgroundColor: "#DCFCE7",
+                    color: "#15803D",
+                  }}
+                >
+                  {loading ? "—" : activeDeals}
+                </span>
+              </Link>
+
+              <Link
+                href="/admin/inquiries"
+                className="flex items-center justify-between p-3 rounded-xl border border-[#E2E8F0] hover:bg-slate-50 transition-colors"
+                style={{ textDecoration: "none" }}
+              >
+                <span style={{ fontSize: "13.5px", fontWeight: 600, color: "#334155" }}>
+                  Customer Inquiries
+                </span>
+                <ArrowRight className="w-4 h-4 text-slate-400" />
+              </Link>
+            </div>
+          </div>
+
+          <Link
+            href="/admin/property-approvals"
+            style={{ textDecoration: "none" }}
+            className="w-full py-2.5 px-4 rounded-[10px] bg-[#0066CC] hover:bg-blue-700 text-white text-sm font-semibold text-center transition-colors"
+          >
+            View Applicable Records
+          </Link>
+        </div>
+      </div>
+
+      {/* Recent Bookings */}
+      <div className="bg-white rounded-[14px] border border-[#E2E8F0] shadow-2xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "#0F172A" }}>
+            Recent Bookings
+          </h3>
+          <Link
+            href="/admin/bookings"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#0066CC] hover:underline"
+            style={{ textDecoration: "none" }}
+          >
+            <span>View All</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr>
+                <th className="px-6 py-3">Booking ID</th>
+                <th className="px-6 py-3">Property</th>
+                <th className="px-6 py-3">Traveller</th>
+                <th className="px-6 py-3">Amount</th>
+                <th className="px-6 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                    Loading recent bookings...
+                  </td>
+                </tr>
+              ) : recentBookings.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                    No bookings found yet.
+                  </td>
+                </tr>
+              ) : (
+                recentBookings.map((b) => (
+                  <tr key={b._id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="px-6 py-3.5 font-semibold text-[#0F172A]">
+                      {b.bookingReference || `YE-${String(b._id).slice(-6).toUpperCase()}`}
+                    </td>
+                    <td className="px-6 py-3.5">{b.propertyName || "Property"}</td>
+                    <td className="px-6 py-3.5">{b.guestName || "Guest"}</td>
+                    <td className="px-6 py-3.5 font-semibold text-[#0F172A]">
+                      {formatInr(Number(b.totalPrice || 0))}
+                    </td>
+                    <td className="px-6 py-3.5">
+                      <span
+                        style={{
+                          ...statusBadgeStyle(b.bookingStatus || "pending"),
+                          padding: "3px 10px",
+                          borderRadius: "9999px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          textTransform: "capitalize",
+                        }}
+                      >
+                        {b.bookingStatus || "pending"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="space-y-3">
+        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "#0F172A" }}>
+          Quick Actions
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {[
+            { label: "Add Property", href: "/admin/hotels", icon: Plus },
+            { label: "Explore Destinations", href: "/admin/destinations", icon: MapPin },
+            { label: "Manage Deals", href: "/admin/deals", icon: Tags },
+            { label: "Booking Management", href: "/admin/bookings", icon: CalendarCheck },
+          ].map((qa) => {
+            const Icon = qa.icon;
+            return (
+              <Link
+                key={qa.href}
+                href={qa.href}
+                style={{ textDecoration: "none" }}
+                className="bg-white rounded-[12px] border border-[#E2E8F0] px-4 py-3.5 flex items-center gap-3 text-sm font-semibold text-[#0F172A] hover:border-[#0066CC] hover:text-[#0066CC] transition-colors shadow-2xs"
+              >
+                <Icon className="w-4 h-4 text-[#0066CC] shrink-0" />
+                <span>{qa.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

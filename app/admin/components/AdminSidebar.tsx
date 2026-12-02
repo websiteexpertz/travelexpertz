@@ -1,195 +1,392 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
+import {
+  Building2,
+  CalendarCheck,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Headphones,
+  LayoutDashboard,
+  LayoutTemplate,
+  LogOut,
+  MapPin,
+  Settings,
+  ShieldCheck,
+  Tags,
+  Users,
+  X,
+} from "lucide-react";
+import styles from "../admin-design.module.css";
 
-interface MenuItem {
-  icon: string;
+export interface NavSubItem {
   label: string;
   href: string;
-  badge?: number;
 }
 
-const menuItems: MenuItem[] = [
-  { icon: "dashboard", label: "Dashboard", href: "/admin" },
-  { icon: "people", label: "Users", href: "/admin/users" },
-  { icon: "hotel", label: "Hotels", href: "/admin/hotels" },
-  { icon: "home", label: "Homestays", href: "/admin/homestays" },
-  { icon: "flight", label: "Packages", href: "/admin/packages" },
-  { icon: "diamond", label: "Luxury", href: "/admin/luxury" },
-  { icon: "local_offer", label: "Deals", href: "/admin/deals" },
+export interface NavGroup {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href?: string;
+  items?: NavSubItem[];
+}
+
+export const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
-    icon: "request_quote",
-    label: "Service Bookings",
-    href: "/admin/service-bookings",
-  },
-  { icon: "calendar_month", label: "Bookings", href: "/admin/bookings" },
-  { icon: "gavel", label: "Cancellation Policy", href: "/admin/cancellation-policy" },
-  { icon: "mail", label: "Communications", href: "/admin/communications" },
-  { icon: "local_taxi", label: "Cab Management", href: "/admin/cabs" },
-  { icon: "airport_shuttle", label: "Cab Bookings", href: "/admin/cab-bookings" },
-  { icon: "event", label: "Upcoming Events", href: "/admin/events" },
-  { icon: "star", label: "Reviews", href: "/admin/reviews" },
-  { icon: "comment", label: "Testimonials", href: "/admin/testimonials" },
-  { icon: "info", label: "About", href: "/admin/about" },
-  { icon: "image", label: "About Us Images", href: "/admin/about-us-images" },
-  { icon: "support_agent", label: "Services", href: "/admin/services" },
-  { icon: "verified", label: "Why Us", href: "/admin/whyus" },
-  { icon: "help", label: "FAQs", href: "/admin/faqs" },
-  { icon: "description", label: "Form Fields", href: "/admin/form-fields" },
-  {
-    icon: "approval",
-    label: "Property Approvals",
-    href: "/admin/property-approvals",
+    id: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    href: "/admin",
   },
   {
-    icon: "location_city",
-    label: "Hotel Destinations",
-    href: "/admin/hotel-destinations",
+    id: "properties",
+    label: "Property Management",
+    icon: Building2,
+    items: [
+      { label: "Hotels", href: "/admin/hotels" },
+      { label: "Manage Hotels", href: "/admin/hotels/manage" },
+      { label: "Homestays", href: "/admin/homestays" },
+      { label: "Luxury Properties", href: "/admin/luxury" },
+      { label: "Property Approvals", href: "/admin/property-approvals" },
+    ],
   },
-  { icon: "terrain", label: "Explore Destinations", href: "/admin/destinations" },
-  { icon: "photo_library", label: "Hero Banners", href: "/admin/hero-banners" },
-  { icon: "article", label: "Blogs", href: "/admin/blogs" },
+  {
+    id: "bookings",
+    label: "Booking Management",
+    icon: CalendarCheck,
+    items: [
+      { label: "All Bookings", href: "/admin/bookings" },
+      { label: "Service Bookings", href: "/admin/service-bookings" },
+      { label: "Cab Bookings", href: "/admin/cab-bookings" },
+      { label: "Cab Management", href: "/admin/cabs" },
+    ],
+  },
+  {
+    id: "users",
+    label: "User Management",
+    icon: Users,
+    items: [{ label: "Users & Owners", href: "/admin/users" }],
+  },
+  {
+    id: "deals",
+    label: "Deals & Promotions",
+    icon: Tags,
+    items: [
+      { label: "Deals & Offers", href: "/admin/deals" },
+      { label: "Packages", href: "/admin/packages" },
+    ],
+  },
+  {
+    id: "destinations",
+    label: "Destinations",
+    icon: MapPin,
+    items: [
+      { label: "Explore Destinations", href: "/admin/destinations/explore" },
+      { label: "Lesser Known Destinations", href: "/admin/destinations" },
+      { label: "Hero Banners", href: "/admin/hero-banners" },
+      { label: "Destinations CMS", href: "/admin/destinations-cms" },
+    ],
+  },
+  {
+    id: "website",
+    label: "Website Management",
+    icon: LayoutTemplate,
+    items: [
+      { label: "About Us", href: "/admin/about" },
+      { label: "About Us Images", href: "/admin/about-us-images" },
+      { label: "Blogs", href: "/admin/blogs" },
+      { label: "Upcoming Events", href: "/admin/events" },
+      { label: "Services", href: "/admin/services" },
+      { label: "Why Us", href: "/admin/whyus" },
+    ],
+  },
+  {
+    id: "support",
+    label: "Customer Support",
+    icon: Headphones,
+    items: [
+      { label: "Inquiries", href: "/admin/inquiries" },
+      { label: "Reviews", href: "/admin/reviews" },
+      { label: "Testimonials", href: "/admin/testimonials" },
+      { label: "Communications", href: "/admin/communications" },
+    ],
+  },
+  {
+    id: "administration",
+    label: "Administration",
+    icon: Settings,
+    items: [
+      { label: "Cancellation Policy", href: "/admin/cancellation-policy" },
+      { label: "FAQs", href: "/admin/faqs" },
+      { label: "Form Fields", href: "/admin/form-fields" },
+    ],
+  },
 ];
 
-export default function AdminSidebar() {
+export function resolveAdminRouteMeta(pathname: string): {
+  title: string;
+  breadcrumb: string;
+} {
+  if (pathname === "/admin") {
+    return { title: "Dashboard", breadcrumb: "Admin Portal / Dashboard" };
+  }
+  if (pathname.startsWith("/admin/destinations/explore")) {
+    return {
+      title: "Explore Destinations",
+      breadcrumb: "Admin Portal / Destinations / Explore",
+    };
+  }
+  for (const group of ADMIN_NAV_GROUPS) {
+    if (group.href && pathname === group.href) {
+      return { title: group.label, breadcrumb: `Admin Portal / ${group.label}` };
+    }
+    if (group.items) {
+      for (const item of group.items) {
+        if (pathname === item.href || pathname.startsWith(`${item.href}/`)) {
+          return {
+            title: item.label,
+            breadcrumb: `Admin Portal / ${group.label} / ${item.label}`,
+          };
+        }
+      }
+    }
+  }
+  return { title: "Super Admin", breadcrumb: "Admin Portal" };
+}
+
+interface AdminSidebarProps {
+  collapsed?: boolean;
+  adminUsername?: string;
+  onLogout: () => void;
+  isMobileDrawer?: boolean;
+  onCloseMobile?: () => void;
+  onRequestExpand?: () => void;
+}
+
+export default function AdminSidebar({
+  collapsed = false,
+  adminUsername = "Administrator",
+  onLogout,
+  isMobileDrawer = false,
+  onCloseMobile,
+  onRequestExpand,
+}: AdminSidebarProps) {
   const pathname = usePathname();
+  const [openGroupIds, setOpenGroupIds] = useState<string[]>(["properties"]);
+
+  // Automatically expand the group containing the active route
+  useEffect(() => {
+    for (const group of ADMIN_NAV_GROUPS) {
+      if (
+        group.items?.some(
+          (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+        )
+      ) {
+        setOpenGroupIds((prev) =>
+          prev.includes(group.id) ? prev : [...prev, group.id],
+        );
+      }
+    }
+  }, [pathname]);
+
+  const toggleGroup = (groupId: string) => {
+    if (collapsed && onRequestExpand) {
+      onRequestExpand();
+      setOpenGroupIds((prev) =>
+        prev.includes(groupId) ? prev : [...prev, groupId],
+      );
+      return;
+    }
+    setOpenGroupIds((prev) =>
+      prev.includes(groupId)
+        ? prev.filter((id) => id !== groupId)
+        : [...prev, groupId],
+    );
+  };
+
+  const handleLinkClick = () => {
+    if (isMobileDrawer && onCloseMobile) {
+      onCloseMobile();
+    }
+  };
+
+  const isCompact = collapsed && !isMobileDrawer;
 
   return (
-    <aside
-      className="admin-sidebar"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "280px",
-        height: "100vh",
-        background: "linear-gradient(180deg, #1f2937 0%, #111827 100%)",
-        zIndex: 1000,
-        overflowY: "auto",
-        boxShadow: "4px 0 12px rgba(0, 0, 0, 0.1)",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          padding: "1.5rem 1rem",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
-          marginBottom: "1rem",
-        }}
-      >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: "1.25rem",
-            fontWeight: 700,
-            background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-          }}
+    <aside className={styles.adminSidebar} aria-label="Super Admin Navigation">
+      {/* Top Section: Combined Branding & Super Admin Designation */}
+      <div className={styles.sidebarTop}>
+        <div
+          className={`${styles.brandRow} ${isCompact ? styles.brandRowCollapsed : ""}`}
         >
-          <span
-            className="material-symbols-outlined"
-            style={{ color: "#667eea" }}
+          <Link
+            href="/admin"
+            onClick={handleLinkClick}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              textDecoration: "none",
+              minWidth: 0,
+              flex: 1,
+              justifyContent: isCompact ? "center" : "flex-start",
+            }}
           >
-            admin_panel_settings
-          </span>
-          Admin Panel
-        </h2>
-      </div>
+            <div className={styles.brandLogoBox}>
+              <Image
+                src="/logo.webp"
+                alt="Yatra Expertz"
+                width={40}
+                height={40}
+                className="object-contain"
+                priority
+              />
+            </div>
+            {!isCompact && (
+              <div className={styles.brandText}>
+                <span className={styles.brandTitle}>Yatra Expertz</span>
+                <span className={styles.brandSubtitle}>
+                  <ShieldCheck className="w-[14px] h-[14px] shrink-0 text-[#94A3B8]" />
+                  <span>Super Admin</span>
+                </span>
+              </div>
+            )}
+          </Link>
 
-      {/* Menu Items */}
-      <nav style={{ padding: "0 0.75rem" }}>
-        {menuItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
+          {isMobileDrawer && onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.75rem",
-                padding: "0.875rem 1rem",
-                marginBottom: "0.5rem",
-                borderRadius: "10px",
-                textDecoration: "none",
-                color: isActive ? "white" : "#9ca3af",
-                background: isActive
-                  ? "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
-                  : "transparent",
-                fontWeight: isActive ? 600 : 500,
-                fontSize: "0.9rem",
-                transition: "all 0.2s ease",
-                boxShadow: isActive
-                  ? "0 4px 12px rgba(102, 126, 234, 0.3)"
-                  : "none",
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.background =
-                    "rgba(255, 255, 255, 0.05)";
-                  e.currentTarget.style.color = "white";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.color = "#9ca3af";
-                }
+                background: "transparent",
+                border: "none",
+                color: "#94A3B8",
+                cursor: "pointer",
+                padding: "4px",
+                display: "inline-flex",
               }}
             >
-              <span
-                className="material-symbols-outlined"
-                style={{ fontSize: "1.25rem", opacity: isActive ? 1 : 0.8 }}
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Middle Section: Independent Scrollable Navigation */}
+      {!isCompact && <div className={styles.navSectionLabel}>WORKSPACE</div>}
+      <nav className={styles.sidebarNav}>
+        {ADMIN_NAV_GROUPS.map((group) => {
+          const Icon = group.icon;
+          const isSingle = Boolean(group.href);
+          const isGroupActive = isSingle
+            ? pathname === group.href
+            : Boolean(
+                group.items?.some(
+                  (item) =>
+                    pathname === item.href || pathname.startsWith(`${item.href}/`),
+                ),
+              );
+          const isExpanded = !isCompact && openGroupIds.includes(group.id);
+
+          if (isSingle && group.href) {
+            return (
+              <Link
+                key={group.id}
+                href={group.href}
+                onClick={handleLinkClick}
+                title={isCompact ? group.label : undefined}
+                className={`${styles.navItem} ${
+                  isGroupActive ? styles.navItemActive : ""
+                } ${isCompact ? styles.navItemCollapsed : ""}`}
               >
-                {item.icon}
-              </span>
-              <span style={{ flex: 1 }}>{item.label}</span>
-              {item.badge && (
-                <span
-                  style={{
-                    background: "#ef4444",
-                    color: "white",
-                    fontSize: "0.7rem",
-                    fontWeight: 700,
-                    padding: "0.15rem 0.5rem",
-                    borderRadius: "10px",
-                    minWidth: "20px",
-                    textAlign: "center",
-                  }}
-                >
-                  {item.badge}
+                <span className={styles.navItemLeft}>
+                  <Icon className={styles.navIcon} />
+                  {!isCompact && <span className={styles.navLabel}>{group.label}</span>}
                 </span>
+              </Link>
+            );
+          }
+
+          return (
+            <div key={group.id}>
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.id)}
+                title={isCompact ? group.label : undefined}
+                aria-expanded={isExpanded}
+                className={`${styles.navItem} ${
+                  isGroupActive && isCompact ? styles.navItemActive : ""
+                } ${isCompact ? styles.navItemCollapsed : ""}`}
+              >
+                <span className={styles.navItemLeft}>
+                  <Icon className={styles.navIcon} />
+                  {!isCompact && <span className={styles.navLabel}>{group.label}</span>}
+                </span>
+                {!isCompact &&
+                  (isExpanded ? (
+                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  ))}
+              </button>
+
+              {isExpanded && group.items && (
+                <div className={styles.subNavList}>
+                  {group.items.map((sub) => {
+                    const subActive =
+                      pathname === sub.href ||
+                      (sub.href !== "/admin/hotels" &&
+                        pathname.startsWith(`${sub.href}/`));
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={handleLinkClick}
+                        className={`${styles.subNavLink} ${
+                          subActive ? styles.subNavLinkActive : ""
+                        }`}
+                      >
+                        {sub.label}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            </Link>
+            </div>
           );
         })}
       </nav>
 
-      {/* Custom scrollbar styles - inline */}
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-          .admin-sidebar::-webkit-scrollbar {
-            width: 6px;
-          }
-          .admin-sidebar::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.05);
-          }
-          .admin-sidebar::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 3px;
-          }
-          .admin-sidebar::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.3);
-          }
-        `,
-        }}
-      />
+      {/* Bottom Section: Anchored Website Link & Logout */}
+      <div className={styles.sidebarBottom}>
+        <Link
+          href="/"
+          onClick={handleLinkClick}
+          title={isCompact ? "View Live Website" : undefined}
+          className={`${styles.navItem} ${isCompact ? styles.navItemCollapsed : ""}`}
+        >
+          <span className={styles.navItemLeft}>
+            <ExternalLink className={styles.navIcon} />
+            {!isCompact && <span className={styles.navLabel}>View Live Website</span>}
+          </span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          title={isCompact ? "Logout" : undefined}
+          className={`${styles.logoutBtn} ${isCompact ? styles.logoutBtnCollapsed : ""}`}
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          {!isCompact && <span>Logout</span>}
+        </button>
+      </div>
     </aside>
   );
 }

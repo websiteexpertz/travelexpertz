@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import ManageExploreDestinations from "../components/ManageExploreDestinations";
 
 interface DestinationItem {
   name: string;
@@ -124,6 +125,11 @@ export default function HotelDestinationsAdmin() {
   const [statesSuggestions, setStatesSuggestions] = useState<string[]>([]);
   const [addStateLoading, setAddStateLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [createdStateRecord, setCreatedStateRecord] = useState<{
+    id: string;
+    stateName: string;
+    cityName: string;
+  } | null>(null);
 
   // Form page - State and City autocomplete
   interface StateWithCities {
@@ -494,10 +500,11 @@ export default function HotelDestinationsAdmin() {
       const data = await res.json();
 
       if (res.ok) {
-        alert("State added successfully!");
-        setShowAddStateModal(false);
-        setAddStateInput("");
-        setAddCityInput("");
+        setCreatedStateRecord({
+          id: data.id ? String(data.id) : "",
+          stateName: addStateInput.trim(),
+          cityName: addCityInput.trim(),
+        });
         setStatesSuggestions([]);
       } else {
         alert(`Failed to add state: ${data.error || "Unknown error"}`);
@@ -868,7 +875,7 @@ export default function HotelDestinationsAdmin() {
         const updatedAreas = [...formData.areas];
         if (
           !updatedAreas[selectedAreaIdx].subareas[selectedSubareaIdx][
-            selectedCategory
+          selectedCategory
           ]
         ) {
           updatedAreas[selectedAreaIdx].subareas[selectedSubareaIdx][
@@ -877,7 +884,7 @@ export default function HotelDestinationsAdmin() {
         }
         (
           updatedAreas[selectedAreaIdx].subareas[selectedSubareaIdx][
-            selectedCategory
+          selectedCategory
           ] as DestinationItem[]
         ).push(newItem);
         setFormData((prev) => ({
@@ -905,7 +912,7 @@ export default function HotelDestinationsAdmin() {
           ...prev.stateData,
           [selectedCategory]: (
             prev.stateData[
-              selectedCategory as keyof typeof prev.stateData
+            selectedCategory as keyof typeof prev.stateData
             ] as DestinationItem[]
           ).filter((_, i) => i !== index),
         },
@@ -917,7 +924,7 @@ export default function HotelDestinationsAdmin() {
           ...prev.cityData,
           [selectedCategory]: (
             prev.cityData[
-              selectedCategory as keyof typeof prev.cityData
+            selectedCategory as keyof typeof prev.cityData
             ] as DestinationItem[]
           ).filter((_, i) => i !== index),
         },
@@ -934,7 +941,7 @@ export default function HotelDestinationsAdmin() {
         selectedCategory
       ] = (
         updatedAreas[selectedAreaIdx].subareas[selectedSubareaIdx][
-          selectedCategory
+        selectedCategory
         ] as DestinationItem[]
       ).filter((_, i) => i !== index);
       setFormData((prev) => ({ ...prev, areas: updatedAreas }));
@@ -1249,8 +1256,8 @@ export default function HotelDestinationsAdmin() {
                               (e.currentTarget.style.background = "#e0e7ff")
                             }
                             onMouseLeave={(e) =>
-                              (e.currentTarget.style.background =
-                                idx % 2 === 0 ? "#f9fafb" : "#ffffff")
+                            (e.currentTarget.style.background =
+                              idx % 2 === 0 ? "#f9fafb" : "#ffffff")
                             }
                           >
                             {state}
@@ -1638,8 +1645,8 @@ export default function HotelDestinationsAdmin() {
                               (e.currentTarget.style.background = "#e0e7ff")
                             }
                             onMouseLeave={(e) =>
-                              (e.currentTarget.style.background =
-                                idx % 2 === 0 ? "#f9fafb" : "#ffffff")
+                            (e.currentTarget.style.background =
+                              idx % 2 === 0 ? "#f9fafb" : "#ffffff")
                             }
                           >
                             {city}
@@ -2547,382 +2554,382 @@ export default function HotelDestinationsAdmin() {
                     {formData.areas[selectedAreaIdx].subareas[
                       selectedSubareaIdx
                     ] && (
-                      <div style={{ marginBottom: "2rem" }}>
-                        <div style={{ marginBottom: "1.5rem" }}>
-                          <label
-                            style={{
-                              display: "block",
-                              marginBottom: "0.5rem",
-                              fontWeight: "600",
-                            }}
-                          >
-                            Subarea Name
-                          </label>
-                          <input
-                            type="text"
-                            value={
-                              formData.areas[selectedAreaIdx].subareas[
-                                selectedSubareaIdx
-                              ].name
-                            }
-                            onChange={(e) => {
-                              const updatedAreas = [...formData.areas];
-                              updatedAreas[selectedAreaIdx].subareas[
-                                selectedSubareaIdx
-                              ].name = e.target.value;
-                              setFormData({
-                                ...formData,
-                                areas: updatedAreas,
-                              });
-                            }}
-                            style={{
-                              width: "100%",
-                              padding: "0.75rem",
-                              border: "2px solid #e0e0e0",
-                              borderRadius: "8px",
-                              boxSizing: "border-box",
-                            }}
-                          />
-                        </div>
-
-                        {/* Categories for Subarea */}
                         <div style={{ marginBottom: "2rem" }}>
-                          <h3
-                            style={{
-                              fontSize: "1.1rem",
-                              fontWeight: "700",
-                              marginBottom: "1rem",
-                            }}
-                          >
-                            Add Subarea Level Content
-                          </h3>
-
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: "0.75rem",
-                              marginBottom: "1.5rem",
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            {(
-                              [
-                                "thingsToDo",
-                                "famousCafes",
-                                "famousAttractions",
-                                "shopping",
-                              ] as const
-                            ).map((category) => (
-                              <button
-                                key={category}
-                                type="button"
-                                onClick={() => setSelectedCategory(category)}
-                                style={categoryButtonStyle(
-                                  category,
-                                  selectedCategory === category,
-                                )}
-                              >
-                                {category === "thingsToDo" && "🎯 Things to Do"}
-                                {category === "famousCafes" &&
-                                  "☕ Famous Cafés & Restaurants"}
-                                {category === "famousAttractions" &&
-                                  "✨ Famous Attractions"}
-                                {category === "shopping" && "🛍️ Shopping"}
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* Item Input */}
-                          <div
-                            style={{
-                              padding: "1.5rem",
-                              background: "#f9fafb",
-                              borderRadius: "8px",
-                              marginBottom: "1.5rem",
-                            }}
-                          >
-                            <h4 style={{ marginTop: 0, marginBottom: "1rem" }}>
-                              Add New{" "}
-                              {selectedCategory === "thingsToDo"
-                                ? "Thing to Do"
-                                : selectedCategory === "famousCafes"
-                                  ? "Famous Café/Restaurant"
-                                  : selectedCategory === "famousAttractions"
-                                    ? "Attraction"
-                                    : "Shopping Item"}
-                            </h4>
-
-                            <div style={{ marginBottom: "1rem" }}>
-                              <label
-                                style={{
-                                  display: "block",
-                                  marginBottom: "0.5rem",
-                                  fontWeight: "600",
-                                }}
-                              >
-                                Name *
-                              </label>
-                              <input
-                                type="text"
-                                placeholder="Item name"
-                                value={itemName}
-                                onChange={(e) => setItemName(e.target.value)}
-                                style={{
-                                  width: "100%",
-                                  padding: "0.75rem",
-                                  border: "2px solid #e0e0e0",
-                                  borderRadius: "8px",
-                                  boxSizing: "border-box",
-                                }}
-                              />
-                            </div>
-
-                            <div style={{ marginBottom: "1rem" }}>
-                              <label
-                                style={{
-                                  display: "block",
-                                  marginBottom: "0.5rem",
-                                  fontWeight: "600",
-                                }}
-                              >
-                                Description
-                              </label>
-                              <textarea
-                                placeholder="Item description"
-                                value={itemDescription}
-                                onChange={(e) =>
-                                  setItemDescription(e.target.value)
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "0.75rem",
-                                  border: "2px solid #e0e0e0",
-                                  borderRadius: "8px",
-                                  boxSizing: "border-box",
-                                  minHeight: "80px",
-                                }}
-                              />
-                            </div>
-
-                            <div style={{ marginBottom: "1rem" }}>
-                              <label
-                                style={{
-                                  display: "block",
-                                  marginBottom: "0.5rem",
-                                  fontWeight: "600",
-                                }}
-                              >
-                                Profile Image
-                              </label>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    setItemProfileImageFile(file);
-                                    const reader = new FileReader();
-                                    reader.onload = (event) => {
-                                      setItemProfileImagePreview(
-                                        event.target?.result as string,
-                                      );
-                                    };
-                                    reader.readAsDataURL(file);
-                                  }
-                                }}
-                                style={{
-                                  width: "100%",
-                                  padding: "0.75rem",
-                                  border: "2px solid #e0e0e0",
-                                  borderRadius: "8px",
-                                  boxSizing: "border-box",
-                                }}
-                              />
-                              {itemProfileImagePreview && (
-                                <div style={{ marginTop: "0.75rem" }}>
-                                  <img
-                                    src={itemProfileImagePreview}
-                                    alt="Profile Preview"
-                                    style={{
-                                      maxWidth: "100%",
-                                      maxHeight: "120px",
-                                      borderRadius: "8px",
-                                      objectFit: "cover",
-                                      border: "2px solid #e0e0e0",
-                                    }}
-                                  />
-                                </div>
-                              )}
-                            </div>
-
-                            {renderImageUploadSection()}
-
-                            <button
-                              type="button"
-                              onClick={addItemToCurrentCategory}
+                          <div style={{ marginBottom: "1.5rem" }}>
+                            <label
                               style={{
-                                background:
-                                  editingItemIdx !== null
-                                    ? "#10b981"
-                                    : "#667eea",
-                                color: "#fff",
-                                border: "none",
-                                padding: "0.75rem 1.5rem",
-                                borderRadius: "8px",
-                                cursor: "pointer",
+                                display: "block",
+                                marginBottom: "0.5rem",
                                 fontWeight: "600",
                               }}
                             >
-                              {editingItemIdx !== null
-                                ? "✓ Update Item"
-                                : "+ Add Item"}
-                            </button>
-                            {editingItemIdx !== null && (
+                              Subarea Name
+                            </label>
+                            <input
+                              type="text"
+                              value={
+                                formData.areas[selectedAreaIdx].subareas[
+                                  selectedSubareaIdx
+                                ].name
+                              }
+                              onChange={(e) => {
+                                const updatedAreas = [...formData.areas];
+                                updatedAreas[selectedAreaIdx].subareas[
+                                  selectedSubareaIdx
+                                ].name = e.target.value;
+                                setFormData({
+                                  ...formData,
+                                  areas: updatedAreas,
+                                });
+                              }}
+                              style={{
+                                width: "100%",
+                                padding: "0.75rem",
+                                border: "2px solid #e0e0e0",
+                                borderRadius: "8px",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
+
+                          {/* Categories for Subarea */}
+                          <div style={{ marginBottom: "2rem" }}>
+                            <h3
+                              style={{
+                                fontSize: "1.1rem",
+                                fontWeight: "700",
+                                marginBottom: "1rem",
+                              }}
+                            >
+                              Add Subarea Level Content
+                            </h3>
+
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "0.75rem",
+                                marginBottom: "1.5rem",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              {(
+                                [
+                                  "thingsToDo",
+                                  "famousCafes",
+                                  "famousAttractions",
+                                  "shopping",
+                                ] as const
+                              ).map((category) => (
+                                <button
+                                  key={category}
+                                  type="button"
+                                  onClick={() => setSelectedCategory(category)}
+                                  style={categoryButtonStyle(
+                                    category,
+                                    selectedCategory === category,
+                                  )}
+                                >
+                                  {category === "thingsToDo" && "🎯 Things to Do"}
+                                  {category === "famousCafes" &&
+                                    "☕ Famous Cafés & Restaurants"}
+                                  {category === "famousAttractions" &&
+                                    "✨ Famous Attractions"}
+                                  {category === "shopping" && "🛍️ Shopping"}
+                                </button>
+                              ))}
+                            </div>
+
+                            {/* Item Input */}
+                            <div
+                              style={{
+                                padding: "1.5rem",
+                                background: "#f9fafb",
+                                borderRadius: "8px",
+                                marginBottom: "1.5rem",
+                              }}
+                            >
+                              <h4 style={{ marginTop: 0, marginBottom: "1rem" }}>
+                                Add New{" "}
+                                {selectedCategory === "thingsToDo"
+                                  ? "Thing to Do"
+                                  : selectedCategory === "famousCafes"
+                                    ? "Famous Café/Restaurant"
+                                    : selectedCategory === "famousAttractions"
+                                      ? "Attraction"
+                                      : "Shopping Item"}
+                              </h4>
+
+                              <div style={{ marginBottom: "1rem" }}>
+                                <label
+                                  style={{
+                                    display: "block",
+                                    marginBottom: "0.5rem",
+                                    fontWeight: "600",
+                                  }}
+                                >
+                                  Name *
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder="Item name"
+                                  value={itemName}
+                                  onChange={(e) => setItemName(e.target.value)}
+                                  style={{
+                                    width: "100%",
+                                    padding: "0.75rem",
+                                    border: "2px solid #e0e0e0",
+                                    borderRadius: "8px",
+                                    boxSizing: "border-box",
+                                  }}
+                                />
+                              </div>
+
+                              <div style={{ marginBottom: "1rem" }}>
+                                <label
+                                  style={{
+                                    display: "block",
+                                    marginBottom: "0.5rem",
+                                    fontWeight: "600",
+                                  }}
+                                >
+                                  Description
+                                </label>
+                                <textarea
+                                  placeholder="Item description"
+                                  value={itemDescription}
+                                  onChange={(e) =>
+                                    setItemDescription(e.target.value)
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "0.75rem",
+                                    border: "2px solid #e0e0e0",
+                                    borderRadius: "8px",
+                                    boxSizing: "border-box",
+                                    minHeight: "80px",
+                                  }}
+                                />
+                              </div>
+
+                              <div style={{ marginBottom: "1rem" }}>
+                                <label
+                                  style={{
+                                    display: "block",
+                                    marginBottom: "0.5rem",
+                                    fontWeight: "600",
+                                  }}
+                                >
+                                  Profile Image
+                                </label>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      setItemProfileImageFile(file);
+                                      const reader = new FileReader();
+                                      reader.onload = (event) => {
+                                        setItemProfileImagePreview(
+                                          event.target?.result as string,
+                                        );
+                                      };
+                                      reader.readAsDataURL(file);
+                                    }
+                                  }}
+                                  style={{
+                                    width: "100%",
+                                    padding: "0.75rem",
+                                    border: "2px solid #e0e0e0",
+                                    borderRadius: "8px",
+                                    boxSizing: "border-box",
+                                  }}
+                                />
+                                {itemProfileImagePreview && (
+                                  <div style={{ marginTop: "0.75rem" }}>
+                                    <img
+                                      src={itemProfileImagePreview}
+                                      alt="Profile Preview"
+                                      style={{
+                                        maxWidth: "100%",
+                                        maxHeight: "120px",
+                                        borderRadius: "8px",
+                                        objectFit: "cover",
+                                        border: "2px solid #e0e0e0",
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+
+                              {renderImageUploadSection()}
+
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setEditingItemIdx(null);
-                                  setItemName("");
-                                  setItemDescription("");
-                                  setItemProfileImagePreview("");
-                                  setItemImagePreviews([]);
-                                }}
+                                onClick={addItemToCurrentCategory}
                                 style={{
-                                  background: "#6b7280",
+                                  background:
+                                    editingItemIdx !== null
+                                      ? "#10b981"
+                                      : "#667eea",
                                   color: "#fff",
                                   border: "none",
                                   padding: "0.75rem 1.5rem",
                                   borderRadius: "8px",
                                   cursor: "pointer",
                                   fontWeight: "600",
-                                  marginLeft: "0.5rem",
                                 }}
                               >
-                                Cancel
+                                {editingItemIdx !== null
+                                  ? "✓ Update Item"
+                                  : "+ Add Item"}
                               </button>
-                            )}
-                          </div>
+                              {editingItemIdx !== null && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingItemIdx(null);
+                                    setItemName("");
+                                    setItemDescription("");
+                                    setItemProfileImagePreview("");
+                                    setItemImagePreviews([]);
+                                  }}
+                                  style={{
+                                    background: "#6b7280",
+                                    color: "#fff",
+                                    border: "none",
+                                    padding: "0.75rem 1.5rem",
+                                    borderRadius: "8px",
+                                    cursor: "pointer",
+                                    fontWeight: "600",
+                                    marginLeft: "0.5rem",
+                                  }}
+                                >
+                                  Cancel
+                                </button>
+                              )}
+                            </div>
 
-                          {/* Display Items */}
-                          {categoryItems.length > 0 && (
-                            <div>
-                              <h4 style={{ marginBottom: "1rem" }}>
-                                Items Added:
-                              </h4>
-                              <div
-                                style={{
-                                  display: "grid",
-                                  gridTemplateColumns:
-                                    "repeat(auto-fill, minmax(250px, 1fr))",
-                                  gap: "1rem",
-                                }}
-                              >
-                                {(categoryItems as DestinationItem[]).map(
-                                  (item, idx) => (
-                                    <div
-                                      key={idx}
-                                      style={{
-                                        padding: "1rem",
-                                        background: "#fff",
-                                        border: "1px solid #e0e0e0",
-                                        borderRadius: "8px",
-                                      }}
-                                    >
-                                      {item.profileImage && (
-                                        <img
-                                          src={item.profileImage}
-                                          alt={item.name}
-                                          style={{
-                                            width: "100%",
-                                            height: "120px",
-                                            objectFit: "cover",
-                                            borderRadius: "6px",
-                                            marginBottom: "0.75rem",
-                                          }}
-                                        />
-                                      )}
-                                      <h5 style={{ margin: "0 0 0.5rem 0" }}>
-                                        {item.name}
-                                      </h5>
-                                      <p
+                            {/* Display Items */}
+                            {categoryItems.length > 0 && (
+                              <div>
+                                <h4 style={{ marginBottom: "1rem" }}>
+                                  Items Added:
+                                </h4>
+                                <div
+                                  style={{
+                                    display: "grid",
+                                    gridTemplateColumns:
+                                      "repeat(auto-fill, minmax(250px, 1fr))",
+                                    gap: "1rem",
+                                  }}
+                                >
+                                  {(categoryItems as DestinationItem[]).map(
+                                    (item, idx) => (
+                                      <div
+                                        key={idx}
                                         style={{
-                                          margin: "0 0 0.5rem 0",
-                                          fontSize: "0.9rem",
-                                          color: "#666",
+                                          padding: "1rem",
+                                          background: "#fff",
+                                          border: "1px solid #e0e0e0",
+                                          borderRadius: "8px",
                                         }}
                                       >
-                                        {item.description}
-                                      </p>
-                                      {item.images.length > 0 && (
-                                        <div
+                                        {item.profileImage && (
+                                          <img
+                                            src={item.profileImage}
+                                            alt={item.name}
+                                            style={{
+                                              width: "100%",
+                                              height: "120px",
+                                              objectFit: "cover",
+                                              borderRadius: "6px",
+                                              marginBottom: "0.75rem",
+                                            }}
+                                          />
+                                        )}
+                                        <h5 style={{ margin: "0 0 0.5rem 0" }}>
+                                          {item.name}
+                                        </h5>
+                                        <p
                                           style={{
-                                            marginBottom: "0.75rem",
-                                            fontSize: "0.85rem",
+                                            margin: "0 0 0.5rem 0",
+                                            fontSize: "0.9rem",
                                             color: "#666",
                                           }}
                                         >
-                                          📷 {item.images.length} image(s)
+                                          {item.description}
+                                        </p>
+                                        {item.images.length > 0 && (
+                                          <div
+                                            style={{
+                                              marginBottom: "0.75rem",
+                                              fontSize: "0.85rem",
+                                              color: "#666",
+                                            }}
+                                          >
+                                            📷 {item.images.length} image(s)
+                                          </div>
+                                        )}
+                                        <div
+                                          style={{
+                                            display: "flex",
+                                            gap: "0.5rem",
+                                          }}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setItemName(item.name);
+                                              setItemDescription(
+                                                item.description,
+                                              );
+                                              setItemProfileImagePreview(
+                                                item.profileImage || "",
+                                              );
+                                              setEditingItemIdx(idx);
+                                            }}
+                                            style={{
+                                              background: "#3b82f6",
+                                              color: "#fff",
+                                              border: "none",
+                                              padding: "0.4rem 0.8rem",
+                                              borderRadius: "6px",
+                                              cursor: "pointer",
+                                              fontSize: "0.85rem",
+                                              fontWeight: "600",
+                                              flex: 1,
+                                            }}
+                                          >
+                                            Edit
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => removeItem(idx)}
+                                            style={{
+                                              background: "#ef4444",
+                                              color: "#fff",
+                                              border: "none",
+                                              padding: "0.4rem 0.8rem",
+                                              borderRadius: "6px",
+                                              cursor: "pointer",
+                                              fontSize: "0.85rem",
+                                              fontWeight: "600",
+                                              flex: 1,
+                                            }}
+                                          >
+                                            Remove
+                                          </button>
                                         </div>
-                                      )}
-                                      <div
-                                        style={{
-                                          display: "flex",
-                                          gap: "0.5rem",
-                                        }}
-                                      >
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setItemName(item.name);
-                                            setItemDescription(
-                                              item.description,
-                                            );
-                                            setItemProfileImagePreview(
-                                              item.profileImage || "",
-                                            );
-                                            setEditingItemIdx(idx);
-                                          }}
-                                          style={{
-                                            background: "#3b82f6",
-                                            color: "#fff",
-                                            border: "none",
-                                            padding: "0.4rem 0.8rem",
-                                            borderRadius: "6px",
-                                            cursor: "pointer",
-                                            fontSize: "0.85rem",
-                                            fontWeight: "600",
-                                            flex: 1,
-                                          }}
-                                        >
-                                          Edit
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => removeItem(idx)}
-                                          style={{
-                                            background: "#ef4444",
-                                            color: "#fff",
-                                            border: "none",
-                                            padding: "0.4rem 0.8rem",
-                                            borderRadius: "6px",
-                                            cursor: "pointer",
-                                            fontSize: "0.85rem",
-                                            fontWeight: "600",
-                                            flex: 1,
-                                          }}
-                                        >
-                                          Remove
-                                        </button>
                                       </div>
-                                    </div>
-                                  ),
-                                )}
+                                    ),
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                   </>
                 )}
               </div>
@@ -2974,6 +2981,20 @@ export default function HotelDestinationsAdmin() {
               </button>
             </div>
           </form>
+
+          <div style={{ marginTop: "1.5rem" }}>
+            <ManageExploreDestinations
+              variant="card"
+              level={formData.cityName?.trim() ? "city" : "state"}
+              destinationId={formData._id || null}
+              destinationName={
+                formData.cityName?.trim() || formData.stateName?.trim()
+              }
+              stateName={formData.stateName}
+              cityName={formData.cityName}
+              from={formData.cityName?.trim() ? "edit-city" : "edit-state"}
+            />
+          </div>
         </div>
       </div>
     );
@@ -3264,6 +3285,15 @@ export default function HotelDestinationsAdmin() {
                                   >
                                     🗑️ Delete
                                   </button>
+                                  <ManageExploreDestinations
+                                    variant="inline"
+                                    level={city.cityName ? "city" : "state"}
+                                    destinationId={city._id}
+                                    destinationName={city.cityName || city.stateName}
+                                    stateName={city.stateName}
+                                    cityName={city.cityName || undefined}
+                                    from={city.cityName ? "cities" : "states"}
+                                  />
                                 </>
                               )}
                             </td>
@@ -3550,6 +3580,18 @@ export default function HotelDestinationsAdmin() {
                   🗑️ Delete
                 </button>
               </div>
+              <div style={{ marginTop: "0.65rem" }}>
+                <ManageExploreDestinations
+                  variant="inline"
+                  fullWidth
+                  level={destination.cityName ? "city" : "state"}
+                  destinationId={destination._id}
+                  destinationName={destination.cityName || destination.stateName}
+                  stateName={destination.stateName}
+                  cityName={destination.cityName || undefined}
+                  from={destination.cityName ? "cities" : "states"}
+                />
+              </div>
             </div>
           ))
         )}
@@ -3717,6 +3759,24 @@ export default function HotelDestinationsAdmin() {
                 </div>
               </div>
 
+              <div style={{ marginBottom: "1rem" }}>
+                <ManageExploreDestinations
+                  variant="card"
+                  showCategories={false}
+                  level={createdStateRecord?.cityName ? "city" : "state"}
+                  destinationId={createdStateRecord?.id || null}
+                  destinationName={
+                    createdStateRecord?.cityName ||
+                    createdStateRecord?.stateName ||
+                    addStateInput.trim()
+                  }
+                  stateName={createdStateRecord?.stateName}
+                  cityName={createdStateRecord?.cityName}
+                  justSaved={Boolean(createdStateRecord)}
+                  from={createdStateRecord?.cityName ? "cities" : "states"}
+                />
+              </div>
+
               <div
                 style={{
                   display: "flex",
@@ -3732,6 +3792,7 @@ export default function HotelDestinationsAdmin() {
                     setAddCityInput("");
                     setStatesSuggestions([]);
                     setShowSuggestions(false);
+                    setCreatedStateRecord(null);
                   }}
                   disabled={addStateLoading}
                   style={{
@@ -3747,27 +3808,29 @@ export default function HotelDestinationsAdmin() {
                     opacity: addStateLoading ? 0.6 : 1,
                   }}
                 >
-                  Cancel
+                  {createdStateRecord ? "Done" : "Cancel"}
                 </button>
-                <button
-                  type="submit"
-                  disabled={addStateLoading}
-                  style={{
-                    padding: "0.75rem 1.5rem",
-                    background: addStateLoading
-                      ? "#9ca3af"
-                      : "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "8px",
-                    cursor: addStateLoading ? "not-allowed" : "pointer",
-                    fontWeight: "600",
-                    fontSize: "0.95rem",
-                    transition: "all 0.3s ease",
-                  }}
-                >
-                  {addStateLoading ? "Adding..." : "✓ Add State"}
-                </button>
+                {!createdStateRecord && (
+                  <button
+                    type="submit"
+                    disabled={addStateLoading}
+                    style={{
+                      padding: "0.75rem 1.5rem",
+                      background: addStateLoading
+                        ? "#9ca3af"
+                        : "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "8px",
+                      cursor: addStateLoading ? "not-allowed" : "pointer",
+                      fontWeight: "600",
+                      fontSize: "0.95rem",
+                      transition: "all 0.3s ease",
+                    }}
+                  >
+                    {addStateLoading ? "Adding..." : "✓ Add State"}
+                  </button>
+                )}
               </div>
             </form>
           </div>

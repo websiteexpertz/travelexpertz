@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams, useRouter } from "next/navigation";
+import { Compass } from "lucide-react";
 import Header from "../../components/Header";
 import ImageSlideshow from "../../components/ImageSlideshow";
 import StateHeroBanner from "../../components/StateHeroBanner";
 import MapSidebarCard from "../../components/MapSidebarCard";
 import InlinePropertiesMap from "../../components/InlinePropertiesMap";
+import ExploreDestinationDrawer, {
+  formatExploreDestinationName,
+} from "../../components/ExploreDestinationDrawer";
 
 interface Hotel {
   _id?: string;
@@ -228,6 +232,8 @@ function HotelSearchContent() {
   const [showPopularOnly, setShowPopularOnly] = useState(false);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const [isExploreDrawerOpen, setIsExploreDrawerOpen] = useState(false);
+  const exploreBtnRef = useRef<HTMLButtonElement>(null);
 
   const toggleStar = (star: number) =>
     setSelectedStars((prev) =>
@@ -455,21 +461,27 @@ function HotelSearchContent() {
           selectedPropertyTypes.length === 0 ||
           selectedPropertyTypes.includes(normalizedType);
 
-        // Search location: check hotel name, city, state, and location
-        const matchesLocation = filters.location
-          ? hotel.name.toLowerCase().includes(filters.location.toLowerCase()) ||
-            hotel.location
-              .toLowerCase()
-              .includes(filters.location.toLowerCase()) ||
-            ((hotel as any).city &&
-              (hotel as any).city
-                .toLowerCase()
-                .includes(filters.location.toLowerCase())) ||
-            ((hotel as any).state &&
-              (hotel as any).state
-                .toLowerCase()
-                .includes(filters.location.toLowerCase()))
-          : true;
+        // Search location: check hotel name, city, state, and location (supporting "City, State, India" & "State, India")
+        const matchesLocation = (() => {
+          const rawLoc = (filters.location || "").trim().toLowerCase();
+          if (!rawLoc) return true;
+
+          const primaryTerm = rawLoc.split(",")[0]?.trim() || rawLoc;
+          const terms = primaryTerm && primaryTerm !== rawLoc ? [rawLoc, primaryTerm] : [rawLoc];
+
+          const nameStr = (hotel.name || "").toLowerCase();
+          const locStr = (hotel.location || "").toLowerCase();
+          const cityStr = String((hotel as any).city || "").toLowerCase();
+          const stateStr = String((hotel as any).state || "").toLowerCase();
+
+          return terms.some(
+            (term) =>
+              nameStr.includes(term) ||
+              locStr.includes(term) ||
+              (cityStr && cityStr.includes(term)) ||
+              (stateStr && stateStr.includes(term)),
+          );
+        })();
 
         const matchesPrice = (() => {
           if (filters.priceRange === "budget") {
@@ -655,7 +667,7 @@ function HotelSearchContent() {
 
       <main
         className="flex flex-col items-center w-full justify-center"
-        style={{ minHeight: "100vh", marginTop: "80px", color: "#000000" }}
+        style={{ minHeight: "100vh", color: "#000000" }}
       >
         {/* State-Wise Dynamic Hero Banner */}
         <div className="w-full mb-6">
@@ -857,509 +869,7 @@ function HotelSearchContent() {
               </div>
             </div>
           </div>
-        ) : (
-          <div
-            style={{
-              width: "100%",
-              padding: "0 1.5rem",
-              marginBottom: "2rem",
-            }}
-          >
-            <div
-              style={{
-                background: "linear-gradient(135deg, #E0F6FF 0%, #B0E0E6 100%)",
-                borderRadius: "16px",
-                padding: "2rem",
-                color: "#1f2937",
-              }}
-            >
-              <h2
-                style={{
-                  fontSize: "1.5rem",
-                  fontWeight: 700,
-                  marginBottom: "1.5rem",
-                }}
-              >
-                Explore Destinations
-              </h2>
-
-              {/* Tab Buttons */}
-              <div
-                style={{
-                  display: "flex",
-                  gap: "0.75rem",
-                  marginBottom: "1.5rem",
-                  flexWrap: "wrap",
-                }}
-              >
-                {/* STATE LEVEL TABS */}
-                {destinationInfo?.type === "state" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setDestinationTabActive("topDestinations")}
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "topDestinations"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "topDestinations"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "topDestinations") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "topDestinations") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      🏛️ Top Destinations
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDestinationTabActive("topAttractions")}
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "topAttractions"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "topAttractions"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "topAttractions") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "topAttractions") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      ✨ Top Attractions
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDestinationTabActive("thingsToDo")}
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "thingsToDo"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "thingsToDo"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "thingsToDo") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "thingsToDo") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      🎯 Things to Do
-                    </button>
-                  </>
-                ) : (
-                  /* CITY LEVEL TABS */
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setDestinationTabActive("thingsToDo")}
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "thingsToDo"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "thingsToDo"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "thingsToDo") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "thingsToDo") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      🎯 Things to Do
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDestinationTabActive("famousCafes")}
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "famousCafes"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "famousCafes"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "famousCafes") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "famousCafes") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      ☕ Famous Cafés & Restaurants
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDestinationTabActive("famousAttractions")
-                      }
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "famousAttractions"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "famousAttractions"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "famousAttractions") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "famousAttractions") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      ✨ Famous Attractions
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDestinationTabActive("shopping")}
-                      style={{
-                        padding: "0.6rem 1.2rem",
-                        background:
-                          destinationTabActive === "shopping"
-                            ? "#667eea"
-                            : "rgba(102, 126, 234, 0.15)",
-                        border: "1px solid #667eea",
-                        borderRadius: "8px",
-                        color:
-                          destinationTabActive === "shopping"
-                            ? "white"
-                            : "#1f2937",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (destinationTabActive !== "shopping") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.25)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (destinationTabActive !== "shopping") {
-                          e.currentTarget.style.background =
-                            "rgba(102, 126, 234, 0.15)";
-                        }
-                      }}
-                    >
-                      🛍️ Shopping
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {/* Content Carousel */}
-              {(() => {
-                let allItems: any[] = [];
-
-                if (filters.location && destinationInfo) {
-                  if (destinationInfo.type === "state") {
-                    if (destinationTabActive === "topDestinations") {
-                      allItems = destinationInfo.data?.topDestinations || [];
-                    } else if (destinationTabActive === "topAttractions") {
-                      allItems = destinationInfo.data?.topAttractions || [];
-                    } else if (destinationTabActive === "thingsToDo") {
-                      allItems = destinationInfo.data?.thingsToDo || [];
-                    }
-                  } else if (destinationInfo.type === "city") {
-                    if (destinationTabActive === "thingsToDo") {
-                      allItems = destinationInfo.data?.thingsToDo || [];
-                    } else if (destinationTabActive === "famousCafes") {
-                      allItems = destinationInfo.data?.famousCafes || [];
-                    } else if (destinationTabActive === "famousAttractions") {
-                      allItems = destinationInfo.data?.famousAttractions || [];
-                    } else if (destinationTabActive === "shopping") {
-                      allItems = destinationInfo.data?.shopping || [];
-                    }
-                  } else if (
-                    destinationInfo.type === "area" ||
-                    destinationInfo.type === "subarea"
-                  ) {
-                    if (destinationTabActive === "topDestinations") {
-                      allItems = destinationInfo.data?.topDestinations || [];
-                    } else if (destinationTabActive === "topAttractions") {
-                      allItems =
-                        destinationInfo.data?.topAttractions ||
-                        destinationInfo.data?.famousAttractions ||
-                        [];
-                    } else if (destinationTabActive === "thingsToDo") {
-                      allItems = destinationInfo.data?.thingsToDo || [];
-                    }
-                  }
-                } else if (allDestinations.length > 0) {
-                  allDestinations.forEach((dest) => {
-                    let items: any[] = [];
-                    if (destinationTabActive === "topDestinations") {
-                      items = dest.stateData?.topDestinations || [];
-                    } else if (destinationTabActive === "topAttractions") {
-                      items = dest.stateData?.topAttractions || [];
-                    } else if (destinationTabActive === "thingsToDo") {
-                      items = dest.cityData?.thingsToDo || [];
-                    } else if (destinationTabActive === "famousCafes") {
-                      items = dest.cityData?.famousCafes || [];
-                    } else if (destinationTabActive === "famousAttractions") {
-                      items = dest.cityData?.famousAttractions || [];
-                    } else if (destinationTabActive === "shopping") {
-                      items = dest.cityData?.shopping || [];
-                    }
-                    allItems.push(...items);
-                  });
-                }
-
-                const useCarousel = allItems.length >= 10;
-
-                return allItems.length > 0 ? (
-                  <div
-                    style={{
-                      display: useCarousel ? "flex" : "grid",
-                      gridTemplateColumns: useCarousel
-                        ? undefined
-                        : "repeat(auto-fill, minmax(280px, 1fr))",
-                      overflowX: useCarousel ? "auto" : undefined,
-                      gap: "1.5rem",
-                      paddingBottom: useCarousel ? "0.5rem" : undefined,
-                      scrollBehavior: "smooth",
-                    }}
-                  >
-                    {allItems.map((item, itemIndex) => (
-                      <div
-                        key={itemIndex}
-                        style={{
-                          background: "white",
-                          borderRadius: "16px",
-                          overflow: "hidden",
-                          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                          cursor: "pointer",
-                          transition:
-                            "transform 0.3s ease, box-shadow 0.3s ease",
-                          flex: useCarousel ? "0 0 280px" : undefined,
-                          minWidth: useCarousel ? "280px" : undefined,
-                        }}
-                        onClick={() => {
-                          router.push(
-                            `/destinations/${encodeURIComponent(item.name)}`,
-                          );
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.transform = "translateY(-8px)";
-                          e.currentTarget.style.boxShadow =
-                            "0 8px 24px rgba(0, 0, 0, 0.15)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.transform = "translateY(0)";
-                          e.currentTarget.style.boxShadow =
-                            "0 4px 12px rgba(0, 0, 0, 0.1)";
-                        }}
-                      >
-                        {/* Image Container */}
-                        <div
-                          style={{
-                            height: "160px",
-                            overflow: "hidden",
-                            background: "#f0f0f0",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <img
-                            src={
-                              item.profileImage
-                                ? item.profileImage
-                                : item.images && item.images.length > 0
-                                  ? item.images[0]
-                                  : `https://via.placeholder.com/400x300?text=${encodeURIComponent(item.name)}`
-                            }
-                            alt={item.name}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                            }}
-                            onError={(e) => {
-                              e.currentTarget.src =
-                                "https://via.placeholder.com/400x300?text=" +
-                                encodeURIComponent(item.name);
-                            }}
-                          />
-                        </div>
-
-                        {/* Content */}
-                        <div style={{ padding: "1.5rem" }}>
-                          <h3
-                            style={{
-                              fontSize: "1.2rem",
-                              fontWeight: 700,
-                              marginBottom: "0.5rem",
-                              color: "#1f2937",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {item.name}
-                          </h3>
-
-                          {item.description && (
-                            <p
-                              style={{
-                                fontSize: "0.85rem",
-                                color: "#6b7280",
-                                marginBottom: "0.75rem",
-                                lineHeight: "1.4",
-                                display: "-webkit-box",
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: "vertical",
-                                overflow: "hidden",
-                              }}
-                            >
-                              {item.description}
-                            </p>
-                          )}
-
-                          {item.images && item.images.length > 0 && (
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "0.5rem",
-                                fontSize: "0.8rem",
-                                color: "#9ca3af",
-                                paddingTop: "0.75rem",
-                                borderTop: "1px solid #e5e7eb",
-                              }}
-                            >
-                              <span>📷 {item.images.length} images</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      textAlign: "center",
-                      paddingTop: "2rem",
-                      paddingRight: "2rem",
-                      paddingBottom: "2rem",
-                      paddingLeft: "2rem",
-                      gridColumn: "1 / -1",
-                    }}
-                  >
-                    <p>
-                      No{" "}
-                      {destinationTabActive === "topDestinations"
-                        ? "top destinations"
-                        : destinationTabActive === "topAttractions"
-                          ? "top attractions"
-                          : "things to do"}{" "}
-                      {filters.location
-                        ? `available for ${filters.location}`
-                        : "configured yet."}
-                      .
-                    </p>
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-        )}
+        ) : null}
 
         {/* Main Content - Hotels List + Filters Layout */}
         <div
@@ -1430,8 +940,8 @@ function HotelSearchContent() {
                 </p>
               </div>
 
-              {/* Sort & Map Toggle Header Controls (Matches Reference Image) */}
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              {/* Sort, Map & Explore Destination Controls */}
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
@@ -1518,7 +1028,50 @@ function HotelSearchContent() {
                     <span>Show Map</span>
                   </button>
                 )}
+
+                {filters.location?.trim() && (
+                  <button
+                    ref={exploreBtnRef}
+                    type="button"
+                    onClick={() => setIsExploreDrawerOpen(true)}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      height: "42px",
+                      padding: "0 18px",
+                      background: "#0066CC",
+                      border: "none",
+                      borderRadius: "8px",
+                      color: "#FFFFFF",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      boxShadow: "0 2px 6px rgba(0, 102, 204, 0.22)",
+                      transition: "background-color 0.15s ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = "#0055B3";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = "#0066CC";
+                    }}
+                  >
+                    <Compass size={18} aria-hidden="true" />
+                    <span>
+                      Explore {formatExploreDestinationName(filters.location)}
+                    </span>
+                  </button>
+                )}
               </div>
+
+              <ExploreDestinationDrawer
+                open={isExploreDrawerOpen}
+                location={filters.location}
+                onClose={() => setIsExploreDrawerOpen(false)}
+                returnFocusRef={exploreBtnRef}
+              />
             </div>
 
             {/* Hotels List */}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import PropertyOwnerSelect from "../components/PropertyOwnerSelect";
+import ManageExploreDestinations from "../components/ManageExploreDestinations";
 
 interface Room {
   id: string;
@@ -967,6 +968,19 @@ export default function AdminHotels() {
                     </select>
                   </div>
                 </div>
+
+                {selectedState && (
+                  <div style={{ marginTop: "0.75rem" }}>
+                    <ManageExploreDestinations
+                      variant="inline"
+                      level={selectedCity ? "city" : "state"}
+                      destinationName={selectedCity || selectedState}
+                      stateName={selectedState}
+                      cityName={selectedCity || undefined}
+                      from={selectedCity ? "city-properties" : "state-properties"}
+                    />
+                  </div>
+                )}
 
                 <div
                   style={{

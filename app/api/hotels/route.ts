@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
+import { attachActiveDealsToProperties } from "@/lib/services/deals";
 
 const MONGODB_DB = process.env.MONGODB_DB || "travelexpertz";
 
@@ -79,7 +80,9 @@ export async function GET(request: NextRequest) {
         hotel.type = hotel.type || hotel.propertyType || "hotel";
       }
 
-      return NextResponse.json(admin ? hotel : toPublicHotel(hotel));
+      const payload = admin ? hotel : toPublicHotel(hotel);
+      const [withDeals] = await attachActiveDealsToProperties(db, [payload]);
+      return NextResponse.json(withDeals);
     }
 
     // Build filter for city/state if provided
@@ -156,11 +159,13 @@ export async function GET(request: NextRequest) {
       resultHotels = resultHotels.slice(0, limit);
     }
 
-    return NextResponse.json(resultHotels, {
+    const hotelsWithDeals = await attachActiveDealsToProperties(db, resultHotels);
+
+    return NextResponse.json(hotelsWithDeals, {
       headers: {
         "Cache-Control": admin
           ? "no-store"
-          : "public, s-maxage=60, stale-while-revalidate=300",
+          : "public, s-maxage=30, stale-while-revalidate=60",
       },
     });
   } catch (error) {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Header from "../components/Header";
+import Footer from "../components/Footer";
 
 interface Offer {
   id: string;
@@ -18,19 +19,59 @@ interface Offer {
   active: boolean;
 }
 
-interface DealItem {
+interface PublicOwnerDeal {
   _id: string;
-  name?: string;
-  title?: string;
-  location?: string;
-  destination?: string;
-  price: number;
-  rating?: number;
-  reviews?: number;
+  dealId: string;
+  propertyId: string;
+  propertyType: "hotel" | "homestay";
+  propertyName: string;
+  location: string;
+  city?: string;
+  state?: string;
   image: string;
-  images?: string[];
+  title: string;
+  offerHeadline?: string;
+  description?: string;
+  additionalTerms?: string;
+  discountType: "percentage" | "fixed" | "free_night";
+  discountValue: number;
+  freeNightConfig?: {
+    paidNights: number;
+    freeNights: number;
+    applicationMode: "once" | "repeat";
+    minimumEligibleStay: number;
+  } | null;
+  badgeText: string;
+  originalPrice: number;
+  discountedPrice: number;
+  savingsAmount: number;
+  nightlyRoomRate?: number;
+  bookingStartDate: string;
+  bookingEndDate: string;
+  stayStartDate: string;
+  stayEndDate: string;
+  minimumNights?: number | null;
+  applicableDays?: string;
+}
+
+interface UnifiedDealCard {
+  id: string;
+  targetId: string;
   category: "hotel" | "homestay" | "package";
-  offers: Offer[];
+  discountType: "percentage" | "fixed" | "free_night";
+  title: string;
+  offerHeadline?: string;
+  propertyName: string;
+  location: string;
+  image: string;
+  badgeText: string | null;
+  originalPrice: number;
+  discountedPrice: number;
+  savingsAmount: number;
+  minimumStayNights?: number | null;
+  validUntil: string;
+  conditionsText: string;
+  description?: string;
 }
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
@@ -42,116 +83,159 @@ const inrFormatter = new Intl.NumberFormat("en-IN", {
 const formatInr = (value: number) =>
   inrFormatter.format(Math.max(0, Math.round(value)));
 
+function formatValidDate(dateStr: string) {
+  if (!dateStr) return "";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return dateStr;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export default function DealsPage() {
   const router = useRouter();
-  const [deals, setDeals] = useState<DealItem[]>([]);
+  const [cards, setCards] = useState<UnifiedDealCard[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<
-    "all" | "hotel" | "homestay" | "package"
-  >("all");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [filter, setFilter] = useState<"all" | "hotel" | "homestay" | "package" | "free_night">("all");
+  const [locationFilter, setLocationFilter] = useState("all");
 
   useEffect(() => {
     fetchDeals();
   }, []);
 
   const fetchDeals = async () => {
+    setLoading(true);
+    setErrorMsg("");
     try {
-      const [hotelsRes, homestaysRes, packagesRes] = await Promise.all([
+      const [ownerDealsRes, hotelsRes, homestaysRes, packagesRes] = await Promise.all([
+        fetch("/api/deals", { cache: "no-store" }),
         fetch("/api/hotels", { cache: "no-store" }),
         fetch("/api/homestays", { cache: "no-store" }),
         fetch("/api/packages", { cache: "no-store" }),
       ]);
 
-      const allDeals: DealItem[] = [];
+      const unified: UnifiedDealCard[] = [];
+
+      // 1. Live Owner-Created Eligible Deals from MongoDB `deals` collection
+      if (ownerDealsRes.ok) {
+        const data = await ownerDealsRes.json();
+        const ownerDeals: PublicOwnerDeal[] = Array.isArray(data?.deals) ? data.deals : [];
+        for (const d of ownerDeals) {
+          const condParts: string[] = [];
+          if (d.minimumNights && d.minimumNights > 1) {
+            condParts.push(`Min ${d.minimumNights} nights`);
+          }
+          if (d.applicableDays === "weekdays") condParts.push("Weekdays only");
+          else if (d.applicableDays === "weekends") condParts.push("Weekends only");
+
+          unified.push({
+            id: `deal-${d.dealId}`,
+            targetId: d.propertyId,
+            category: d.propertyType === "homestay" ? "homestay" : "hotel",
+            discountType: d.discountType,
+            title: d.title,
+            offerHeadline: d.offerHeadline || d.title,
+            propertyName: d.propertyName,
+            location: d.location,
+            image: d.image,
+            badgeText: d.badgeText,
+            originalPrice: d.originalPrice,
+            discountedPrice: d.discountedPrice,
+            savingsAmount: d.savingsAmount,
+            minimumStayNights: d.freeNightConfig?.minimumEligibleStay ?? d.minimumNights ?? null,
+            validUntil: d.bookingEndDate,
+            conditionsText: condParts.join(" · "),
+            description: d.description,
+          });
+        }
+      }
+
+      // 2. Legacy embedded offers on hotels, homestays, packages (backward compatibility)
+      const pushLegacy = (items: any[], category: "hotel" | "homestay" | "package") => {
+        for (const item of items) {
+          const activeOffers: Offer[] = Array.isArray(item.offers)
+            ? item.offers.filter((o: Offer) => o.active)
+            : [];
+          if (activeOffers.length === 0 && item.isDeal !== true) continue;
+
+          const best =
+            activeOffers.find((o) => o.discountPercentage && o.discountPercentage > 0) ||
+            activeOffers[0] ||
+            null;
+          const basePrice = Number(item.price || 0);
+          const pct = best?.discountPercentage ? Number(best.discountPercentage) : 0;
+          const discounted = pct > 0 ? Math.round(basePrice - (basePrice * pct) / 100) : basePrice;
+
+          unified.push({
+            id: `legacy-${category}-${item._id}`,
+            targetId: String(item._id),
+            category,
+            discountType: "percentage",
+            title: best?.title || item.dealDescription || "Special Deal",
+            propertyName: item.name || item.title || "Property",
+            location: item.location || item.destination || item.city || "",
+            image: item.image || item.images?.[0] || "",
+            badgeText: pct > 0 ? `${pct}% OFF` : null,
+            originalPrice: basePrice,
+            discountedPrice: discounted,
+            savingsAmount: Math.max(0, basePrice - discounted),
+            validUntil: best?.validUntil || "",
+            conditionsText: "",
+            description: best?.description || "",
+          });
+        }
+      };
 
       if (hotelsRes.ok) {
         const hotels = await hotelsRes.json();
-        hotels.forEach((hotel: any) => {
-          // Check for offers or isDeal flag
-          const hasOffers =
-            hotel.offers &&
-            hotel.offers.length > 0 &&
-            hotel.offers.some((o: Offer) => o.active);
-          const isDeal = hotel.isDeal === true;
-
-          if (hasOffers || isDeal) {
-            allDeals.push({ ...hotel, category: "hotel" });
-          }
-        });
+        if (Array.isArray(hotels)) pushLegacy(hotels, "hotel");
       }
-
       if (homestaysRes.ok) {
         const homestays = await homestaysRes.json();
-        homestays.forEach((homestay: any) => {
-          // Check for offers or isDeal flag
-          const hasOffers =
-            homestay.offers &&
-            homestay.offers.length > 0 &&
-            homestay.offers.some((o: Offer) => o.active);
-          const isDeal = homestay.isDeal === true;
-
-          if (hasOffers || isDeal) {
-            allDeals.push({ ...homestay, category: "homestay" });
-          }
-        });
+        if (Array.isArray(homestays)) pushLegacy(homestays, "homestay");
       }
-
       if (packagesRes.ok) {
         const packages = await packagesRes.json();
-        packages.forEach((pkg: any) => {
-          if (
-            pkg.offers &&
-            pkg.offers.length > 0 &&
-            pkg.offers.some((o: Offer) => o.active)
-          ) {
-            allDeals.push({ ...pkg, category: "package" });
-          }
-        });
+        if (Array.isArray(packages)) pushLegacy(packages, "package");
       }
 
-      setDeals(allDeals);
+      setCards(unified);
     } catch (error) {
       console.error("Failed to fetch deals:", error);
+      setErrorMsg("Unable to load deals right now. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const getFilteredDeals = () => {
-    if (filter === "all") return deals;
-    return deals.filter((deal) => deal.category === filter);
-  };
+  const availableLocations = useMemo(() => {
+    const locs = new Set<string>();
+    cards.forEach((c) => {
+      if (c.location) locs.add(c.location);
+    });
+    return Array.from(locs).sort();
+  }, [cards]);
 
-  const getActiveOffers = (item: DealItem) => {
-    if (!item.offers || !Array.isArray(item.offers)) return [];
-    return item.offers.filter((o) => o.active);
-  };
+  const filteredCards = useMemo(() => {
+    return cards.filter((c) => {
+      if (filter === "free_night" && c.discountType !== "free_night") return false;
+      if (filter !== "all" && filter !== "free_night" && c.category !== filter) return false;
+      if (locationFilter !== "all" && c.location !== locationFilter) return false;
+      return true;
+    });
+  }, [cards, filter, locationFilter]);
 
-  const getBestOffer = (item: DealItem) => {
-    const activeOffers = getActiveOffers(item);
-    if (activeOffers.length === 0) return null;
-
-    // Prioritize percentage discounts
-    const percentageOffer = activeOffers.find(
-      (o) => o.discountPercentage && o.discountPercentage > 0,
-    );
-    if (percentageOffer) return percentageOffer;
-
-    return activeOffers[0];
-  };
-
-  const getDiscountedPrice = (price: number, offer: Offer | null) => {
-    if (!offer || !offer.discountPercentage) return price;
-    return price - (price * offer.discountPercentage) / 100;
-  };
-
-  const handleItemClick = (item: DealItem) => {
-    if (item.category === "hotel") {
-      router.push(`/hotels/${item._id}`);
-    } else if (item.category === "homestay") {
-      router.push(`/homestays/${item._id}`);
-    } else if (item.category === "package") {
-      router.push(`/packages/${item._id}`);
+  const handleItemClick = (card: UnifiedDealCard) => {
+    if (card.category === "hotel") {
+      router.push(`/hotels/${card.targetId}`);
+    } else if (card.category === "homestay") {
+      router.push(`/homestays/${card.targetId}`);
+    } else {
+      router.push(`/packages/${card.targetId}`);
     }
   };
 
@@ -159,373 +243,398 @@ export default function DealsPage() {
     <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gray-50">
       <Header currentPage="deals" />
 
-      <main style={{ padding: 0 }}>
-        <div style={{ backgroundImage: "linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,.06)), url('/New-images/Deals.jpg')", backgroundSize: "cover", backgroundPosition: "center 85%", minHeight: "50vh", boxSizing: "border-box", padding: "4rem 1rem", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", color: "#ffffff" }}>
-          <h1 style={{ fontSize: "2rem", fontWeight: 800, marginBottom: ".5rem", whiteSpace: "nowrap", color: "#ffffff" }}>The Best Journeys Come with Great Deals</h1>
-          <p style={{ fontSize: "1.15rem", margin: 0 }}>Your Next Adventure, Now More Affordable</p>
-        </div>
-        <div style={{ padding: "2rem 1rem" }}>
-          <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-          {/* Header */}
-          <div style={{ marginBottom: "2rem", textAlign: "center" }}>
-            <h1
-              style={{
-                fontSize: "2.5rem",
-                fontWeight: 800,
-                marginBottom: "0.5rem",
-                color: "#1f2937",
-              }}
-            >
-              Special Deals & Offers
-            </h1>
-            <p style={{ fontSize: "1.1rem", color: "#6b7280" }}>
-              Exclusive discounts on hotels, homestays, and packages
-            </p>
-          </div>
-
-          {/* Filter Tabs */}
-          <div
+      <main style={{ padding: 0, flex: 1 }}>
+        <div
+          style={{
+            backgroundImage:
+              "linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,.15)), url('/New-images/Deals.jpg')",
+            backgroundSize: "cover",
+            backgroundPosition: "center 85%",
+            minHeight: "46vh",
+            boxSizing: "border-box",
+            padding: "4rem 1rem",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center",
+            textAlign: "center",
+            color: "#ffffff",
+          }}
+        >
+          <h1
             style={{
-              display: "flex",
-              gap: "1rem",
-              marginBottom: "2rem",
-              justifyContent: "center",
-              flexWrap: "wrap",
+              fontSize: "clamp(1.75rem, 3.5vw, 2.5rem)",
+              fontWeight: 800,
+              marginBottom: ".5rem",
+              color: "#ffffff",
             }}
           >
-            {["all", "hotel", "homestay", "package"].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setFilter(cat as any)}
-                style={{
-                  padding: "0.75rem 2rem",
-                  background: filter === cat ? "#0066cc" : "white",
-                  color: filter === cat ? "white" : "#1f2937",
-                  border: filter === cat ? "none" : "2px solid #e5e7eb",
-                  borderRadius: "25px",
-                  cursor: "pointer",
-                  fontSize: "1rem",
-                  fontWeight: 600,
-                  textTransform: "capitalize",
-                  transition: "all 0.3s",
-                }}
-              >
-                {cat === "all" ? "All Deals" : `${cat}s`}
-              </button>
-            ))}
-          </div>
+            Exclusive Travel Deals
+          </h1>
+          <p style={{ fontSize: "1.1rem", margin: 0 }}>
+            Discover beautiful stays at exceptional prices.
+          </p>
+        </div>
 
-          {/* Loading State */}
-          {loading && (
-            <div
-              style={{ textAlign: "center", padding: "4rem", color: "#6b7280" }}
-            >
-              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⏳</div>
-              <p>Loading amazing deals...</p>
-            </div>
-          )}
-
-          {/* No Deals */}
-          {!loading && getFilteredDeals().length === 0 && (
+        <div style={{ padding: "2.5rem 1rem" }}>
+          <div style={{ maxWidth: "1160px", margin: "0 auto" }}>
+            {/* Filter Tabs & Location Selector */}
             <div
               style={{
-                textAlign: "center",
-                padding: "4rem",
-                background: "white",
-                borderRadius: "16px",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                display: "flex",
+                gap: "0.75rem",
+                marginBottom: "2rem",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
               }}
             >
-              <div style={{ fontSize: "4rem", marginBottom: "1rem" }}>🔍</div>
-              <h3
+              <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
+                {(["all", "hotel", "homestay", "package", "free_night"] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFilter(cat)}
+                    style={{
+                      padding: "0.6rem 1.4rem",
+                      background: filter === cat ? "#0066cc" : "white",
+                      color: filter === cat ? "white" : "#1f2937",
+                      border: filter === cat ? "1px solid #0066cc" : "1px solid #e2e8f0",
+                      borderRadius: "9999px",
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      fontWeight: 600,
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {cat === "all"
+                      ? "All Deals"
+                      : cat === "free_night"
+                        ? "Free Night Offers"
+                        : `${cat}s`}
+                  </button>
+                ))}
+              </div>
+
+              {availableLocations.length > 0 && (
+                <select
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  style={{
+                    padding: "0.6rem 1rem",
+                    borderRadius: "10px",
+                    border: "1px solid #cbd5e1",
+                    background: "white",
+                    fontSize: "0.9rem",
+                    fontWeight: 500,
+                    color: "#0f172a",
+                  }}
+                >
+                  <option value="all">All Locations</option>
+                  {availableLocations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {errorMsg && (
+              <div
                 style={{
-                  fontSize: "1.5rem",
-                  marginBottom: "0.5rem",
-                  color: "#1f2937",
+                  textAlign: "center",
+                  padding: "2rem",
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  borderRadius: "12px",
+                  color: "#dc2626",
+                  marginBottom: "1.5rem",
                 }}
               >
-                No Deals Available
-              </h3>
-              <p style={{ color: "#6b7280" }}>
-                Check back soon for exciting offers and discounts!
-              </p>
-            </div>
-          )}
+                <p style={{ marginBottom: "0.75rem", fontWeight: 600 }}>{errorMsg}</p>
+                <button
+                  type="button"
+                  onClick={fetchDeals}
+                  style={{
+                    padding: "0.5rem 1.25rem",
+                    background: "#dc2626",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
-          {/* Deals Grid */}
-          {!loading && getFilteredDeals().length > 0 && (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))",
-                gap: "2rem",
-              }}
-            >
-              {getFilteredDeals().map((deal) => {
-                const bestOffer = getBestOffer(deal);
-                const discountedPrice = getDiscountedPrice(
-                  deal.price,
-                  bestOffer,
-                );
-                const activeOffers = getActiveOffers(deal);
+            {loading && (
+              <div style={{ textAlign: "center", padding: "4rem", color: "#6b7280" }}>
+                <p>Loading amazing deals...</p>
+              </div>
+            )}
 
-                return (
+            {!loading && !errorMsg && filteredCards.length === 0 && (
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "4rem 1.5rem",
+                  background: "white",
+                  borderRadius: "16px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <h3 style={{ fontSize: "1.35rem", marginBottom: "0.5rem", color: "#0f172a" }}>
+                  No Deals Available
+                </h3>
+                <p style={{ color: "#64748b", margin: 0 }}>
+                  Check back soon for exciting offers and discounts on stays across India.
+                </p>
+              </div>
+            )}
+
+            {!loading && filteredCards.length > 0 && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+                  gap: "1.5rem",
+                }}
+              >
+                {filteredCards.map((card) => (
                   <div
-                    key={deal._id}
-                    onClick={() => handleItemClick(deal)}
+                    key={card.id}
+                    onClick={() => handleItemClick(card)}
                     style={{
                       background: "white",
                       borderRadius: "16px",
                       overflow: "hidden",
-                      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                      border: "1px solid #e2e8f0",
+                      boxShadow: "0 4px 16px rgba(15, 23, 42, 0.06)",
                       cursor: "pointer",
-                      transition: "transform 0.3s, box-shadow 0.3s",
-                      position: "relative",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = "translateY(-8px)";
-                      e.currentTarget.style.boxShadow =
-                        "0 8px 24px rgba(0,0,0,0.15)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = "translateY(0)";
-                      e.currentTarget.style.boxShadow =
-                        "0 4px 12px rgba(0,0,0,0.1)";
+                      display: "flex",
+                      flexDirection: "column",
                     }}
                   >
-                    {/* Offer Badge */}
-                    {bestOffer && bestOffer.discountPercentage && (
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: "1rem",
-                          right: "1rem",
-                          background:
-                            "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)",
-                          color: "white",
-                          padding: "0.5rem 1rem",
-                          borderRadius: "8px",
-                          fontWeight: 700,
-                          fontSize: "1rem",
-                          zIndex: 10,
-                          boxShadow: "0 4px 12px rgba(238, 90, 111, 0.4)",
-                        }}
-                      >
-                        {bestOffer.discountPercentage}% OFF
-                      </div>
-                    )}
-
-                    {/* Category Badge */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: "1rem",
-                        left: "1rem",
-                        background: "rgba(0, 0, 0, 0.7)",
-                        color: "white",
-                        padding: "0.4rem 0.8rem",
-                        borderRadius: "6px",
-                        fontSize: "0.8rem",
-                        fontWeight: 600,
-                        textTransform: "capitalize",
-                        zIndex: 10,
-                      }}
-                    >
-                      {deal.category}
-                    </div>
-
-                    {/* Image */}
-                    <div style={{ height: "140px", overflow: "hidden" }}>
-                      <img
-                        src={
-                          deal.image ||
-                          (deal.images && deal.images[0]) ||
-                          "https://via.placeholder.com/400x300"
-                        }
-                        alt={deal.name || deal.title}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    </div>
-
-                    {/* Content */}
-                    <div style={{ padding: "1.5rem" }}>
-                      <h3
-                        style={{
-                          fontSize: "1.3rem",
-                          fontWeight: 700,
-                          marginBottom: "0.5rem",
-                          color: "#1f2937",
-                        }}
-                      >
-                        {deal.name || deal.title}
-                      </h3>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "0.5rem",
-                          marginBottom: "1rem",
-                          color: "#6b7280",
-                          fontSize: "0.9rem",
-                        }}
-                      >
-                        <span
-                          className="material-symbols-outlined"
-                          style={{ fontSize: "1.1rem" }}
-                        >
-                          location_on
-                        </span>
-                        <span>{deal.location || deal.destination}</span>
-                      </div>
-
-                      {/* Offers List */}
-                      <div style={{ marginBottom: "1rem" }}>
-                        {activeOffers.slice(0, 2).map((offer) => (
-                          <div
-                            key={offer.id}
-                            style={{
-                              padding: "0.5rem",
-                              background: "#dcfce7",
-                              color: "#166534",
-                              borderRadius: "6px",
-                              fontSize: "0.85rem",
-                              marginBottom: "0.5rem",
-                              fontWeight: 600,
-                            }}
-                          >
-                            ✓ {offer.title}
-                          </div>
-                        ))}
-                        {activeOffers.length > 2 && (
-                          <div
-                            style={{
-                              fontSize: "0.8rem",
-                              color: "#6b7280",
-                              marginTop: "0.25rem",
-                            }}
-                          >
-                            +{activeOffers.length - 2} more offer
-                            {activeOffers.length - 2 !== 1 ? "s" : ""}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Rating */}
-                      {deal.rating && (
+                    <div style={{ position: "relative", height: "190px", background: "#f1f5f9" }}>
+                      {card.image ? (
+                        <img
+                          src={card.image}
+                          alt={card.propertyName}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      ) : (
                         <div
                           style={{
+                            width: "100%",
+                            height: "100%",
                             display: "flex",
                             alignItems: "center",
-                            gap: "0.5rem",
-                            marginBottom: "1rem",
+                            justifyContent: "center",
+                            color: "#64748b",
+                            fontSize: "0.9rem",
                           }}
                         >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "0.25rem",
-                              background: "#00b894",
-                              color: "white",
-                              padding: "0.25rem 0.5rem",
-                              borderRadius: "6px",
-                              fontSize: "0.9rem",
-                              fontWeight: 600,
-                            }}
-                          >
-                            <span
-                              className="material-symbols-outlined"
-                              style={{ fontSize: "1rem" }}
-                            >
-                              star
-                            </span>
-                            {deal.rating}
-                          </div>
-                          {deal.reviews && (
-                            <span
-                              style={{ color: "#6b7280", fontSize: "0.9rem" }}
-                            >
-                              ({deal.reviews} reviews)
-                            </span>
-                          )}
+                          Property Photo
                         </div>
                       )}
 
-                      {/* Price */}
+                      {card.badgeText && (
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: "12px",
+                            left: "12px",
+                            background: "#dc2626",
+                            color: "white",
+                            padding: "0.35rem 0.75rem",
+                            borderRadius: "8px",
+                            fontWeight: 700,
+                            fontSize: "0.85rem",
+                          }}
+                        >
+                          {card.badgeText}
+                        </div>
+                      )}
+
                       <div
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "1rem",
-                          paddingTop: "1rem",
-                          borderTop: "2px solid #f3f4f6",
+                          position: "absolute",
+                          top: "12px",
+                          right: "12px",
+                          background: "rgba(15, 23, 42, 0.78)",
+                          color: "white",
+                          padding: "0.25rem 0.65rem",
+                          borderRadius: "6px",
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
+                          textTransform: "capitalize",
                         }}
                       >
-                        <div>
-                          {bestOffer && bestOffer.discountPercentage ? (
-                            <>
-                              <div
-                                style={{
-                                  fontSize: "0.9rem",
-                                  color: "#6b7280",
-                                  textDecoration: "line-through",
-                                }}
-                              >
-                                {formatInr(deal.price)}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: "1.5rem",
-                                  fontWeight: 800,
-                                  color: "#00b894",
-                                }}
-                              >
-                                {formatInr(discountedPrice)}
-                              </div>
-                            </>
-                          ) : (
+                        {card.category}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        padding: "1.25rem",
+                        display: "flex",
+                        flexDirection: "column",
+                        flex: 1,
+                        justifyContent: "space-between",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <div>
+                        <p
+                          style={{
+                            fontSize: "0.85rem",
+                            fontWeight: 700,
+                            color: "#0066cc",
+                            margin: "0 0 0.25rem 0",
+                          }}
+                        >
+                          {card.offerHeadline || card.title}
+                        </p>
+                        <h3
+                          style={{
+                            fontSize: "1.125rem",
+                            fontWeight: 700,
+                            color: "#0f172a",
+                            margin: "0 0 0.25rem 0",
+                          }}
+                        >
+                          {card.propertyName}
+                        </h3>
+                        {card.location && (
+                          <p style={{ fontSize: "0.85rem", color: "#475569", margin: 0 }}>
+                            {card.location}
+                          </p>
+                        )}
+                        {card.conditionsText && (
+                          <p
+                            style={{
+                              fontSize: "0.75rem",
+                              color: "#475569",
+                              marginTop: "0.45rem",
+                              background: "#f8fafc",
+                              padding: "0.25rem 0.5rem",
+                              borderRadius: "6px",
+                              display: "inline-block",
+                            }}
+                          >
+                            {card.conditionsText}
+                          </p>
+                        )}
+                      </div>
+
+                      <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "0.75rem" }}>
+                        {card.discountType === "free_night" && card.minimumStayNights ? (
+                          <div style={{ marginBottom: "0.5rem" }}>
+                            <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#0f172a", marginBottom: "2px" }}>
+                              {card.minimumStayNights}-Night Stay
+                            </div>
                             <div
                               style={{
-                                fontSize: "1.5rem",
-                                fontWeight: 800,
-                                color: "#1f2937",
+                                fontSize: "0.8rem",
+                                color: "#64748b",
+                                textDecoration: "line-through",
                               }}
                             >
-                              {formatInr(deal.price)}
+                              Original Price: {formatInr(card.originalPrice)}
                             </div>
-                          )}
-                        </div>
+                            <div
+                              style={{
+                                fontSize: "1.35rem",
+                                fontWeight: 800,
+                                color: "#15803d",
+                              }}
+                            >
+                              Deal Price: {formatInr(card.discountedPrice)}
+                            </div>
+                            <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#15803d" }}>
+                              Save {formatInr(card.savingsAmount)} · Before applicable taxes
+                            </div>
+                          </div>
+                        ) : card.savingsAmount > 0 ? (
+                          <div style={{ marginBottom: "0.5rem" }}>
+                            <div
+                              style={{
+                                fontSize: "0.8rem",
+                                color: "#64748b",
+                                textDecoration: "line-through",
+                              }}
+                            >
+                              Original Price: {formatInr(card.originalPrice)}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "1.35rem",
+                                fontWeight: 800,
+                                color: "#15803d",
+                              }}
+                            >
+                              {formatInr(card.discountedPrice)}{" "}
+                              <span style={{ fontSize: "0.8rem", fontWeight: 500, color: "#475569" }}>
+                                / night
+                              </span>
+                            </div>
+                            <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#15803d" }}>
+                              Save {formatInr(card.savingsAmount)} per night
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            style={{
+                              fontSize: "1.35rem",
+                              fontWeight: 800,
+                              color: "#0f172a",
+                              marginBottom: "0.5rem",
+                            }}
+                          >
+                            {formatInr(card.originalPrice)}{" "}
+                            <span style={{ fontSize: "0.8rem", fontWeight: 500, color: "#475569" }}>
+                              / night
+                            </span>
+                          </div>
+                        )}
+
+                        {card.validUntil && (
+                          <p style={{ fontSize: "0.78rem", color: "#64748b", margin: "0 0 0.75rem 0" }}>
+                            Valid until {formatValidDate(card.validUntil)}
+                          </p>
+                        )}
+
                         <button
+                          type="button"
                           style={{
-                            marginLeft: "auto",
-                            padding: "0.75rem 1.5rem",
-                            background:
-                              "linear-gradient(135deg, #0066cc 0%, #0099ff 100%)",
+                            width: "100%",
+                            padding: "0.65rem 1rem",
+                            background: "#0066cc",
                             color: "white",
                             border: "none",
-                            borderRadius: "8px",
-                            fontSize: "0.95rem",
+                            borderRadius: "10px",
+                            fontSize: "0.9rem",
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
                         >
-                          View Deal
+                          View Deal →
                         </button>
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </main>
+
+      <Footer />
     </div>
   );
 }

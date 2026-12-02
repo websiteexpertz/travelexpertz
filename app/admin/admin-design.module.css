@@ -1,0 +1,476 @@
+/* =========================================================================
+   YATRA EXPERTZ — SUPER ADMIN DESIGN SYSTEM (Strictly Scoped CSS Module)
+   Zero global side-effects on Owner Portal, Traveller Portal, or Public Site
+   ========================================================================= */
+
+.adminShell {
+  --sidebar-width: 260px;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background-color: #F5F7FB;
+  color: #334155;
+  transition: grid-template-columns 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.adminShellCollapsed {
+  --sidebar-width: 76px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adminShell,
+  .adminSidebar,
+  .navItem,
+  .subNavList {
+    transition: none !important;
+  }
+}
+
+/* =========================================================================
+   SIDEBAR (#0B1729)
+   ========================================================================= */
+.adminSidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background-color: #0B1729;
+  color: #CBD5E1;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  user-select: none;
+  z-index: 30;
+}
+
+.sidebarTop {
+  flex-shrink: 0;
+  border-bottom: 1px solid #263244;
+}
+
+.brandRow {
+  min-height: 88px;
+  padding: 20px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #FFFFFF;
+  box-sizing: border-box;
+}
+
+.brandRowCollapsed {
+  justify-content: center;
+  padding: 20px 12px;
+}
+
+.brandLogoBox {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.brandTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.brandSubtitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #94A3B8;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.profileCard {
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.profileCardCollapsed {
+  justify-content: center;
+  padding: 12px 8px;
+}
+
+.profileAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #1E293B;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profileName {
+  font-size: 13px;
+  font-weight: 600;
+  color: #FFFFFF;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profileRole {
+  font-size: 11px;
+  color: #94A3B8;
+  white-space: nowrap;
+}
+
+.navSectionLabel {
+  padding: 14px 18px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748B;
+  text-transform: uppercase;
+}
+
+.sidebarNav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 6px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sidebarNav::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebarNav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebarNav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: #CBD5E1;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.navItem:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+}
+
+.navItemActive {
+  background-color: #0066CC !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+}
+
+.navItemCollapsed {
+  justify-content: center;
+  padding: 0;
+}
+
+.navItemLeft {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.navIcon {
+  width: 19px;
+  height: 19px;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+.navItem:hover .navIcon,
+.navItemActive .navIcon {
+  color: #FFFFFF;
+}
+
+.navLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subNavList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0 6px 30px;
+}
+
+.subNavLink {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: #94A3B8;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.subNavLink:hover {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.subNavLinkActive {
+  color: #FFFFFF;
+  background-color: rgba(0, 102, 204, 0.35);
+  font-weight: 600;
+}
+
+.sidebarBottom {
+  flex-shrink: 0;
+  padding: 12px 10px 14px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(11, 23, 41, 0.96);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.logoutBtn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #F87171;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.logoutBtn:hover {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #FCA5A5;
+}
+
+.logoutBtnCollapsed {
+  justify-content: center;
+  padding: 0;
+}
+
+/* =========================================================================
+   RIGHT WORKSPACE & HEADER
+   ========================================================================= */
+.adminWorkspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.adminHeader {
+  flex-shrink: 0;
+  min-height: 72px;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 20;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.collapseToggleBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.collapseToggleBtn:hover {
+  background: #F8FAFC;
+  color: #0F172A;
+}
+
+.mobileMenuBtn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #0F172A;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headerBreadcrumb {
+  font-size: 12.5px;
+  color: #64748B;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.headerAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #0066CC;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adminMainContent {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px;
+  background-color: #F5F7FB;
+}
+
+/* =========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================= */
+@media (max-width: 1023px) {
+  .adminShell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desktopSidebarWrap {
+    display: none !important;
+  }
+  .collapseToggleBtn {
+    display: none !important;
+  }
+  .mobileMenuBtn {
+    display: inline-flex;
+  }
+  .adminHeader {
+    padding: 0 16px;
+  }
+  .adminMainContent {
+    padding: 18px 16px;
+  }
+}
+
+/* =========================================================================
+   SCOPED GLOBAL DESIGN POLISH FOR EXISTING ADMIN PAGES
+   ========================================================================= */
+.adminMainContent :global(table) {
+  border-collapse: collapse;
+}
+
+.adminMainContent :global(th) {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+  background-color: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.adminMainContent :global(td) {
+  font-size: 14px;
+  color: #334155;
+  border-bottom: 1px solid #E2E8F0;
+}
