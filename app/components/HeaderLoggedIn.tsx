@@ -71,9 +71,10 @@ export default function HeaderLoggedIn({
         }}
       >
         <div
-          className="w-full max-w-[1200px] mx-auto px-4"
+          className="w-full px-4 lg:px-8"
           style={{
             position: "relative",
+            overflow: "visible",
           }}
         >
           <div className="flex items-center travel-header-row" style={{ height: "76px", width: "100%" }}>
@@ -86,7 +87,6 @@ export default function HeaderLoggedIn({
                 width: "58px",
                 maxHeight: "40px",
                 maxWidth: "58px",
-                marginRight: "1.25rem",
               }}
             >
               <Image
@@ -107,11 +107,15 @@ export default function HeaderLoggedIn({
             >
               {headerNavItems.map((item) => {
                 const isActive = currentPage === item.key;
+                const resolvedHref =
+                  item.key === "list-property" && isOwner
+                    ? "/owner/properties/add"
+                    : item.href;
 
                 return (
                   <Link
                     key={item.key}
-                    href={item.href}
+                    href={resolvedHref}
                     aria-current={isActive ? "page" : undefined}
                     className="nav-link"
                     style={{
@@ -163,8 +167,10 @@ export default function HeaderLoggedIn({
               style={{
                 display: "none",
                 alignItems: "center",
+                justifyContent: "flex-end",
                 gap: "0.75rem",
-                marginLeft: "auto",
+                position: "relative",
+                overflow: "visible",
               }}
             >
               {isOwner && ownerProfile ? (
@@ -321,10 +327,14 @@ export default function HeaderLoggedIn({
 
           {headerNavItems.map((item, index) => {
             const isActive = currentPage === item.key;
+            const resolvedHref =
+              item.key === "list-property" && isOwner
+                ? "/owner/properties/add"
+                : item.href;
             return (
               <Link
                 key={item.key}
-                href={item.href}
+                href={resolvedHref}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive ? "page" : undefined}
                 style={{
@@ -808,18 +818,21 @@ export default function HeaderLoggedIn({
 
           header > div {
             width: 100%;
-            max-width: 1200px !important;
-            padding-left: 1rem !important;
-            padding-right: 1rem !important;
+            max-width: none !important;
+            padding-left: 32px !important;
+            padding-right: 32px !important;
+            overflow: visible !important;
           }
 
           .travel-header-row {
             position: relative;
-            display: flex !important;
+            display: grid !important;
+            grid-template-columns: auto minmax(0, 1fr) auto !important;
             align-items: center !important;
-            justify-content: flex-start !important;
+            column-gap: 24px !important;
             height: 76px !important;
             width: 100% !important;
+            overflow: visible !important;
           }
 
           .travel-header-row > a {
@@ -831,9 +844,16 @@ export default function HeaderLoggedIn({
           .travel-header-row .travel-header-nav {
             position: static !important;
             transform: none !important;
-            width: auto !important;
+            width: 100% !important;
+            min-width: 0 !important;
             max-width: none !important;
-            justify-content: flex-start !important;
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            justify-content: space-between !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            scrollbar-width: none !important;
             margin: 0 !important;
           }
 
@@ -843,8 +863,12 @@ export default function HeaderLoggedIn({
 
           .desktop-user-actions {
             display: flex !important;
-            flex: 0 0 auto;
-            margin-left: auto !important;
+            flex: 0 0 auto !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            margin-left: 0 !important;
+            position: relative !important;
+            overflow: visible !important;
           }
 
           .travel-header-nav {
@@ -853,8 +877,9 @@ export default function HeaderLoggedIn({
             flex: 1 1 auto;
             min-width: 0;
             margin: 0 !important;
-            gap: 0.65rem;
+            gap: clamp(10px, 1vw, 18px) !important;
             overflow-x: auto;
+            overflow-y: hidden;
             scrollbar-width: none;
             white-space: nowrap;
           }
@@ -874,13 +899,13 @@ export default function HeaderLoggedIn({
 
         @media (min-width: 1380px) {
           .travel-header-nav {
-            gap: 0.75rem;
+            gap: clamp(0.95rem, 1.4vw, 1.75rem) !important;
           }
           .travel-header-nav .nav-link {
             font-size: 0.95rem !important;
             font-weight: 600 !important;
-            padding-left: 0.35rem !important;
-            padding-right: 0.35rem !important;
+            padding-left: 0.25rem !important;
+            padding-right: 0.25rem !important;
           }
         }
 

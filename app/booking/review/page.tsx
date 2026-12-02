@@ -78,6 +78,7 @@ type BookingQuote = {
     nightlyRate: number;
     roomCount: number;
     nights: number;
+    originalAccommodation?: number;
     accommodation: number;
     taxes: number;
     otherCharges: number;
@@ -88,6 +89,31 @@ type BookingQuote = {
     advancePaymentAmount: number | null;
     balanceAtProperty: number | null;
   };
+  appliedDeal?: {
+    dealId: string;
+    title: string;
+    discountType: "percentage" | "fixed" | "free_night";
+    discountValue: number;
+    discountAmount: number;
+    freeNightConfig?: {
+      paidNights: number;
+      freeNights: number;
+      applicationMode: "once" | "repeat";
+      minimumEligibleStay: number;
+    } | null;
+    paidNights?: number;
+    freeNights?: number;
+    complimentaryDates?: string[];
+    nightlyBreakdown?: Array<{
+      date: string;
+      rate: number;
+      isFree: boolean;
+      discount: number;
+    }>;
+    bookingEndDate: string;
+    stayStartDate: string;
+    stayEndDate: string;
+  } | null;
   guestDetails: {
     name: string;
     email: string;
@@ -960,15 +986,88 @@ export default function BookingReviewPage() {
               <p className={styles.priceSubhead}>
                 {quote.selection.rooms} room{quote.selection.rooms === 1 ? "" : "s"} · {quote.selection.nights} night{quote.selection.nights === 1 ? "" : "s"}
               </p>
-              <PriceLine label={`Room rate × ${quote.pricing.nights} night${quote.pricing.nights === 1 ? "" : "s"} × ${quote.pricing.roomCount}`} value={quote.pricing.accommodation} />
+              {quote.appliedDeal?.discountType === "free_night" && quote.appliedDeal.freeNightConfig && (
+                <div
+                  style={{
+                    marginBottom: "0.75rem",
+                    padding: "0.6rem 0.85rem",
+                    borderRadius: "10px",
+                    backgroundColor: "#EFF6FF",
+                    border: "1px solid #BFDBFE",
+                    color: "#0066CC",
+                    fontSize: "0.82rem",
+                  }}
+                >
+                  <strong style={{ display: "block" }}>🎁 Free Night Offer Applied</strong>
+                  <span style={{ color: "#0F172A" }}>
+                    Book {quote.appliedDeal.freeNightConfig.paidNights}{" "}
+                    {quote.appliedDeal.freeNightConfig.paidNights === 1 ? "Night" : "Nights"}, Get{" "}
+                    {quote.appliedDeal.freeNightConfig.freeNights} Free ({quote.appliedDeal.title}).
+                  </span>
+                </div>
+              )}
+              {quote.appliedDeal?.discountType === "free_night" &&
+                Array.isArray(quote.appliedDeal.nightlyBreakdown) &&
+                quote.appliedDeal.nightlyBreakdown.length > 0 && (
+                  <div
+                    style={{
+                      marginBottom: "0.75rem",
+                      paddingBottom: "0.65rem",
+                      borderBottom: "1px dashed #e2e8f0",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.35rem",
+                      fontSize: "0.82rem",
+                    }}
+                  >
+                    {quote.appliedDeal.nightlyBreakdown.map((n, idx) => (
+                      <div
+                        key={n.date}
+                        style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                      >
+                        <span style={{ color: "#475569" }}>
+                          Night {idx + 1} ({formatDate(n.date, { year: undefined })})
+                        </span>
+                        <strong style={{ color: n.isFree ? "#15803D" : "#0F172A" }}>
+                          {n.isFree ? "FREE" : currency.format(n.rate * quote.pricing.roomCount)}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              {quote.pricing.discount > 0 && quote.pricing.originalAccommodation ? (
+                <>
+                  <PriceLine
+                    label={`Original Accommodation (${quote.selection.nights} night${quote.selection.nights === 1 ? "" : "s"} × ${quote.pricing.roomCount})`}
+                    value={quote.pricing.originalAccommodation}
+                  />
+                  <PriceLine
+                    label={
+                      quote.appliedDeal?.discountType === "free_night"
+                        ? `Complimentary Night Discount (${quote.appliedDeal.freeNights || 1} free)`
+                        : quote.appliedDeal
+                          ? `${quote.appliedDeal.title} (${
+                              quote.appliedDeal.discountType === "percentage"
+                                ? `${quote.appliedDeal.discountValue}%`
+                                : `${currency.format(quote.appliedDeal.discountValue)}/night`
+                            })`
+                          : "Deal Discount"
+                    }
+                    value={-quote.pricing.discount}
+                  />
+                  <PriceLine
+                    label="Discounted Accommodation"
+                    value={quote.pricing.accommodation}
+                  />
+                </>
+              ) : (
+                <PriceLine label={`Room rate × ${quote.pricing.nights} night${quote.pricing.nights === 1 ? "" : "s"} × ${quote.pricing.roomCount}`} value={quote.pricing.accommodation} />
+              )}
               {quote.pricing.taxes > 0 && (
                 <PriceLine label="Applicable taxes" value={quote.pricing.taxes} />
               )}
               {quote.pricing.otherCharges > 0 && (
                 <PriceLine label="Other applicable charges" value={quote.pricing.otherCharges} />
-              )}
-              {quote.pricing.discount > 0 && (
-                <PriceLine label="Discount" value={-quote.pricing.discount} />
               )}
               {quote.pricing.additionalCharges > 0 && (
                 <PriceLine label="Additional charges" value={quote.pricing.additionalCharges} />
@@ -977,6 +1076,22 @@ export default function BookingReviewPage() {
                 <strong>Total booking amount</strong>
                 <strong>{currency.format(quote.pricing.total)}</strong>
               </div>
+              {quote.pricing.discount > 0 && (
+                <div
+                  style={{
+                    marginTop: "0.75rem",
+                    padding: "0.6rem 0.85rem",
+                    borderRadius: "10px",
+                    backgroundColor: "#F0FDF4",
+                    border: "1px solid #BBF7D0",
+                    color: "#15803D",
+                    fontSize: "0.85rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  ✓ Accommodation savings: {currency.format(quote.pricing.discount)}
+                </div>
+              )}
               <p className={styles.inclusiveText}>All amounts are shown in Indian Rupees (INR).</p>
             </section>
 

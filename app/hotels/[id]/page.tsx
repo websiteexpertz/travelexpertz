@@ -11,6 +11,7 @@ import {
   checkBookingSession,
   createBookingIntent,
 } from "../../components/bookingReviewClient";
+import { getRoomDealDisplay, type PublicActiveDeal } from "@/lib/utils/deal-display";
 
 const HotelLocationMap = dynamic(() => import("../../components/HotelLocationMap"), {
   ssr: false,
@@ -88,6 +89,7 @@ interface Hotel {
   hostPhone?: string;
   taxRate?: number;
   commissionRate?: number;
+  activeDeals?: PublicActiveDeal[];
 }
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
@@ -1053,9 +1055,13 @@ export default function HotelDetails() {
               {hotel.rooms && hotel.rooms.length > 0 ? (
                 hotel.rooms.map((room) => {
                   const isSelected = selectedRoomForBooking?.id === room.id;
-                  const discountPct = room.originalPrice
-                    ? Math.round(((room.originalPrice - room.price) / room.originalPrice) * 100)
-                    : 15;
+                  const roomDeal = getRoomDealDisplay(hotel.activeDeals, room.id, room.price);
+                  const discountPct = roomDeal
+                    ? Math.round((roomDeal.savingsPerNight / roomDeal.originalPrice) * 100)
+                    : room.originalPrice && room.originalPrice > room.price
+                      ? Math.round(((room.originalPrice - room.price) / room.originalPrice) * 100)
+                      : 0;
+                  const badgeLabel = roomDeal?.badgeText || (discountPct > 0 ? `${discountPct}% OFF` : "");
 
                   return (
                     <div
@@ -1087,7 +1093,7 @@ export default function HotelDetails() {
                               objectFit: "cover",
                             }}
                           />
-                          {discountPct > 0 && (
+                          {badgeLabel && (
                             <span
                               style={{
                                 position: "absolute",
@@ -1101,7 +1107,7 @@ export default function HotelDetails() {
                                 borderRadius: "4px",
                               }}
                             >
-                              {discountPct}% OFF
+                              {badgeLabel}
                             </span>
                           )}
 
@@ -1193,20 +1199,91 @@ export default function HotelDetails() {
                             }}
                           >
                             <div>
-                              {room.originalPrice && room.originalPrice > room.price && (
-                                <span style={{ fontSize: "0.85rem", color: "#94a3b8", textDecoration: "line-through", display: "block" }}>
-                                  {formatInr(room.originalPrice)}
-                                </span>
+                              {roomDeal?.isFreeNight ? (
+                                <>
+                                  <div
+                                    style={{
+                                      background: "#EFF6FF",
+                                      border: "1px solid #BFDBFE",
+                                      borderRadius: "8px",
+                                      padding: "0.5rem 0.7rem",
+                                      marginBottom: "0.45rem",
+                                    }}
+                                  >
+                                    <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#0066CC", letterSpacing: "0.04em" }}>
+                                      🎁 SPECIAL STAY OFFER
+                                    </div>
+                                    <div style={{ fontSize: "0.88rem", fontWeight: 800, color: "#0F172A" }}>
+                                      {roomDeal.freeNightHeadline}
+                                    </div>
+                                    <div style={{ fontSize: "0.76rem", color: "#475569" }}>
+                                      {roomDeal.freeNightSubtext}
+                                    </div>
+                                    {roomDeal.conditionsSummary && (
+                                      <div style={{ fontSize: "0.7rem", color: "#475569", marginTop: "2px" }}>
+                                        {roomDeal.conditionsSummary}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div style={{ fontSize: "0.8rem", color: "#475569" }}>
+                                    Normal Room Rate: <strong>{formatInr(roomDeal.originalPrice)} / night</strong>
+                                  </div>
+                                  {roomDeal.eligibleCycleTotal != null && (
+                                    <div style={{ fontSize: "0.95rem", fontWeight: 800, color: "#15803d" }}>
+                                      Eligible {roomDeal.minimumStayRequired}-Night Stay: {formatInr(roomDeal.eligibleCycleTotal)}
+                                    </div>
+                                  )}
+                                  {roomDeal.minimumStayRequired != null &&
+                                    bookingNights > 0 &&
+                                    bookingNights < roomDeal.minimumStayRequired &&
+                                    (room.availability == null || room.availability > 0) && (
+                                      <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#D97706", marginTop: "2px" }}>
+                                        Stay {roomDeal.minimumStayRequired - bookingNights} more{" "}
+                                        {roomDeal.minimumStayRequired - bookingNights === 1 ? "night" : "nights"} to qualify for this offer.
+                                      </div>
+                                    )}
+                                </>
+                              ) : roomDeal ? (
+                                <>
+                                  <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0066cc", marginBottom: "2px" }}>
+                                    {roomDeal.deal.title}
+                                  </div>
+                                  <span style={{ fontSize: "0.85rem", color: "#94a3b8", textDecoration: "line-through", display: "block" }}>
+                                    Original Price: {formatInr(roomDeal.originalPrice)}
+                                  </span>
+                                  <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "#15803d", lineHeight: 1.1 }}>
+                                    {formatInr(roomDeal.discountedPrice)}
+                                    <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500, marginLeft: "4px" }}>
+                                      / room / night
+                                    </span>
+                                  </div>
+                                  <span style={{ fontSize: "0.78rem", color: "#15803d", fontWeight: 600, display: "block" }}>
+                                    Save {formatInr(roomDeal.savingsPerNight)} per night
+                                  </span>
+                                  {roomDeal.conditionsSummary && (
+                                    <span style={{ fontSize: "0.72rem", color: "#475569", display: "block", marginTop: "2px" }}>
+                                      {roomDeal.conditionsSummary}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  {room.originalPrice && room.originalPrice > room.price && (
+                                    <span style={{ fontSize: "0.85rem", color: "#94a3b8", textDecoration: "line-through", display: "block" }}>
+                                      {formatInr(room.originalPrice)}
+                                    </span>
+                                  )}
+                                  <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.1 }}>
+                                    {formatInr(room.price)}
+                                    <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500, marginLeft: "4px" }}>
+                                      / room / night
+                                    </span>
+                                  </div>
+                                  <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                                    + {formatInr(room.taxesAndFees || Math.round(room.price * 0.12))} taxes & fees
+                                  </span>
+                                </>
                               )}
-                              <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.1 }}>
-                                {formatInr(room.price)}
-                                <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500, marginLeft: "4px" }}>
-                                  / room / night
-                                </span>
-                              </div>
-                              <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
-                                + {formatInr(room.taxesAndFees || Math.round(room.price * 0.12))} taxes & fees
-                              </span>
                             </div>
 
                             <button

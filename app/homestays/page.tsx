@@ -57,6 +57,17 @@ interface Homestay {
   hostEmail?: string;
   hostPhone?: string;
   roomViews: string[];
+  activeDeal?: {
+    dealId: string;
+    title: string;
+    discountType: "percentage" | "fixed";
+    discountValue: number;
+    originalPrice: number;
+    discountedPrice: number;
+    savingsAmount: number;
+    badgeText: string;
+    bookingEndDate: string;
+  } | null;
 }
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
@@ -903,6 +914,24 @@ export default function Homestays() {
                             images={homestay.images?.length ? homestay.images : [homestay.image]}
                             alt={homestay.name}
                           />
+                          {homestay.activeDeal && (
+                            <div
+                              style={{
+                                position: "absolute",
+                                top: "0.5rem",
+                                left: "0.5rem",
+                                backgroundColor: "#dc2626",
+                                color: "white",
+                                padding: "0.25rem 0.65rem",
+                                borderRadius: "0.5rem",
+                                fontSize: "0.75rem",
+                                fontWeight: 700,
+                                zIndex: 2,
+                              }}
+                            >
+                              {homestay.activeDeal.badgeText}
+                            </div>
+                          )}
                           {homestay.popular && (
                             <div
                               style={{
@@ -945,10 +974,26 @@ export default function Homestays() {
                             {homestay.name}
                           </h3>
                           <div style={{ flexShrink: 0, textAlign: "right" }}>
-                            <strong style={{ display: "block", fontSize: "1.25rem", color: "#0a66c2" }}>
-                              {formatInr(homestay.price)}
-                            </strong>
-                            <small style={{ color: "#6b7280" }}>+ taxes</small>
+                            {homestay.activeDeal ? (
+                              <>
+                                <span style={{ display: "block", fontSize: "0.75rem", color: "#6b7280", textDecoration: "line-through" }}>
+                                  {formatInr(homestay.activeDeal.originalPrice)}
+                                </span>
+                                <strong style={{ display: "block", fontSize: "1.25rem", color: "#15803d" }}>
+                                  {formatInr(homestay.activeDeal.discountedPrice)}
+                                </strong>
+                                <small style={{ display: "block", color: "#15803d", fontWeight: 600 }}>
+                                  Save {formatInr(homestay.activeDeal.savingsAmount)} / night
+                                </small>
+                              </>
+                            ) : (
+                              <>
+                                <strong style={{ display: "block", fontSize: "1.25rem", color: "#0a66c2" }}>
+                                  {formatInr(homestay.price)}
+                                </strong>
+                                <small style={{ color: "#6b7280" }}>+ taxes</small>
+                              </>
+                            )}
                           </div>
                           </div>
                           <p

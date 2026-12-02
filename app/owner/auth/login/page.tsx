@@ -79,10 +79,17 @@ export default function OwnerLoginPage() {
         style={{
           minHeight: "100vh",
           background: "#f3f4f6",
-          paddingBottom: "2rem",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          paddingTop: "96px",
+          paddingBottom: "2.5rem",
+          paddingLeft: "1rem",
+          paddingRight: "1rem",
+          boxSizing: "border-box",
         }}
       >
-        <div style={{ maxWidth: "350px", margin: "0 auto", padding: "0 1rem" }}>
+        <div style={{ width: "100%", maxWidth: "400px", margin: "0 auto" }}>
           {/* Main Card */}
           <div
             style={{

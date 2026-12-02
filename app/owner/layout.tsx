@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Building2,
   PlusCircle,
+  Tags,
   CalendarCheck,
   Wallet,
   User,
@@ -305,6 +306,13 @@ export default function OwnerLayout({
       isActive: pathname === "/owner/properties/add",
     },
     {
+      id: "deals",
+      label: "Deals",
+      href: "/owner/deals",
+      icon: Tags,
+      isActive: pathname.startsWith("/owner/deals"),
+    },
+    {
       id: "bookings",
       label: "Booking Details",
       href: "/owner/bookings",
@@ -337,6 +345,9 @@ export default function OwnerLayout({
   } else if (pathname === "/owner/properties/add") {
     pageTitle = "List Your Property";
     breadcrumb = "List Property";
+  } else if (pathname.startsWith("/owner/deals")) {
+    pageTitle = "Deals Management";
+    breadcrumb = "Deals";
   } else if (pathname.startsWith("/owner/properties")) {
     pageTitle = "My Properties";
     breadcrumb = "Properties";

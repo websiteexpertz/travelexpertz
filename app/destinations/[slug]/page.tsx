@@ -342,7 +342,7 @@ export default function DestinationDetailPage() {
     return (
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
         <Header currentPage="hotels" />
-        <main className="flex flex-col items-center justify-center flex-1 pt-24">
+        <main className="flex flex-col items-center justify-center flex-1">
           <div style={{ textAlign: "center", padding: "4rem 2rem" }}>
             <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⏳</div>
             <p style={{ fontSize: "1.1rem", color: "#666" }}>
@@ -358,7 +358,7 @@ export default function DestinationDetailPage() {
     return (
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
         <Header currentPage="hotels" />
-        <main className="flex flex-col items-center justify-center flex-1 pt-24">
+        <main className="flex flex-col items-center justify-center flex-1">
           <div
             style={{
               textAlign: "center",

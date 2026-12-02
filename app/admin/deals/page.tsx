@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import OwnerDealsMonitor from "./OwnerDealsMonitor";
 
 interface Offer {
   id: string;
@@ -34,6 +35,7 @@ export default function AdminDeals() {
   const [selectedCategory, setSelectedCategory] = useState<
     "hotel" | "homestay" | "package"
   >("hotel");
+  const [adminView, setAdminView] = useState<"owner_deals" | "platform_offers">("owner_deals");
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showOfferForm, setShowOfferForm] = useState(false);
   const [editingOfferId, setEditingOfferId] = useState<string | null>(null);
@@ -273,7 +275,7 @@ export default function AdminDeals() {
   };
 
   return (
-    <div style={{ background: "#f3f4f6", minHeight: "100vh", padding: "2rem" }}>
+    <div>
       <div style={{ maxWidth: "1400px", margin: "0 auto" }}>
         <div style={{ marginBottom: "2rem" }}>
           <h1
@@ -293,10 +295,45 @@ export default function AdminDeals() {
               fontSize: "0.95rem",
             }}
           >
-            Add special offers to hotels, homestays, and packages
+            Monitor owner-created deals and manage promotional offers across the platform.
           </p>
+          <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
+            <button
+              type="button"
+              onClick={() => setAdminView("owner_deals")}
+              style={{
+                padding: "0.55rem 1.15rem",
+                borderRadius: "8px",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: 600,
+                background: adminView === "owner_deals" ? "#0066cc" : "white",
+                color: adminView === "owner_deals" ? "white" : "#334155",
+              }}
+            >
+              Owner Deals
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminView("platform_offers")}
+              style={{
+                padding: "0.55rem 1.15rem",
+                borderRadius: "8px",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: 600,
+                background: adminView === "platform_offers" ? "#0066cc" : "white",
+                color: adminView === "platform_offers" ? "white" : "#334155",
+              }}
+            >
+              Property &amp; Package Offers
+            </button>
+          </div>
         </div>
 
+        {adminView === "owner_deals" ? (
+          <OwnerDealsMonitor />
+        ) : (
         <div
           style={{
             display: "grid",
@@ -1167,6 +1204,7 @@ export default function AdminDeals() {
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

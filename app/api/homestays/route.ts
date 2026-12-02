@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
+import { attachActiveDealsToProperties } from "@/lib/services/deals";
 
 const MONGODB_DB = process.env.MONGODB_DB || "travelexpertz";
 
@@ -27,7 +28,8 @@ export async function GET(request: NextRequest) {
       // Try built-in collection first
       const homestay = await homestaysCollection.findOne(query);
       if (homestay) {
-        return NextResponse.json(homestay);
+        const [withDeals] = await attachActiveDealsToProperties(db, [homestay]);
+        return NextResponse.json(withDeals);
       }
 
       // Try owner properties (approved homestays)
@@ -66,7 +68,8 @@ export async function GET(request: NextRequest) {
           ownerHomestay.type || ownerHomestay.propertyType || "homestay",
       };
 
-      return NextResponse.json(mappedOwnerHomestay);
+      const [withDeals] = await attachActiveDealsToProperties(db, [mappedOwnerHomestay]);
+      return NextResponse.json(withDeals);
     }
 
     // Otherwise, fetch all homestays (built-in + approved owner homestays)
@@ -115,11 +118,13 @@ export async function GET(request: NextRequest) {
       allHomestays = allHomestays.slice(0, limit);
     }
 
-    return NextResponse.json(allHomestays, {
+    const homestaysWithDeals = await attachActiveDealsToProperties(db, allHomestays);
+
+    return NextResponse.json(homestaysWithDeals, {
       headers: {
         "Cache-Control": admin
           ? "no-store"
-          : "public, s-maxage=60, stale-while-revalidate=300",
+          : "public, s-maxage=30, stale-while-revalidate=60",
       },
     });
   } catch (error) {

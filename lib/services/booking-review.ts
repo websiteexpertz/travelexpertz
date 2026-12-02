@@ -7,6 +7,12 @@ import {
   cancellationPolicySummary,
   type CancellationPolicyDocument,
 } from "@/lib/services/cancellation-policy";
+import {
+  findBestDealForStay,
+  releaseDealUsageSlot,
+  reserveDealUsageSlot,
+  type DealPriceBreakdown,
+} from "@/lib/services/deals";
 
 export const BOOKING_REVIEW_COOKIE = "booking_review_session";
 export const BOOKING_REVIEW_TTL_MS = 30 * 60 * 1000;
@@ -80,6 +86,7 @@ type QuoteSnapshot = {
     nightlyRate: number;
     roomCount: number;
     nights: number;
+    originalAccommodation: number;
     accommodation: number;
     taxes: number;
     platformFee: number;
@@ -92,6 +99,7 @@ type QuoteSnapshot = {
     taxRate: number;
     platformRate: number;
   };
+  appliedDeal: DealPriceBreakdown | null;
   policyVersion: string;
   // Centralized, immutable cancellation policy snapshot accepted for this booking.
   cancellationPolicy: {
@@ -471,7 +479,18 @@ export async function buildAuthoritativeQuote(
   }
   await checkRoomAvailability(db, property, source, selection, room, capacity);
 
-  const baseAmount = roundMoney(nightlyRate * nights * roomsCount);
+  const originalAccommodation = roundMoney(nightlyRate * nights * roomsCount);
+  const appliedDeal = await findBestDealForStay(db, {
+    property,
+    propertySource: source,
+    roomId,
+    checkIn,
+    checkOut,
+    roomsCount,
+    baseNightlyRate: nightlyRate,
+  });
+  const discount = appliedDeal ? appliedDeal.discountAmount : 0;
+  const baseAmount = appliedDeal ? appliedDeal.discountedAccommodation : originalAccommodation;
   const taxRate = rateOrDefault(property.taxRate, propertyType === "hotel" ? 10 : 12);
   const platformRate = rateOrDefault(property.commissionRate, propertyType === "hotel" ? 10 : 5);
   const taxes = roundMoney((baseAmount * taxRate) / 100);
@@ -533,10 +552,11 @@ export async function buildAuthoritativeQuote(
     nightlyRate,
     roomCount: roomsCount,
     nights,
+    originalAccommodation,
     accommodation: baseAmount,
     taxes,
     platformFee,
-    discount: 0,
+    discount,
     additionalCharges: 0,
     total,
     fullPaymentAmount: total,
@@ -579,6 +599,7 @@ export async function buildAuthoritativeQuote(
     },
     selection: { ...selection, nights },
     pricing,
+    appliedDeal,
     policyVersion,
     cancellationPolicy: cancellationPolicyDoc
       ? {
@@ -611,6 +632,10 @@ export function calculatePriceVersion(quote: QuoteSnapshot): string {
       nightlyRate: pricing.nightlyRate,
       rooms: pricing.roomCount,
       nights: pricing.nights,
+      originalAccommodation: pricing.originalAccommodation,
+      discount: pricing.discount,
+      dealId: quote.appliedDeal?.dealId || "",
+      dealVersion: quote.appliedDeal?.dealVersion || 0,
       accommodation: pricing.accommodation,
       taxes: pricing.taxes,
       platformFee: pricing.platformFee,
@@ -687,6 +712,7 @@ export function publicBookingQuote(
     nightlyRate: snapshot.pricing.nightlyRate,
     roomCount: snapshot.pricing.roomCount,
     nights: snapshot.pricing.nights,
+    originalAccommodation: snapshot.pricing.originalAccommodation,
     accommodation: snapshot.pricing.accommodation,
     taxes: snapshot.pricing.taxes,
     otherCharges: snapshot.pricing.platformFee,
@@ -702,6 +728,7 @@ export function publicBookingQuote(
     room: snapshot.room,
     selection: snapshot.selection,
     pricing: customerPricing,
+    appliedDeal: snapshot.appliedDeal,
     paymentOption: quoteRecord.paymentOption || "full",
     checkoutStarted: Boolean(quoteRecord.bookingId),
     guestDetails: quoteRecord.guestDetails || {
@@ -897,6 +924,21 @@ export async function createPendingBookingFromReview(
     throw new BookingReviewError("The payable amount is invalid.", "INVALID_PAYMENT_AMOUNT", 409);
   }
 
+  // Atomically reserve deal usage slot if an eligible deal applies
+  let reservedDealId: string | null = null;
+  if (snapshot.appliedDeal?.dealId) {
+    const reserved = await reserveDealUsageSlot(db, snapshot.appliedDeal.dealId);
+    if (!reserved) {
+      throw new BookingReviewError(
+        "This promotional deal just reached its maximum booking limit. Please review the updated price.",
+        "DEAL_LIMIT_REACHED",
+        409,
+        { returnPath: buildBookingReturnPath(snapshot.selection) },
+      );
+    }
+    reservedDealId = snapshot.appliedDeal.dealId;
+  }
+
   const now = new Date();
   const policyAcceptance = {
     termsVersion: BOOKING_REVIEW_TERMS_VERSION,
@@ -905,6 +947,42 @@ export async function createPendingBookingFromReview(
     acceptedText:
       "I have reviewed my booking details and agree to the applicable Terms & Conditions, cancellation policy and property policies.",
   };
+  const dealSnapshot = snapshot.appliedDeal
+    ? {
+        dealId: snapshot.appliedDeal.dealId,
+        dealVersion: snapshot.appliedDeal.dealVersion,
+        title: snapshot.appliedDeal.title,
+        propertyId: snapshot.property.id,
+        roomId: snapshot.selection.roomId,
+        discountType: snapshot.appliedDeal.discountType,
+        discountValue: snapshot.appliedDeal.discountValue,
+        discountUnit: snapshot.appliedDeal.discountUnit,
+        freeNightConfig: snapshot.appliedDeal.freeNightConfig || null,
+        paidNights: snapshot.appliedDeal.paidNights ?? snapshot.selection.nights,
+        freeNights: snapshot.appliedDeal.freeNights ?? 0,
+        complimentaryDates: snapshot.appliedDeal.complimentaryDates || [],
+        nightlyBreakdown: snapshot.appliedDeal.nightlyBreakdown || [],
+        bookingEndDate: snapshot.appliedDeal.bookingEndDate,
+        stayStartDate: snapshot.appliedDeal.stayStartDate,
+        stayEndDate: snapshot.appliedDeal.stayEndDate,
+        minimumNights: snapshot.appliedDeal.minimumNights,
+        applicableDays: snapshot.appliedDeal.applicableDays,
+        additionalTerms: snapshot.appliedDeal.additionalTerms,
+        originalAccommodation: snapshot.pricing.originalAccommodation,
+        discountAmount: snapshot.pricing.discount,
+        discountedAccommodation: snapshot.pricing.accommodation,
+        taxes: snapshot.pricing.taxes,
+        platformFee: snapshot.pricing.platformFee,
+        totalBookingAmount: snapshot.pricing.total,
+        amountToPay,
+        balanceAtProperty: paymentOption === "commission"
+          ? roundMoney(snapshot.pricing.total - amountToPay)
+          : 0,
+        cancellationPolicyId: snapshot.cancellationPolicy.policyId,
+        cancellationPolicyVersion: snapshot.cancellationPolicy.version,
+        quoteAcceptedAt: now,
+      }
+    : null;
   const booking = {
     _id: quoteId,
     ...(snapshot.selection.propertyType === "hotel"
@@ -928,6 +1006,8 @@ export async function createPendingBookingFromReview(
     guests: snapshot.selection.guests,
     rooms: snapshot.selection.rooms,
     nights: snapshot.selection.nights,
+    originalAccommodation: snapshot.pricing.originalAccommodation,
+    discountAmount: snapshot.pricing.discount,
     basePrice: snapshot.pricing.accommodation,
     taxes: snapshot.pricing.taxes,
     taxRate: snapshot.pricing.taxRate,
@@ -935,6 +1015,8 @@ export async function createPendingBookingFromReview(
     commissionRate: snapshot.pricing.platformRate,
     totalPrice: snapshot.pricing.total,
     pricing: {
+      originalAccommodation: snapshot.pricing.originalAccommodation,
+      discountAmount: snapshot.pricing.discount,
       accommodation: snapshot.pricing.accommodation,
       taxes: snapshot.pricing.taxes,
       taxAmount: snapshot.pricing.taxes,
@@ -942,6 +1024,7 @@ export async function createPendingBookingFromReview(
       totalPrice: snapshot.pricing.total,
       currency: "INR",
     },
+    ...(dealSnapshot ? { dealId: dealSnapshot.dealId, dealSnapshot } : {}),
     paymentOption,
     amountToPay,
     balanceDueAtHotel: paymentOption === "commission"
@@ -979,6 +1062,9 @@ export async function createPendingBookingFromReview(
   try {
     await bookings.insertOne(booking);
   } catch (error) {
+    if (reservedDealId) {
+      await releaseDealUsageSlot(db, reservedDealId).catch(() => {});
+    }
     if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
       throw error;
     }
