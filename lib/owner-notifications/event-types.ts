@@ -1,0 +1,118 @@
+/**
+ * Owner Email Notification System — canonical event identifiers.
+ *
+ * 82 approved notification types across eight categories.
+ */
+import type { OwnerNotificationCategory } from "./types";
+
+export type OwnerNotificationEvent =
+  // A. Account & Security (10)
+  | "OWNER_WELCOME"
+  | "OWNER_LOGIN_SUCCESS"
+  | "OWNER_NEW_DEVICE_LOGIN"
+  | "OWNER_SUSPICIOUS_LOGIN"
+  | "OWNER_PASSWORD_RESET"
+  | "OWNER_PASSWORD_CHANGED"
+  | "OWNER_EMAIL_CHANGED"
+  | "OWNER_PROFILE_UPDATED"
+  | "OWNER_ACCOUNT_SUSPENDED"
+  | "OWNER_ACCOUNT_REACTIVATED"
+  // B. Property Management (12)
+  | "PROPERTY_SUBMITTED"
+  | "PROPERTY_UNDER_REVIEW"
+  | "PROPERTY_APPROVED"
+  | "PROPERTY_REJECTED"
+  | "PROPERTY_CHANGES_REQUIRED"
+  | "PROPERTY_PUBLISHED"
+  | "PROPERTY_UNPUBLISHED"
+  | "PROPERTY_UPDATED"
+  | "PROPERTY_SUSPENDED"
+  | "PROPERTY_REACTIVATED"
+  | "PROPERTY_INCOMPLETE_REMINDER"
+  | "PROPERTY_VERIFICATION_STATUS"
+  // C. Booking & Reservation (13)
+  | "BOOKING_RECEIVED"
+  | "BOOKING_ADVANCE_RECEIVED"
+  | "BOOKING_FULL_PAYMENT_RECEIVED"
+  | "BOOKING_MODIFIED"
+  | "BOOKING_CANCELLED"
+  | "BOOKING_UPCOMING_CHECKIN"
+  | "BOOKING_TODAY_CHECKIN"
+  | "BOOKING_UPCOMING_CHECKOUT"
+  | "BOOKING_TODAY_CHECKOUT"
+  | "BOOKING_COMPLETED"
+  | "BOOKING_GUEST_NO_SHOW"
+  | "BOOKING_PROPERTY_INQUIRY"
+  | "BOOKING_PENDING_ACTION"
+  // D. Payment & Financial (12)
+  | "PAYMENT_CONFIRMED"
+  | "PAYMENT_OUTSTANDING"
+  | "PAYMENT_FAILED"
+  | "SETTLEMENT_INITIATED"
+  | "SETTLEMENT_COMPLETED"
+  | "SETTLEMENT_FAILED"
+  | "REFUND_REQUESTED"
+  | "REFUND_PROCESSED"
+  | "COMMISSION_STATEMENT"
+  | "MONTHLY_EARNINGS_REPORT"
+  | "OWNER_INVOICE_GENERATED"
+  | "OWNER_BANK_DETAILS_CHANGED"
+  // E. Availability & Pricing (9)
+  | "ROOM_LOW_AVAILABILITY"
+  | "PROPERTY_SOLD_OUT"
+  | "AVAILABILITY_CALENDAR_REMINDER"
+  | "ROOM_ADDED"
+  | "ROOM_REMOVED"
+  | "ROOM_PRICE_UPDATED"
+  | "SEASONAL_PRICING_REMINDER"
+  | "SEASONAL_PRICING_EXPIRED"
+  | "INVENTORY_CONFLICT"
+  // F. Deals & Promotions (9)
+  | "DEAL_CREATED"
+  | "DEAL_PUBLISHED"
+  | "DEAL_ACTIVATED"
+  | "DEAL_EXPIRING_SOON"
+  | "DEAL_EXPIRED"
+  | "DEAL_PAUSED"
+  | "DEAL_DISABLED_BY_ADMIN"
+  | "DEAL_BOOKING_RECEIVED"
+  | "DEAL_PERFORMANCE_REPORT"
+  // G. Reviews & Guest Communication (8)
+  | "REVIEW_RECEIVED"
+  | "REVIEW_POSITIVE"
+  | "REVIEW_NEGATIVE"
+  | "REVIEW_UNANSWERED_REMINDER"
+  | "GUEST_MESSAGE_RECEIVED"
+  | "CUSTOMER_COMPLAINT_RECEIVED"
+  | "CUSTOMER_COMPLAINT_RESOLVED"
+  | "OWNER_SUPPORT_TICKET_RESPONSE"
+  // H. Administrative (9)
+  | "ADMIN_ANNOUNCEMENT"
+  | "TERMS_UPDATED"
+  | "POLICY_UPDATED"
+  | "MAINTENANCE_ANNOUNCEMENT"
+  | "PLATFORM_FEATURE_ANNOUNCEMENT"
+  | "DOCUMENT_EXPIRY_REMINDER"
+  | "OWNER_VERIFICATION_REMINDER"
+  | "OWNER_VERIFICATION_APPROVED"
+  | "OWNER_VERIFICATION_REJECTED";
+
+export const OWNER_NOTIFICATION_CATEGORY_METADATA: Record<
+  OwnerNotificationCategory,
+  { label: string; expected: number }
+> = {
+  ACCOUNT_SECURITY: { label: "Account and Security", expected: 10 },
+  PROPERTY_MANAGEMENT: { label: "Property Management", expected: 12 },
+  BOOKING_RESERVATION: { label: "Bookings and Reservations", expected: 13 },
+  PAYMENT_FINANCE: { label: "Payments and Finance", expected: 12 },
+  AVAILABILITY_PRICING: { label: "Availability and Pricing", expected: 9 },
+  DEALS_PROMOTIONS: { label: "Deals and Promotions", expected: 9 },
+  REVIEWS_COMMUNICATION: { label: "Reviews and Communication", expected: 8 },
+  ADMINISTRATION: { label: "Administrative", expected: 9 },
+};
+
+export const OWNER_NOTIFICATION_TOTAL_EXPECTED = 82;
+
+/** Sender display name required by the approved branding. */
+export const OWNER_NOTIFICATION_SENDER_NAME = "Yatra Expertz Partners";
+export const OWNER_NOTIFICATION_SENDER_EMAIL = "partners@yatraexpertz.com";

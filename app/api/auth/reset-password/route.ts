@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { hashPassword } from "@/lib/utils/auth";
+import { resolveOwnerByEmail } from "@/lib/owner-notifications/recipient-resolver";
+import { emitOwnerPasswordChanged } from "@/lib/owner-notifications/integrations";
 
 /**
  * POST /api/auth/reset-password
@@ -138,6 +140,22 @@ export async function POST(request: NextRequest) {
       email: email.toLowerCase(),
       purpose: "reset_password",
     });
+
+    // Owner notification system: security notice for a completed password reset
+    // (owner accounts only). Must never fail the password reset itself.
+    if (accountType === "owner") {
+      try {
+        const resolved = await resolveOwnerByEmail(email.toLowerCase());
+        if (resolved.ok && resolved.recipient) {
+          await emitOwnerPasswordChanged(
+            resolved.recipient.ownerId,
+            resolved.recipient.email
+          );
+        }
+      } catch (notifyError) {
+        console.error("[owner-notifications] password-changed hook error:", notifyError);
+      }
+    }
 
     return NextResponse.json({
       success: true,

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 import { requireAdmin } from "@/lib/admin-auth";
+import {
+  emitPropertyApproved,
+  emitPropertyRejected,
+} from "@/lib/owner-notifications/integrations";
+import { recordOwnerEventSafely } from "@/lib/owner-notifications/notification-service";
 
 export async function PUT(
   req: NextRequest,
@@ -36,16 +41,104 @@ export async function PUT(
       { returnDocument: "after" }
     );
 
-    if (!result || !result.value) {
+    // mongodb driver v7 returns the document directly; older versions wrap it
+    // in { value }. Support both shapes.
+    const updatedProperty =
+      (result as { value?: unknown } | null)?.value ?? result;
+
+    if (!updatedProperty) {
       return NextResponse.json(
         { error: "Property not found" },
         { status: 404 }
       );
     }
 
+    // Notify the owner of the approval/rejection decision. Fire-safe: a
+    // notification failure must never affect the administrative action.
+    if (status === "approved" || status === "rejected") {
+      try {
+        const property = updatedProperty as {
+          ownerId?: unknown;
+          name?: string;
+        };
+        const ownerId = property.ownerId ? String(property.ownerId) : "";
+        if (ownerId) {
+          if (status === "approved") {
+            await emitPropertyApproved({
+              ownerId,
+              propertyId: id,
+              propertyName: property.name,
+              transitionId: `${Date.now()}`,
+            });
+          } else {
+            await emitPropertyRejected({
+              ownerId,
+              propertyId: id,
+              propertyName: property.name,
+              reason: rejectionReason,
+              transitionId: `${Date.now()}`,
+            });
+          }
+        }
+      } catch (notifyError) {
+        console.error(
+          "[Admin Property Approvals] Notification dispatch failed:",
+          notifyError
+        );
+      }
+    }
+
+    // Additional genuine lifecycle transitions supported by this endpoint.
+    const statusEventMap: Record<string, string> = {
+      under_review: "PROPERTY_UNDER_REVIEW",
+      pending: "PROPERTY_UNDER_REVIEW",
+      published: "PROPERTY_PUBLISHED",
+      unpublished: "PROPERTY_UNPUBLISHED",
+      inactive: "PROPERTY_UNPUBLISHED",
+      suspended: "PROPERTY_SUSPENDED",
+      changes_required: "PROPERTY_CHANGES_REQUIRED",
+      reactivated: "PROPERTY_REACTIVATED",
+    };
+    const mappedEvent = statusEventMap[String(status || "").toLowerCase()];
+    // Approval in this workflow also publishes the property (active=true).
+    const approvedAlsoPublishes = status === "approved";
+    if (mappedEvent || approvedAlsoPublishes) {
+      try {
+        const property = updatedProperty as {
+          ownerId?: unknown;
+          name?: string;
+        };
+        const ownerId = property.ownerId ? String(property.ownerId) : "";
+        if (ownerId) {
+          const events = [
+            ...(mappedEvent ? [mappedEvent] : []),
+            ...(approvedAlsoPublishes ? ["PROPERTY_PUBLISHED"] : []),
+          ];
+          for (const eventType of events) {
+            await recordOwnerEventSafely({
+              eventType: eventType as never,
+              eventId: `${id}:${eventType}:${updateData.approvedAt.getTime()}`,
+              ownerId,
+              propertyId: id,
+              payload: {
+                propertyName: property.name,
+                status: String(status),
+                reason: rejectionReason || notes || undefined,
+              },
+            });
+          }
+        }
+      } catch (notifyError) {
+        console.error(
+          "[Admin Property Approvals] Lifecycle notification dispatch failed:",
+          notifyError
+        );
+      }
+    }
+
     return NextResponse.json({
       message: `Property ${status} successfully`,
-      property: result.value,
+      property: updatedProperty,
     });
   } catch (error: any) {
     console.error("Error updating property:", error);

@@ -3,6 +3,8 @@ import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
 import { ModerationStatus, ReviewMediaItem } from "@/lib/services/reviews/types";
 import { markReviewMediaApproval } from "@/lib/services/reviews/media";
+import { emitReviewReceived } from "@/lib/owner-notifications/integrations";
+import { resolvePropertyOwner } from "@/lib/owner-notifications/recipient-resolver";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +127,34 @@ export async function PATCH(
       { $set: updateData },
       { returnDocument: "after" }
     );
+
+    // Notify the property owner only when a review is genuinely published.
+    if (
+      targetStatus === "APPROVED" &&
+      existingReview.moderationStatus !== "APPROVED" &&
+      result?.propertyId
+    ) {
+      try {
+        const resolution = await resolvePropertyOwner(String(result.propertyId));
+        if (resolution.ok && resolution.recipient) {
+          const rating = Number(result.rating ?? result.overallRating);
+          await emitReviewReceived({
+            ownerId: resolution.recipient.ownerId,
+            reviewId: String(result._id),
+            propertyId: String(result.propertyId),
+            propertyName:
+              (result.propertyName as string) ||
+              (result.property?.name as string) ||
+              undefined,
+            rating: Number.isFinite(rating) ? rating : undefined,
+            reviewContent:
+              (result.reviewText as string) || (result.comment as string) || undefined,
+          });
+        }
+      } catch (notifyErr) {
+        console.error("[ReviewModeration] Owner notification emit failed:", notifyErr);
+      }
+    }
 
     return NextResponse.json(result);
   } catch (error) {

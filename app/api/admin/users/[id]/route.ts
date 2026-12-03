@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { hashPassword } from "@/lib/utils/auth";
 import { ObjectId } from "mongodb";
+import { resolveOwnerById } from "@/lib/owner-notifications/recipient-resolver";
+import { emitOwnerAccountStatusChange } from "@/lib/owner-notifications/integrations";
 
 // Verify admin token from custom JWT format
 function verifyAdminToken(token: string): { username: string } | null {
@@ -113,8 +115,13 @@ export async function PUT(
         { returnDocument: "after" },
       );
 
+    // mongodb driver v7 returns the document directly; older versions wrap it
+    // in { value }. Normalize to the document for both shapes.
+    const unwrap = (r: unknown) =>
+      ((r as { value?: unknown } | null)?.value ?? r) as Record<string, unknown> | null;
+
     // If not found in users, try propertyowners
-    if (!result?.value) {
+    if (!unwrap(result)) {
       result = await db
         .collection("propertyowners")
         .findOneAndUpdate(
@@ -124,14 +131,33 @@ export async function PUT(
         );
     }
 
-    if (!result?.value) {
+    const updatedUser = unwrap(result);
+
+    if (!updatedUser) {
       return NextResponse.json(
         { error: "User not found" },
         { status: 404 },
       );
     }
 
-    return NextResponse.json(result.value);
+    // Owner notification system: account suspension / reactivation notices.
+    // Only fires when the updated account genuinely resolves to an owner.
+    if (status === "suspended" || status === "inactive" || status === "active") {
+      try {
+        const resolved = await resolveOwnerById(userId);
+        if (resolved.ok) {
+          await emitOwnerAccountStatusChange(
+            userId,
+            status === "active" ? "reactivated" : "suspended",
+            `Administrative status change to '${status}'`
+          );
+        }
+      } catch (notifyError) {
+        console.error("[owner-notifications] account status hook error:", notifyError);
+      }
+    }
+
+    return NextResponse.json(updatedUser);
   } catch (error) {
     console.error("Error updating user:", error);
     return NextResponse.json(

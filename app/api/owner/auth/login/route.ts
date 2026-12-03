@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import {
+  buildLoginContext,
+  handleFailedOwnerLogin,
+  handleSuccessfulOwnerLogin,
+} from "@/lib/owner-notifications/account-security";
 
 const setAccessToken = (response: NextResponse, token: string) => {
   response.cookies.set("accessToken", token, {
@@ -65,6 +70,16 @@ export async function POST(req: NextRequest) {
     // Check password
     const isPasswordValid = await bcrypt.compare(password, owner.password);
     if (!isPasswordValid) {
+      // Owner notification system: rate-limited failed-login detection.
+      try {
+        await handleFailedOwnerLogin({
+          ownerId: owner._id.toString(),
+          email: owner.email,
+          context: buildLoginContext(req),
+        });
+      } catch (notifyError) {
+        console.error("[owner-notifications] failed-login hook error:", notifyError);
+      }
       return NextResponse.json(
         { error: "Invalid email or password" },
         { status: 401 }
@@ -125,6 +140,17 @@ export async function POST(req: NextRequest) {
     console.log("Setting refreshToken cookie...");
     setRefreshToken(response, refreshToken);
     console.log("Cookies set. Response headers:", response.headers);
+
+    // Owner notification system: successful login + recognised-device security email.
+    // Never interrupts a successful login if notification recording fails.
+    try {
+      await handleSuccessfulOwnerLogin({
+        ownerId: owner._id.toString(),
+        context: buildLoginContext(req),
+      });
+    } catch (notifyError) {
+      console.error("[owner-notifications] login security hook error:", notifyError);
+    }
 
     return response;
   } catch (error: any) {

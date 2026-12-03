@@ -13,6 +13,7 @@ import {
 } from "@/lib/services/cancellation-policy";
 import { cancelPendingNotificationsForBooking } from "@/lib/services/notifications/queue";
 import { handleBookingCancelledDocuments } from "@/lib/services/documents/generator";
+import { emitBookingCancelledFromDoc } from "@/lib/owner-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -191,6 +192,15 @@ export async function POST(
       await handleBookingCancelledDocuments(id, "Customer cancellation", db);
     } catch (cancelErr) {
       console.error("[Cancel API] Failed to cancel pending notifications:", cancelErr);
+    }
+
+    try {
+      await emitBookingCancelledFromDoc(
+        { ...booking, bookingStatus: "cancelled", cancellation: cancellationRecord },
+        cancellationRecord.reason
+      );
+    } catch (ownerNotifyErr) {
+      console.error("[Cancel API] Owner notification emit failed:", ownerNotifyErr);
     }
 
     return NextResponse.json({
