@@ -9,6 +9,8 @@ import {
   revalidatePublicDealsCaches,
   type DealDocument,
 } from "@/lib/services/deals";
+import { recordOwnerEventSafely } from "@/lib/owner-notifications/notification-service";
+import { cancelDealReminders } from "@/lib/owner-notifications/scheduler";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +84,30 @@ export async function PATCH(
       reason,
       createdAt: now,
     });
+
+    // Owner notification for genuine admin deal actions.
+    if (deal.ownerId && (action === "disable" || action === "pause")) {
+      try {
+        if (action === "pause") {
+          await cancelDealReminders(String(deal._id), "Deal paused by admin");
+        }
+        await recordOwnerEventSafely({
+          eventType: action === "disable" ? "DEAL_DISABLED_BY_ADMIN" : "DEAL_PAUSED",
+          eventId: `${deal._id}:${action}:${now.getTime()}`,
+          ownerId: String(deal.ownerId),
+          dealId: String(deal._id),
+          propertyId: String(deal.propertyId),
+          payload: {
+            dealName: deal.title,
+            dealReference: String(deal._id),
+            reason: reason || undefined,
+            status: action === "disable" ? "Disabled by admin" : "Paused",
+          },
+        });
+      } catch (notifyErr) {
+        console.error("[Admin Deal PATCH] Owner notification emit failed:", notifyErr);
+      }
+    }
 
     const updated = await db
       .collection<DealDocument>(DEALS_COLLECTION)

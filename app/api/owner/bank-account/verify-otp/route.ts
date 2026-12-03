@@ -5,7 +5,7 @@ import { BankInputPayload, OwnerBankAccount, MaskedBankAccountResponse } from "@
 import { verifyAndConsumeBankOtpChallenge } from "@/lib/services/bank/otp";
 import { encryptAccountNumber } from "@/lib/services/bank/encryption";
 import { logBankAuditEvent } from "@/lib/services/bank/audit";
-import { sendBankSecurityNotification } from "@/lib/services/bank/notifications";
+import { emitOwnerBankDetailsChanged } from "@/lib/owner-notifications/integrations";
 import { maskPhoneNumber } from "@/lib/services/owner-profile";
 
 export const dynamic = "force-dynamic";
@@ -174,17 +174,15 @@ export async function POST(req: NextRequest) {
       ),
     ]);
 
-    // Send security notification email
-    const ownerEmail = String(fullOwnerDoc?.email || owner.email || "");
-    if (ownerEmail) {
-      await sendBankSecurityNotification(
-        ownerEmail,
-        owner.ownerName || String(fullOwnerDoc?.name || "Partner"),
-        isReplacement ? "CHANGED" : "ADDED",
+    // Security notification via the dedicated owner notification transport.
+    // (Migrated from the legacy mailbox — do not send duplicates from both.)
+    try {
+      await emitOwnerBankDetailsChanged(String(primaryOwnerId), {
         bankName,
         maskedAccountNumber,
-        ifscCode
-      );
+      });
+    } catch (notifyErr) {
+      console.error("[BankVerifyOTP] Owner notification emit failed:", notifyErr);
     }
 
     await logBankAuditEvent(

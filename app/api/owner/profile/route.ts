@@ -7,6 +7,7 @@ import {
   maskPhoneNumber,
   PropertyStats,
 } from "@/lib/services/owner-profile";
+import { emitOwnerProfileUpdated } from "@/lib/owner-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -340,6 +341,20 @@ export async function PATCH(req: NextRequest) {
     const languages = Array.isArray(updatedDoc?.languages)
       ? updatedDoc.languages
       : [];
+
+    // Owner notification system: only notify for meaningful profile changes
+    // (full name / business name) to avoid noise from insignificant edits.
+    const meaningfulChanges: string[] = [];
+    if (updateFields.ownerName) meaningfulChanges.push("Full Name");
+    if (updateFields.businessName) meaningfulChanges.push("Business Name");
+
+    if (meaningfulChanges.length > 0) {
+      try {
+        await emitOwnerProfileUpdated(owner.id, meaningfulChanges);
+      } catch (notifyError) {
+        console.error("[owner-notifications] profile-updated hook error:", notifyError);
+      }
+    }
 
     return NextResponse.json(
       {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import bcrypt from "bcryptjs";
+import { emitOwnerWelcome } from "@/lib/owner-notifications/integrations";
 
 export async function POST(req: NextRequest) {
   let client: MongoClient | null = null;
@@ -53,6 +54,18 @@ export async function POST(req: NextRequest) {
     };
 
     const result = await collection.insertOne(newOwner);
+
+    // Owner notification system: welcome email. Registration must not fail if
+    // the notification cannot be recorded.
+    try {
+      await emitOwnerWelcome({
+        ownerId: result.insertedId.toString(),
+        ownerName,
+        businessName,
+      });
+    } catch (notifyError) {
+      console.error("[owner-notifications] welcome hook error:", notifyError);
+    }
 
     return NextResponse.json(
       { message: "Registration successful", owner: { ...newOwner, _id: result.insertedId } },

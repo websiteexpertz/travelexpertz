@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { verifyAndReconcileOwner } from "@/lib/owner-auth";
+import { emitPropertySubmitted } from "@/lib/owner-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -304,6 +305,24 @@ export async function POST(req: NextRequest) {
     const db = await getDb();
     const collection = db.collection("ownerproperties");
     const result = await collection.insertOne(newPropertyDoc);
+
+    // Notify the owner only when the property is actually submitted for review
+    // (drafts are not a business notification event).
+    if (targetStatus === "pending") {
+      try {
+        await emitPropertySubmitted({
+          ownerId: owner.id,
+          propertyId: result.insertedId.toString(),
+          propertyName:
+            typeof sanitized.name === "string" ? sanitized.name : undefined,
+        });
+      } catch (notifyError) {
+        console.error(
+          "[Owner Properties API POST] Notification dispatch failed:",
+          notifyError
+        );
+      }
+    }
 
     return NextResponse.json(
       {

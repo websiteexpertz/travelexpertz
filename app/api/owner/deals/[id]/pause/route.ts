@@ -12,6 +12,7 @@ import {
   findAuthorizedOwnerPropertyById,
   serializeOwnerDeal,
 } from "@/lib/services/owner-deals-helpers";
+import { emitDealPaused } from "@/lib/owner-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,20 @@ export async function POST(
     const updated = await db
       .collection<DealDocument>(DEALS_COLLECTION)
       .findOne({ _id: deal._id });
+
+    if (updated) {
+      try {
+        await emitDealPaused({
+          ownerId: String(updated.ownerId),
+          dealId: String(updated._id),
+          propertyId: String(updated.propertyId),
+          dealName: updated.title,
+          reason: "Paused by owner",
+        });
+      } catch (notifyErr) {
+        console.error("[Owner Deal Pause] Owner notification emit failed:", notifyErr);
+      }
+    }
 
     revalidatePublicDealsCaches(String(deal.propertyId), authProp.summary.type);
 

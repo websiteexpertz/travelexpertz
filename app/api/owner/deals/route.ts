@@ -17,6 +17,8 @@ import {
   findAuthorizedOwnerPropertyById,
   serializeOwnerDeal,
 } from "@/lib/services/owner-deals-helpers";
+import { emitDealCreated, emitDealPublished } from "@/lib/owner-notifications/integrations";
+import { scheduleDealExpiryReminders } from "@/lib/owner-notifications/scheduler";
 
 export const dynamic = "force-dynamic";
 
@@ -217,6 +219,42 @@ export async function POST(req: NextRequest) {
     const created = await db
       .collection<DealDocument>(DEALS_COLLECTION)
       .findOne({ _id: insertResult.insertedId });
+
+    if (created) {
+      try {
+        const dealId = String(created._id);
+        const dealInfo = {
+          ownerId: String(created.ownerId),
+          dealId,
+          propertyId: String(created.propertyId),
+          dealName: created.title,
+          discountType: created.discountType,
+          discountValue: String(created.discountValue),
+        };
+        await emitDealCreated(dealInfo);
+        if (created.publicationStatus === "published") {
+          await emitDealPublished({
+            ownerId: dealInfo.ownerId,
+            dealId,
+            propertyId: dealInfo.propertyId,
+            dealName: created.title,
+          });
+          await scheduleDealExpiryReminders({
+            ownerId: dealInfo.ownerId,
+            dealId,
+            propertyId: dealInfo.propertyId,
+            bookingEndAt: created.bookingEndAt,
+            payload: {
+              dealName: created.title,
+              dealReference: dealId,
+              status: "Published",
+            },
+          });
+        }
+      } catch (notifyErr) {
+        console.error("[Owner Deals POST] Owner notification emit failed:", notifyErr);
+      }
+    }
 
     if (intent === "publish") {
       revalidatePublicDealsCaches(propertyId, authProp.summary.type);

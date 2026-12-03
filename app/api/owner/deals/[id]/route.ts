@@ -15,6 +15,8 @@ import {
   findAuthorizedOwnerPropertyById,
   serializeOwnerDeal,
 } from "@/lib/services/owner-deals-helpers";
+import { emitDealPublished } from "@/lib/owner-notifications/integrations";
+import { scheduleDealExpiryReminders } from "@/lib/owner-notifications/scheduler";
 
 export const dynamic = "force-dynamic";
 
@@ -196,6 +198,10 @@ export async function PATCH(
       nextPublicationStatus = "draft";
     }
 
+    // The owner explicitly chose "publish" — confirm it every time, even when
+    // the deal was already live (its terms may have just changed).
+    const publishRequested = body.action === "publish";
+
     const now = new Date();
     await db.collection(DEALS_COLLECTION).updateOne(
       { _id: found.deal._id },
@@ -213,6 +219,30 @@ export async function PATCH(
     const updated = await db
       .collection<DealDocument>(DEALS_COLLECTION)
       .findOne({ _id: found.deal._id });
+
+    if (updated && publishRequested) {
+      try {
+        await emitDealPublished({
+          ownerId: String(updated.ownerId),
+          dealId: String(updated._id),
+          propertyId: String(updated.propertyId),
+          dealName: updated.title,
+        });
+        await scheduleDealExpiryReminders({
+          ownerId: String(updated.ownerId),
+          dealId: String(updated._id),
+          propertyId: String(updated.propertyId),
+          bookingEndAt: updated.bookingEndAt,
+          payload: {
+            dealName: updated.title,
+            dealReference: String(updated._id),
+            status: "Published",
+          },
+        });
+      } catch (notifyErr) {
+        console.error("[Owner Deal PATCH] Owner notification emit failed:", notifyErr);
+      }
+    }
 
     revalidatePublicDealsCaches(
       String(found.deal.propertyId),

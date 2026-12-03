@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { enqueueBookingConfirmedNotifications } from "@/lib/services/notifications/queue";
 import { NotificationProcessor } from "@/lib/services/notifications/processor";
+import { emitBookingConfirmedFromDoc } from "@/lib/owner-notifications/integrations";
 
 const cashfreeBaseUrl =
   process.env.CASHFREE_ENV === "production"
@@ -121,6 +122,11 @@ export async function POST(request: Request) {
           } catch (queueErr) {
             console.error("Error enqueuing simulated booking notifications:", queueErr);
           }
+          try {
+            await emitBookingConfirmedFromDoc(transitioned);
+          } catch (ownerNotifyErr) {
+            console.error("Owner notification emit failed (simulated):", ownerNotifyErr);
+          }
         }
 
         return NextResponse.json({ status: "PAID" });
@@ -200,6 +206,11 @@ export async function POST(request: Request) {
         } catch (queueErr) {
           console.error("Error enqueuing booking notifications on Cashfree verify:", queueErr);
         }
+        try {
+          await emitBookingConfirmedFromDoc(transitioned);
+        } catch (ownerNotifyErr) {
+          console.error("Owner notification emit failed (cashfree):", ownerNotifyErr);
+        }
       }
 
       return NextResponse.json({ status: "PAID" });
@@ -208,6 +219,35 @@ export async function POST(request: Request) {
     if (order.order_status === "PAID") {
       return NextResponse.json({ error: "Cashfree's paid amount does not match the booking." }, { status: 409 });
     }
+
+    // Genuine gateway failure states notify the owner (deduped per order).
+    if (["FAILED", "EXPIRED", "CANCELLED"].includes(String(order.order_status || "").toUpperCase())) {
+      try {
+        const { resolveBookingOwner } = await import("@/lib/owner-notifications/recipient-resolver");
+        const { recordOwnerEventSafely } = await import("@/lib/owner-notifications/notification-service");
+        const resolution = await resolveBookingOwner(bookingId);
+        if (resolution.ok && resolution.recipient) {
+          await recordOwnerEventSafely({
+            eventType: "PAYMENT_FAILED",
+            eventId: `${bookingId}:payment-failed:${booking.cashfreeOrderId}:${order.order_status}`,
+            ownerId: resolution.recipient.ownerId,
+            propertyId: (booking.propertyId || booking.hotelId || booking.homestayId)?.toString() || null,
+            bookingId,
+            paymentId: String(booking.cashfreeOrderId),
+            payload: {
+              bookingReference: booking.bookingReference || bookingId,
+              propertyName: booking.propertyName || booking.hotelName || booking.homestayName,
+              paymentReference: String(booking.cashfreeOrderId),
+              paymentStatus: String(order.order_status),
+              dateTime: new Date().toISOString(),
+            },
+          });
+        }
+      } catch (notifyErr) {
+        console.error("Owner payment-failed notification emit failed:", notifyErr);
+      }
+    }
+
     return NextResponse.json({ status: order.order_status || "PENDING" });
   } catch (error) {
     console.error("Cashfree payment verification failed", error);

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { markGuestCheckOut, resolveLifecycleAuthUser } from "@/lib/services/stay-lifecycle";
+import {
+  emitBookingCompletedFromDoc,
+  fetchBookingDoc,
+} from "@/lib/owner-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +35,20 @@ export async function POST(
         { error: result.error, code: result.errorCode },
         { status }
       );
+    }
+
+    if (!result.alreadyCheckedOut) {
+      try {
+        const booking = await fetchBookingDoc(id);
+        if (booking) {
+          await emitBookingCompletedFromDoc({
+            ...booking,
+            bookingStatus: "completed",
+          });
+        }
+      } catch (ownerNotifyErr) {
+        console.error("[CheckOut API] Owner notification emit failed:", ownerNotifyErr);
+      }
     }
 
     return NextResponse.json({

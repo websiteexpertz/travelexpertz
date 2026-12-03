@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { verifyAndReconcileOwner } from "@/lib/owner-auth";
+import {
+  emitPropertySubmitted,
+  emitPropertyUpdated,
+  emitRoomAdded,
+  emitRoomPriceUpdated,
+  emitRoomRemoved,
+} from "@/lib/owner-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -198,10 +205,113 @@ export async function PUT(
       { returnDocument: "after" }
     );
 
+    // mongodb driver v7 returns the document directly; older versions wrap it
+    // in { value }. Support both shapes.
+    const updatedProperty =
+      (updatedResult as { value?: unknown } | null)?.value ?? updatedResult;
+
+    // Announce the owner-initiated update (fire-safe, never blocks the flow).
+    try {
+      const trackedFields = Object.keys(sanitized).filter(
+        (key) =>
+          key !== "status" &&
+          key !== "submitForApproval" &&
+          key !== "rooms"
+      );
+      const changedFields = trackedFields.filter((key) => {
+        const before = (existingProperty as Record<string, unknown>)[key];
+        const after = sanitized[key];
+        return JSON.stringify(before) !== JSON.stringify(after);
+      });
+      if (changedFields.length > 0 || updateDoc.rooms) {
+        await emitPropertyUpdated({
+          ownerId: owner.id,
+          propertyId: id,
+          propertyName:
+            ((updatedProperty as { name?: string } | null)?.name as string) ||
+            (existingProperty.name as string) ||
+            undefined,
+          changedFields:
+            changedFields.length > 0 ? changedFields : ["room configuration"],
+        });
+      }
+
+      // Resubmitting an existing property for approval is a distinct event.
+      if (targetStatus === "pending" && existingProperty.status !== "pending") {
+        await emitPropertySubmitted({
+          ownerId: owner.id,
+          propertyId: id,
+          propertyName:
+            ((updatedProperty as { name?: string } | null)?.name as string) ||
+            (existingProperty.name as string) ||
+            undefined,
+        });
+      }
+    } catch (notifyError) {
+      console.error(
+        "[Owner Property PUT] Notification dispatch failed:",
+        notifyError
+      );
+    }
+
+    // Diff room configuration and emit granular room notifications.
+    try {
+      const roomKey = (r: any) => String(r?.id ?? r?.name ?? r?.type ?? "");
+      const roomLabel = (r: any) =>
+        String(r?.name ?? r?.type ?? r?.roomType ?? r?.id ?? "Room");
+      const beforeByKey = new Map(
+        existingRooms.map((r: any) => [roomKey(r), r])
+      );
+      const afterByKey = new Map(
+        updatedRooms.map((r: any) => [roomKey(r), r])
+      );
+      const propertyName =
+        ((updatedProperty as { name?: string } | null)?.name as string) ||
+        (existingProperty.name as string) ||
+        undefined;
+
+      for (const [key, room] of afterByKey) {
+        const before = beforeByKey.get(key);
+        const base = {
+          ownerId: owner.id,
+          propertyId: id,
+          propertyName,
+          roomName: roomLabel(room),
+          roomType: (room?.type ?? room?.roomType) as string | undefined,
+          price: Number(room?.price) || undefined,
+        };
+        if (!before) {
+          await emitRoomAdded(base);
+        } else if (Number(before?.price) !== Number(room?.price)) {
+          await emitRoomPriceUpdated({
+            ...base,
+            previousPrice: Number(before?.price) || undefined,
+          });
+        }
+      }
+      for (const [key, room] of beforeByKey) {
+        if (!afterByKey.has(key)) {
+          await emitRoomRemoved({
+            ownerId: owner.id,
+            propertyId: id,
+            propertyName,
+            roomName: roomLabel(room),
+            roomType: (room?.type ?? room?.roomType) as string | undefined,
+            price: Number(room?.price) || undefined,
+          });
+        }
+      }
+    } catch (roomNotifyError) {
+      console.error(
+        "[Owner Property PUT] Room notification dispatch failed:",
+        roomNotifyError
+      );
+    }
+
     return NextResponse.json({
       success: true,
       message: "Property updated successfully",
-      property: updatedResult ? updatedResult.value : null,
+      property: updatedProperty ?? null,
     });
   } catch (error: any) {
     console.error("[Owner Property PUT] Error:", error);

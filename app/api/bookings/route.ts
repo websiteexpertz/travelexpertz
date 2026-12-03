@@ -9,6 +9,11 @@ import {
 import { NotificationProcessor } from "@/lib/services/notifications/processor";
 import { rescheduleRemindersForBooking } from "@/lib/services/notifications/reminders";
 import {
+  emitBookingCancelledFromDoc,
+  emitBookingConfirmedFromDoc,
+  emitBookingModifiedFromDoc,
+} from "@/lib/owner-notifications/integrations";
+import {
   handleBookingRescheduledDocuments,
   handleBookingCancelledDocuments,
 } from "@/lib/services/documents/generator";
@@ -616,6 +621,14 @@ export async function PATCH(request: Request) {
       } catch (cancelErr) {
         console.error("Error cancelling pending notifications:", cancelErr);
       }
+      try {
+        await emitBookingCancelledFromDoc(
+          { ...result, bookingStatus: "cancelled" },
+          body.cancellationReason || "Cancelled via booking API"
+        );
+      } catch (ownerNotifyErr) {
+        console.error("Owner cancellation notification emit failed:", ownerNotifyErr);
+      }
     } else if (updateData.bookingStatus === "confirmed") {
       try {
         await enqueueBookingConfirmedNotifications(id, { database: db });
@@ -623,7 +636,17 @@ export async function PATCH(request: Request) {
       } catch (queueErr) {
         console.error("Error enqueuing booking confirmed notifications on update:", queueErr);
       }
-    } else if ((body.checkin || body.checkinTime) && result.bookingStatus === "confirmed") {
+      try {
+        await emitBookingConfirmedFromDoc(result);
+      } catch (ownerNotifyErr) {
+        console.error("Owner booking notification emit failed:", ownerNotifyErr);
+      }
+    } else if ((body.checkin || body.checkinTime || body.checkout || body.checkOut || body.guests || body.totalPrice !== undefined) && result.bookingStatus === "confirmed") {
+      try {
+        await emitBookingModifiedFromDoc(result, "Booking details updated");
+      } catch (ownerNotifyErr) {
+        console.error("Owner booking-modified notification emit failed:", ownerNotifyErr);
+      }
       try {
         await rescheduleRemindersForBooking(
           id,

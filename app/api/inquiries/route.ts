@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
+import { emitBookingInquiry } from "@/lib/owner-notifications/integrations";
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,6 +57,21 @@ export async function POST(request: NextRequest) {
     };
 
     const result = await inquiriesCollection.insertOne(record);
+
+    if (ownerId) {
+      try {
+        await emitBookingInquiry({
+          ownerId: String(ownerId),
+          inquiryId: String(result.insertedId),
+          propertyId: propertyId ? String(propertyId) : null,
+          propertyName: record.propertyName,
+          guestName: record.name,
+          notes: record.message || undefined,
+        });
+      } catch (notifyErr) {
+        console.error("Owner inquiry notification emit failed:", notifyErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

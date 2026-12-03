@@ -46,12 +46,17 @@ export async function PUT(
 
     await client.close();
 
-    if (!result || !result.value) {
+    // mongodb driver v7 returns the document directly; older versions wrap it
+    // in { value }. Support both shapes.
+    const updatedBlog =
+      (result as { value?: unknown } | null)?.value ?? result;
+
+    if (!updatedBlog) {
       console.error(`Blog not found with ID: ${id}`);
       return NextResponse.json({ error: "Blog not found" }, { status: 404 });
     }
 
-    return NextResponse.json(result.value);
+    return NextResponse.json(updatedBlog);
   } catch (error) {
     console.error("Error updating blog:", error);
     return NextResponse.json(
