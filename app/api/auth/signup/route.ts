@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { hashPassword, isValidPassword } from "@/lib/utils/auth";
 import { generateAccessToken, generateRefreshToken } from "@/lib/jwt";
+import { emitTravellerWelcome } from "@/lib/traveller-notifications/integrations";
 import { MongoClient } from "mongodb";
 import jwt from "jsonwebtoken";
 
@@ -220,6 +221,14 @@ export async function POST(request: NextRequest) {
       role: userRole,
       createdAt: new Date(),
       updatedAt: new Date(),
+    });
+
+    // Traveller notification system: welcome email for a newly created
+    // traveller account. Fire-safe — never fails the signup itself.
+    await emitTravellerWelcome({
+      travellerId: userId.toString(),
+      travellerEmail: email.toLowerCase(),
+      name: name || "",
     });
 
     // Generate tokens

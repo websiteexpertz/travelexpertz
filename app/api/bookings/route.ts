@@ -21,6 +21,12 @@ import {
   BookingReviewError,
   createPendingBookingFromReview,
 } from "@/lib/services/booking-review";
+import {
+  emitTravellerBookingPendingFromDoc,
+  emitTravellerBookingCancelledFromDoc,
+  cancelTravellerBookingReminders,
+  scheduleTravellerUpcomingCheckoutFromDoc,
+} from "@/lib/traveller-notifications/integrations";
 
 const dbName = process.env.MONGODB_DB || "travelexpertz";
 
@@ -112,6 +118,9 @@ export async function POST(request: Request) {
     const body = await request.json();
     const db = await connectDB();
     const booking = await createPendingBookingFromReview(request, body, db);
+    // Traveller-facing acknowledgment for the newly created pending booking.
+    // Fire-safe: a notification failure never affects the booking response.
+    await emitTravellerBookingPendingFromDoc(booking as unknown as Record<string, unknown>);
     return NextResponse.json(booking, { status: 201 });
   } catch (error) {
     if (error instanceof BookingReviewError) {
@@ -629,6 +638,18 @@ export async function PATCH(request: Request) {
       } catch (ownerNotifyErr) {
         console.error("Owner cancellation notification emit failed:", ownerNotifyErr);
       }
+      try {
+        await emitTravellerBookingCancelledFromDoc(
+          { ...result, bookingStatus: "cancelled" }
+        );
+      } catch (travellerNotifyErr) {
+        console.error("Traveller cancellation notification emit failed:", travellerNotifyErr);
+      }
+      try {
+        await cancelTravellerBookingReminders(id, "Booking cancelled");
+      } catch (travellerNotifyErr) {
+        console.error("Traveller reminder cancellation failed:", travellerNotifyErr);
+      }
     } else if (updateData.bookingStatus === "confirmed") {
       try {
         await enqueueBookingConfirmedNotifications(id, { database: db });
@@ -657,6 +678,12 @@ export async function PATCH(request: Request) {
         await handleBookingRescheduledDocuments(id, Number(result.bookingVersion || 1), db);
       } catch (reschedErr) {
         console.error("Error rescheduling reminders on booking update:", reschedErr);
+      }
+      // A changed checkout date/time must reschedule the traveller reminder.
+      try {
+        await scheduleTravellerUpcomingCheckoutFromDoc(result);
+      } catch (travellerNotifyErr) {
+        console.error("Traveller checkout reminder reschedule failed:", travellerNotifyErr);
       }
     }
 
@@ -757,6 +784,21 @@ export async function DELETE(request: Request) {
       await handleBookingCancelledDocuments(id, "Cancelled via delete API", db);
     } catch (cancelErr) {
       console.error("Error cancelling pending notifications on delete:", cancelErr);
+    }
+
+    try {
+      await emitTravellerBookingCancelledFromDoc(
+        { ...(result || booking), bookingStatus: "cancelled" } as Record<string, unknown>
+      );
+    } catch (travellerNotifyErr) {
+      console.error("Traveller cancellation notification emit failed (delete):", travellerNotifyErr);
+    }
+
+    // A cancelled booking must never produce an upcoming-checkout reminder.
+    try {
+      await cancelTravellerBookingReminders(id, "Booking cancelled");
+    } catch (travellerNotifyErr) {
+      console.error("Traveller reminder cancellation failed (delete):", travellerNotifyErr);
     }
 
     return NextResponse.json({ message: "Booking cancelled successfully" });

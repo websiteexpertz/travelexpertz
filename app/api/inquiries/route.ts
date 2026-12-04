@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
 import { emitBookingInquiry } from "@/lib/owner-notifications/integrations";
+import { emitTravellerPropertyEnquiryReceived } from "@/lib/traveller-notifications/integrations";
 
 export async function POST(request: NextRequest) {
   try {
@@ -71,6 +72,21 @@ export async function POST(request: NextRequest) {
       } catch (notifyErr) {
         console.error("Owner inquiry notification emit failed:", notifyErr);
       }
+    }
+
+    try {
+      await emitTravellerPropertyEnquiryReceived({
+        travellerEmail: record.email,
+        enquiryId: String(result.insertedId),
+        enquiryReference: String(result.insertedId),
+        propertyName: record.propertyName,
+        checkin: record.checkInDate,
+        checkout: record.checkOutDate,
+        guestsCount: record.guestCount,
+        requirements: record.message || undefined,
+      });
+    } catch (travellerNotifyErr) {
+      console.error("Traveller enquiry notification emit failed:", travellerNotifyErr);
     }
 
     return NextResponse.json({

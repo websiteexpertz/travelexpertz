@@ -210,6 +210,15 @@ export async function recordOwnerEvent(
       nextAttemptAt: isScheduled ? scheduledAt : now,
       isTest,
     });
+
+    // Kick an immediate delivery sweep so queued mail goes out within
+    // seconds instead of waiting for the next interval tick. Fire-and-forget:
+    // the periodic sweep in instrumentation.ts remains the fallback.
+    if (status === "QUEUED") {
+      void import("./delivery-worker")
+        .then((worker) => worker.runOwnerNotificationWorker(10))
+        .catch(() => undefined);
+    }
   }
 
   return {

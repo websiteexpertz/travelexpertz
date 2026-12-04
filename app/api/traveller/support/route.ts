@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/middleware/auth";
+import { resolveTravellerById } from "@/lib/traveller-notifications/recipient-resolver";
+import { emitTravellerSupportTicketCreated } from "@/lib/traveller-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +102,24 @@ export async function POST(request: NextRequest) {
     };
 
     const result = await db.collection(COLLECTION).insertOne(doc);
+
+    try {
+      const resolution = await resolveTravellerById(user.userId);
+      if (resolution.ok && resolution.recipient) {
+        await emitTravellerSupportTicketCreated({
+          travellerEmail: resolution.recipient.email,
+          supportTicketId: String(result.insertedId),
+          ticketNumber,
+          subject: doc.subject,
+          category: doc.category,
+          priority: doc.priority,
+          bookingReference: doc.bookingReference || undefined,
+        });
+      }
+    } catch (travellerNotifyErr) {
+      console.error("Traveller support-ticket notification emit failed:", travellerNotifyErr);
+    }
+
     return NextResponse.json({
       success: true,
       ticket: {

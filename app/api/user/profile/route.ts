@@ -3,6 +3,10 @@ import { getDb } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/middleware/auth";
 import { ObjectId } from "mongodb";
 import { hashPassword, verifyPassword, isValidPassword } from "@/lib/utils/auth";
+import {
+  emitTravellerPasswordChanged,
+  emitTravellerProfileUpdated,
+} from "@/lib/traveller-notifications/integrations";
 
 /**
  * GET /api/user/profile
@@ -168,6 +172,20 @@ export async function PUT(request: NextRequest) {
 
     const updatedProfile = await profilesCollection.findOne({ userId: new ObjectId(user.userId) });
 
+    // Traveller notification system: profile-change security notice. Only a
+    // genuine change (non-empty field set) produces a notification. Fire-safe.
+    const changedFields = Object.keys(updateData).filter((key) => key !== "updatedAt");
+    if (changedFields.length > 0) {
+      const usersCollection = db.collection("users");
+      const userDoc = await usersCollection.findOne({ _id: new ObjectId(user.userId) });
+      const travellerEmail = String(
+        email || updatedProfile?.email || userDoc?.email || ""
+      ).toLowerCase();
+      if (travellerEmail) {
+        await emitTravellerProfileUpdated({ travellerEmail, changedFields });
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: "Profile updated successfully",
@@ -253,6 +271,11 @@ export async function PATCH(request: NextRequest) {
         },
       }
     );
+
+    // Traveller notification system: password-change security notice. Fire-safe.
+    await emitTravellerPasswordChanged({
+      travellerEmail: String(userDoc.email || "").toLowerCase(),
+    });
 
     return NextResponse.json({
       success: true,

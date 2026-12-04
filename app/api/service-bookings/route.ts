@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import {
+  emitTravellerBusEnquiryReceived,
+  emitTravellerFlightEnquiryReceived,
+} from "@/lib/traveller-notifications/integrations";
 
 export async function GET(request: NextRequest) {
   try {
@@ -96,6 +100,58 @@ export async function POST(request: NextRequest) {
       });
     } catch (emailError) {
       console.error("Failed to send email:", emailError);
+    }
+
+    // Traveller acknowledgement — only after the enquiry is successfully
+    // persisted. Fire-safe: never blocks or fails the enquiry submission.
+    // The existing travel-team email above is preserved unchanged.
+    try {
+      const serviceKey = service.toLowerCase();
+      if (serviceKey === "flight" || serviceKey === "bus") {
+        const enquiryId = String(result.insertedId);
+        if (serviceKey === "flight") {
+          const passengerCount =
+            Number(body.adults || 0) +
+            Number(body.children || 0) +
+            Number(body.infants || 0);
+          await emitTravellerFlightEnquiryReceived({
+            travellerEmail: normalized.email.toLowerCase(),
+            enquiryId,
+            enquiryReference: enquiryId,
+            tripType: body.tripType ? String(body.tripType) : undefined,
+            from: body.from ? String(body.from) : undefined,
+            to: body.to ? String(body.to) : undefined,
+            departureDate: body.departureDate ? String(body.departureDate) : undefined,
+            returnDate: body.returnDate ? String(body.returnDate) : null,
+            travelClass: body.travelClass ? String(body.travelClass) : undefined,
+            passengers: passengerCount || undefined,
+            preferredAirline: body.preferredAirline ? String(body.preferredAirline) : undefined,
+          });
+        } else {
+          const passengerCount =
+            Number(body.totalPassengers) ||
+            Number(body.adults || 0) + Number(body.children || 0);
+          await emitTravellerBusEnquiryReceived({
+            travellerEmail: normalized.email.toLowerCase(),
+            enquiryId,
+            enquiryReference: enquiryId,
+            origin: body.from ? String(body.from) : undefined,
+            destination: body.to ? String(body.to) : undefined,
+            travelDate: body.departureDate ? String(body.departureDate) : undefined,
+            passengers: passengerCount || undefined,
+            busPreference: body.busType
+              ? String(body.busType)
+              : body.preferredOperator
+                ? String(body.preferredOperator)
+                : undefined,
+            requirements: body.otherInstructions
+              ? String(body.otherInstructions)
+              : undefined,
+          });
+        }
+      }
+    } catch (travellerNotifyErr) {
+      console.error("Traveller service enquiry notification emit failed:", travellerNotifyErr);
     }
 
     return NextResponse.json({

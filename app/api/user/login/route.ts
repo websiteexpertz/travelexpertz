@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { verifyPassword } from "@/lib/utils/auth";
 import { generateAccessToken, generateRefreshToken } from "@/lib/jwt";
+import {
+  buildTravellerLoginContext,
+  emitTravellerLoginSuccess,
+} from "@/lib/traveller-notifications/integrations";
 
 /**
  * POST /api/user/login
@@ -143,6 +147,16 @@ export async function POST(request: NextRequest) {
       ipAddress: request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "",
       createdAt: new Date(),
     });
+
+    // Traveller notification system: successful-login security notice for
+    // traveller accounts (never owner accounts). Fire-safe.
+    if (!isOwner) {
+      await emitTravellerLoginSuccess({
+        travellerId: user._id.toString(),
+        travellerEmail: user.email,
+        context: buildTravellerLoginContext(request),
+      });
+    }
 
     // Set cookies
     const response = NextResponse.json({

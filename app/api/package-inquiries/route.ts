@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
+import { emitTravellerPackageEnquiryReceived } from "@/lib/traveller-notifications/integrations";
 
 /**
  * POST /api/package-inquiries
@@ -62,6 +63,22 @@ export async function POST(request: NextRequest) {
     };
 
     const result = await inquiriesCollection.insertOne(inquiry);
+
+    try {
+      await emitTravellerPackageEnquiryReceived({
+        travellerEmail: inquiry.customer.email,
+        enquiryId: String(result.insertedId),
+        enquiryReference: String(result.insertedId),
+        packageName: inquiry.packageTitle,
+        proposedDates: inquiry.travelDetails.startDate || undefined,
+        travellerCount:
+          Number(inquiry.travelDetails.adults || 0) +
+          Number(inquiry.travelDetails.children || 0),
+        requirements: inquiry.travelDetails.additionalDetails || undefined,
+      });
+    } catch (travellerNotifyErr) {
+      console.error("Traveller package-enquiry notification emit failed:", travellerNotifyErr);
+    }
 
     return NextResponse.json({
       success: true,
