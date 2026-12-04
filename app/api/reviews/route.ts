@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
 import { sanitizeReviewText } from "@/lib/services/reviews/xss";
+import { resolveTravellerById } from "@/lib/traveller-notifications/recipient-resolver";
+import {
+  emitTravellerReviewSubmitted,
+  cancelTravellerReviewReminder,
+} from "@/lib/traveller-notifications/integrations";
 
 export const runtime = "nodejs";
 
@@ -260,6 +265,34 @@ export async function POST(request: NextRequest) {
     const db = await getDb();
     const reviewsCollection = db.collection("reviews");
     const result = await reviewsCollection.insertOne(newReview);
+
+    try {
+      const resolution = await resolveTravellerById(newReview.userId);
+      if (resolution.ok && resolution.recipient) {
+        await emitTravellerReviewSubmitted({
+          travellerEmail: resolution.recipient.email,
+          reviewId: result.insertedId.toString(),
+          propertyId: newReview.propertyId,
+          propertyName: newReview.propertyName,
+          bookingId: body.bookingId || null,
+          rating: newReview.rating,
+        });
+      }
+    } catch (travellerNotifyErr) {
+      console.error("Traveller review-submitted notification emit failed:", travellerNotifyErr);
+    }
+
+    // A submitted review must suppress any pending review reminder.
+    if (body.bookingId) {
+      try {
+        await cancelTravellerReviewReminder(
+          String(body.bookingId),
+          "Review already submitted for this booking"
+        );
+      } catch (travellerNotifyErr) {
+        console.error("Traveller review-reminder cancellation failed:", travellerNotifyErr);
+      }
+    }
 
     return NextResponse.json(
       {

@@ -14,6 +14,7 @@ import {
 import { cancelPendingNotificationsForBooking } from "@/lib/services/notifications/queue";
 import { handleBookingCancelledDocuments } from "@/lib/services/documents/generator";
 import { emitBookingCancelledFromDoc } from "@/lib/owner-notifications/integrations";
+import { emitTravellerBookingCancelledFromDoc, cancelTravellerBookingReminders } from "@/lib/traveller-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -201,6 +202,23 @@ export async function POST(
       );
     } catch (ownerNotifyErr) {
       console.error("[Cancel API] Owner notification emit failed:", ownerNotifyErr);
+    }
+
+    try {
+      await emitTravellerBookingCancelledFromDoc({
+        ...booking,
+        bookingStatus: "cancelled",
+        cancellation: cancellationRecord,
+      });
+    } catch (travellerNotifyErr) {
+      console.error("[Cancel API] Traveller notification emit failed:", travellerNotifyErr);
+    }
+
+    // A cancelled booking must never produce an upcoming-checkout reminder.
+    try {
+      await cancelTravellerBookingReminders(id, "Booking cancelled");
+    } catch (travellerNotifyErr) {
+      console.error("[Cancel API] Traveller reminder cancellation failed:", travellerNotifyErr);
     }
 
     return NextResponse.json({

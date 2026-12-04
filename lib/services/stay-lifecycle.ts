@@ -9,11 +9,14 @@ import jwt from "jsonwebtoken";
 import { getDb } from "../db";
 import { verifyAccessToken } from "../jwt";
 import {
-  enqueueCheckoutThankYouNotification,
   enqueueFinalInvoiceNotification,
   enqueueReviewInvitationNotification,
   cancelPendingNotificationsForBooking,
 } from "./notifications/queue";
+import {
+  cancelTravellerUpcomingCheckoutReminder,
+  scheduleTravellerUpcomingCheckoutFromDoc,
+} from "../traveller-notifications/integrations";
 import { getOrGenerateFinalInvoice } from "./documents/generator";
 
 export type StayStatus =
@@ -288,6 +291,14 @@ export async function markGuestCheckIn(
     console.warn(`[StayLifecycle] Warning cancelling reminders for ${bookingId}:`, err);
   }
 
+  // Schedule the traveller upcoming-checkout reminder (2h before checkout).
+  // Skipped automatically when the checkout time is missing or already past.
+  try {
+    await scheduleTravellerUpcomingCheckoutFromDoc(booking);
+  } catch (err) {
+    console.warn(`[StayLifecycle] Warning scheduling checkout reminder for ${bookingId}:`, err);
+  }
+
   return {
     success: true,
     actualCheckInAt: now,
@@ -390,11 +401,19 @@ export async function markGuestCheckOut(
     console.warn(`[StayLifecycle] Warning cancelling reminders for ${bookingId}:`, err);
   }
 
-  // Enqueue customer checkout thank-you notification
+  // §4 — The legacy checkout thank-you email is superseded by the consolidated
+  // traveller Checkout Thank You email, emitted once by the check-out route
+  // (together with the covered TRAVELLER_STAY_COMPLETED event). Enqueuing the
+  // legacy thank-you here as well would send two redundant thank-you emails.
+
+  // Guest has already checked out — the upcoming-checkout reminder is obsolete.
   try {
-    await enqueueCheckoutThankYouNotification(bookingId, { database: db });
+    await cancelTravellerUpcomingCheckoutReminder(
+      bookingId,
+      "Guest already checked out of property"
+    );
   } catch (err) {
-    console.error(`[StayLifecycle] Failed to enqueue thank-you email for ${bookingId}:`, err);
+    console.warn(`[StayLifecycle] Warning cancelling checkout reminder for ${bookingId}:`, err);
   }
 
   // Enqueue customer post-checkout review invitation notification
@@ -403,6 +422,11 @@ export async function markGuestCheckOut(
   } catch (err) {
     console.error(`[StayLifecycle] Failed to enqueue review invitation for ${bookingId}:`, err);
   }
+
+  // §5 — The traveller review reminder is NOT scheduled here. It is scheduled by
+  // a traveller-specific hook only once the REVIEW_REQUEST invitation has been
+  // genuinely accepted by SMTP (see NotificationProcessor). Scheduling from the
+  // invitation's scheduledAt would start the countdown before it was ever sent.
 
   return {
     success: true,

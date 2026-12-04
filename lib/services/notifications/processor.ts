@@ -3,7 +3,7 @@
  * Claims and executes pending jobs in parallel with bounded concurrency and strict channel isolation.
  */
 
-import { Db } from "mongodb";
+import { Db, ObjectId } from "mongodb";
 import { getDb } from "../../db";
 import {
   claimNotificationBatch,
@@ -26,6 +26,7 @@ import type { BookingNotification } from "../../models/notification";
 import { getOrGenerateBookingVoucher, getOrGenerateFinalInvoice } from "../documents/generator";
 import { recordWorkerRun } from "./admin";
 import { calculateReminderTimes } from "./reminder-calculator";
+import { scheduleTravellerReviewReminderFromInvitation } from "../../traveller-notifications/integrations";
 
 export interface ProcessingStats {
   claimed: number;
@@ -259,6 +260,31 @@ export class NotificationProcessor {
             db
           );
           stats.accepted++;
+
+          // §5 — Start the traveller review-reminder countdown only now that the
+          // REVIEW_REQUEST invitation has genuinely been accepted by SMTP. The
+          // reminder is scheduled 72h after this actual acceptance, never from
+          // the invitation's earlier scheduled timestamp.
+          if (job.channel === "EMAIL" && job.type === "REVIEW_REQUEST") {
+            try {
+              const bookingDoc = await db.collection("bookings").findOne({
+                _id: ObjectId.isValid(job.bookingId)
+                  ? new ObjectId(job.bookingId)
+                  : (job.bookingId as any),
+              });
+              if (bookingDoc) {
+                await scheduleTravellerReviewReminderFromInvitation({
+                  booking: bookingDoc as Record<string, unknown>,
+                  invitationAt: new Date(),
+                });
+              }
+            } catch (reminderErr) {
+              console.warn(
+                `[Worker] Traveller review reminder scheduling failed for ${job.bookingId}:`,
+                reminderErr
+              );
+            }
+          }
         } else if (result.status === "DELIVERED") {
           await markNotificationDelivered(notificationId, claimToken, db);
           stats.delivered++;

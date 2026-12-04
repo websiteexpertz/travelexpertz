@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:owner-ui": "node scripts/test-owner-ui.js",
+    "verify:traveller-notifications": "node scripts/verify-traveller-notifications.mjs",
     "seed:india-locations": "node scripts/seed-india-locations.js"
   },
   "dependencies": {

@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { hashPassword } from "@/lib/utils/auth";
 import { resolveOwnerByEmail } from "@/lib/owner-notifications/recipient-resolver";
 import { emitOwnerPasswordChanged } from "@/lib/owner-notifications/integrations";
+import { emitTravellerPasswordChanged } from "@/lib/traveller-notifications/integrations";
 
 /**
  * POST /api/auth/reset-password
@@ -155,6 +156,12 @@ export async function POST(request: NextRequest) {
       } catch (notifyError) {
         console.error("[owner-notifications] password-changed hook error:", notifyError);
       }
+    } else {
+      // Traveller notification system: security notice for a completed password
+      // reset (traveller accounts). Fire-safe.
+      await emitTravellerPasswordChanged({
+        travellerEmail: email.toLowerCase(),
+      });
     }
 
     return NextResponse.json({

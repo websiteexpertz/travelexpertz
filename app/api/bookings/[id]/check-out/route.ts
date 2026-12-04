@@ -4,6 +4,7 @@ import {
   emitBookingCompletedFromDoc,
   fetchBookingDoc,
 } from "@/lib/owner-notifications/integrations";
+import { emitTravellerCheckoutConsolidatedFromDoc } from "@/lib/traveller-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,20 @@ export async function POST(
         }
       } catch (ownerNotifyErr) {
         console.error("[CheckOut API] Owner notification emit failed:", ownerNotifyErr);
+      }
+      try {
+        const booking = await fetchBookingDoc(id);
+        if (booking) {
+          // §4 — checkout and stay completion occur together here, so emit a
+          // single consolidated Checkout Thank You email (TRAVELLER_STAY_COMPLETED
+          // is recorded as covered, not sent again).
+          await emitTravellerCheckoutConsolidatedFromDoc(
+            { ...booking, bookingStatus: "completed" },
+            { checkout: true, stayCompleted: true }
+          );
+        }
+      } catch (travellerNotifyErr) {
+        console.error("[CheckOut API] Traveller notification emit failed:", travellerNotifyErr);
       }
     }
 

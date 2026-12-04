@@ -4,6 +4,10 @@ import { getDb } from "@/lib/db";
 import { enqueueBookingConfirmedNotifications } from "@/lib/services/notifications/queue";
 import { NotificationProcessor } from "@/lib/services/notifications/processor";
 import { emitBookingConfirmedFromDoc } from "@/lib/owner-notifications/integrations";
+import {
+  emitTravellerPaymentReceivedFromDoc,
+  emitTravellerPaymentFailedFromDoc,
+} from "@/lib/traveller-notifications/integrations";
 
 const cashfreeBaseUrl =
   process.env.CASHFREE_ENV === "production"
@@ -127,6 +131,13 @@ export async function POST(request: Request) {
           } catch (ownerNotifyErr) {
             console.error("Owner notification emit failed (simulated):", ownerNotifyErr);
           }
+          try {
+            await emitTravellerPaymentReceivedFromDoc(
+              transitioned as unknown as Record<string, unknown>
+            );
+          } catch (travellerNotifyErr) {
+            console.error("Traveller payment notification emit failed (simulated):", travellerNotifyErr);
+          }
         }
 
         return NextResponse.json({ status: "PAID" });
@@ -211,6 +222,13 @@ export async function POST(request: Request) {
         } catch (ownerNotifyErr) {
           console.error("Owner notification emit failed (cashfree):", ownerNotifyErr);
         }
+        try {
+          await emitTravellerPaymentReceivedFromDoc(
+            transitioned as unknown as Record<string, unknown>
+          );
+        } catch (travellerNotifyErr) {
+          console.error("Traveller payment notification emit failed (cashfree):", travellerNotifyErr);
+        }
       }
 
       return NextResponse.json({ status: "PAID" });
@@ -245,6 +263,14 @@ export async function POST(request: Request) {
         }
       } catch (notifyErr) {
         console.error("Owner payment-failed notification emit failed:", notifyErr);
+      }
+      try {
+        await emitTravellerPaymentFailedFromDoc(
+          booking as unknown as Record<string, unknown>,
+          String(order.order_status)
+        );
+      } catch (travellerNotifyErr) {
+        console.error("Traveller payment-failed notification emit failed:", travellerNotifyErr);
       }
     }
 

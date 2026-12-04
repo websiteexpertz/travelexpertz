@@ -5,6 +5,11 @@ import { ModerationStatus, ReviewMediaItem } from "@/lib/services/reviews/types"
 import { markReviewMediaApproval } from "@/lib/services/reviews/media";
 import { emitReviewReceived } from "@/lib/owner-notifications/integrations";
 import { resolvePropertyOwner } from "@/lib/owner-notifications/recipient-resolver";
+import { resolveTravellerById } from "@/lib/traveller-notifications/recipient-resolver";
+import {
+  emitTravellerReviewPublished,
+  emitTravellerReviewRejected,
+} from "@/lib/traveller-notifications/integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -153,6 +158,35 @@ export async function PATCH(
         }
       } catch (notifyErr) {
         console.error("[ReviewModeration] Owner notification emit failed:", notifyErr);
+      }
+    }
+
+    // Notify the traveller on a genuine published/rejected transition.
+    if (result && targetStatus && existingReview.moderationStatus !== targetStatus) {
+      try {
+        const resolution = await resolveTravellerById(String(existingReview.userId || ""));
+        if (resolution.ok && resolution.recipient) {
+          const reviewCtx = {
+            travellerEmail: resolution.recipient.email,
+            reviewId: String(result._id),
+            propertyId: result.propertyId ? String(result.propertyId) : null,
+            propertyName:
+              (result.propertyName as string) ||
+              ((result.property as Record<string, unknown> | undefined)?.name as string) ||
+              undefined,
+            rating: Number(result.rating ?? result.overallRating) || undefined,
+          };
+          if (targetStatus === "APPROVED") {
+            await emitTravellerReviewPublished(reviewCtx, now);
+          } else if (targetStatus === "REJECTED") {
+            await emitTravellerReviewRejected(
+              reviewCtx,
+              (result.moderationReason as string) || body.moderationReason || undefined
+            );
+          }
+        }
+      } catch (travellerNotifyErr) {
+        console.error("[ReviewModeration] Traveller notification emit failed:", travellerNotifyErr);
       }
     }
 
