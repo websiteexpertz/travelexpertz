@@ -1,0 +1,129 @@
+/**
+ * Responsive styles for Live Train Tracking page
+ */
+
+/* Column labels inside table cells — hidden on desktop (the thead covers
+   them), shown on mobile where each cell stacks as its own row. */
+.tracking-cell-label {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  /* Hero section */
+  .tracking-hero {
+    padding: 16px 20px !important;
+  }
+
+  .tracking-hero h1 {
+    font-size: 24px !important;
+  }
+
+  /* Search form - stack vertically on mobile */
+  .tracking-search-form {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .tracking-search-form > div {
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+
+  .tracking-search-form button {
+    width: 100% !important;
+  }
+
+  /* Status summary - 2x2 grid on mobile */
+  .tracking-status-summary {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .tracking-status-summary > div {
+    padding-right: 0 !important;
+    border-left: none !important;
+    border-top: 1px solid #E1E7EF !important;
+    padding-top: 12px !important;
+  }
+
+  .tracking-status-summary > div:first-child {
+    border-top: none !important;
+    padding-top: 0 !important;
+  }
+
+  /* Journey progress - simplify on mobile */
+  .tracking-journey-progress {
+    padding: 16px 20px !important;
+  }
+
+  .tracking-journey-progress .station-labels {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  /* Station table - responsive */
+  .tracking-station-table {
+    font-size: 12px !important;
+  }
+
+  .tracking-station-table thead {
+    display: none !important;
+  }
+
+  .tracking-station-table tbody tr {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 12px 0 !important;
+    border-bottom: 1px solid #E1E7EF !important;
+  }
+
+  .tracking-station-table tbody td {
+    padding: 4px 0 !important;
+    border: none !important;
+    width: 100% !important;
+  }
+
+  /* Show inline labels for every column on mobile (Platform, Delay, etc.) */
+  .tracking-cell-label {
+    display: inline;
+    font-size: 11px;
+    font-weight: 600;
+    color: #687B90;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  /* Train identity card - stack on mobile */
+  .tracking-identity-card {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .tracking-identity-card > div:last-child {
+    width: 100% !important;
+    align-items: flex-start !important;
+  }
+
+  .tracking-identity-card button {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .tracking-hero h1 {
+    font-size: 20px !important;
+  }
+
+  .tracking-hero p {
+    font-size: 13px !important;
+  }
+
+  .tracking-status-summary {
+    grid-template-columns: 1fr !important;
+  }
+
+  .tracking-status-summary > div {
+    border-top: 1px solid #E1E7EF !important;
+    padding-top: 12px !important;
+  }
+}

@@ -16,6 +16,8 @@ import {
   Globe,
   LogOut,
   Bell,
+  Menu,
+  X,
 } from "lucide-react";
 import styles from "./dashboard.module.css";
 
@@ -42,6 +44,44 @@ export default function TravellerLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const [authState, setAuthState] = useState<"loading" | "ready" | "denied">("loading");
   const [profile, setProfile] = useState<{ name: string; image: string }>({ name: "", image: "" });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
+
+  // Close drawer on route change (adjust state during render)
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setMobileMenuOpen(false);
+  }
+
+  // Body scroll lock + Escape + desktop resize for the mobile drawer
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    }
+    function handleResize() {
+      if (window.innerWidth >= 1024) {
+        setMobileMenuOpen(false);
+        document.body.style.overflow = "";
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -167,9 +207,92 @@ export default function TravellerLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
+      {/* Mobile navigation drawer (below 1024px) */}
+      {mobileMenuOpen && (
+        <div className={styles.drawerOverlay} onClick={() => setMobileMenuOpen(false)}>
+          <aside
+            className={styles.drawer}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Traveller navigation"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.drawerHead}>
+              <Link href="/" className={styles.brand} onClick={() => setMobileMenuOpen(false)}>
+                <span className={styles.brandLogo}>
+                  <Image src="/logo.webp" alt="Yatra Expertz" width={40} height={40} />
+                </span>
+                <span className={styles.brandText}>
+                  <strong>Yatra Expertz</strong>
+                  <small>Traveller Portal</small>
+                </span>
+              </Link>
+              <button
+                type="button"
+                className={styles.drawerClose}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                <X size={22} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={styles.sidebarProfile}>
+              <span className={styles.sidebarAvatar}>{avatar}</span>
+              <div className={styles.sidebarProfileText}>
+                <strong>{profile.name || "Traveller"}</strong>
+                <small>Traveller Account</small>
+              </div>
+            </div>
+
+            <nav className={styles.nav} aria-label="Traveller dashboard">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === "/traveller/dashboard"
+                    ? pathname === item.href
+                    : pathname?.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <Icon size={19} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className={styles.sidebarFooter}>
+              <Link href="/" className={styles.navItem} onClick={() => setMobileMenuOpen(false)}>
+                <Globe size={19} aria-hidden="true" />
+                <span>Back to Website</span>
+              </Link>
+              <button type="button" className={`${styles.navItem} ${styles.navLogout}`} onClick={handleLogout}>
+                <LogOut size={19} aria-hidden="true" />
+                <span>Logout</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       <div className={styles.mainCol}>
         {/* Top header */}
         <header className={styles.topbar}>
+          <button
+            type="button"
+            className={styles.hamburger}
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileMenuOpen}
+          >
+            <Menu size={22} aria-hidden="true" />
+          </button>
           <div className={styles.topbarTitles} />
           <button type="button" className={styles.bell} aria-label="Notifications">
             <Bell size={20} />

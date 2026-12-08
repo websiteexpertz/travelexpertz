@@ -198,6 +198,12 @@
 }
 
 /* ---------- Mobile drawer ---------- */
+@media (max-width: 1023px) {
+  .sidebar {
+    display: none;
+  }
+}
+
 .drawerOverlay {
   position: fixed;
   inset: 0;
@@ -504,6 +510,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
@@ -511,6 +518,10 @@
   text-decoration: none;
   color: inherit;
   transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.kpiCard > div:not(.kpiIcon) {
+  min-width: 0;
 }
 
 .kpiCard:hover {
@@ -544,6 +555,7 @@
   font-size: 13px;
   color: #64748b;
   font-weight: 500;
+  overflow-wrap: break-word;
 }
 
 /* Welcome banner */
@@ -900,9 +912,16 @@
   gap: 8px;
   margin-bottom: 18px;
   border-bottom: 1px solid #e2e8f0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab {
+  flex-shrink: 0;
   padding: 10px 16px;
   border: none;
   background: transparent;

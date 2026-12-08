@@ -406,7 +406,8 @@ export default function EventsPage() {
                 marginBottom: "1rem",
                 lineHeight: 1.1,
                 letterSpacing: "-0.03em",
-                whiteSpace: "nowrap",
+                whiteSpace: "normal",
+                overflowWrap: "break-word",
                 animation: "fadeSlideUp 0.8s ease-out 0.15s both",
               }}
             >
@@ -818,7 +819,7 @@ export default function EventsPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))",
                 gap: "1.5rem",
               }}
             >
@@ -930,7 +931,7 @@ export default function EventsPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))",
                 gap: "1.5rem",
               }}
             >

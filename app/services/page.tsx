@@ -13,6 +13,11 @@ const ServiceBookingFormEnhanced = dynamic(
   { ssr: false },
 );
 
+const TrainServicesPage = dynamic(
+  () => import("../components/railways/TrainServicesPage"),
+  { ssr: false },
+);
+
 type ServiceType =
   | "car-rental"
   | "flight"
@@ -229,35 +234,7 @@ function ServicesContent() {
     return (
       <>
         <Header solidHeader={true} />
-        <main style={{ backgroundColor: "#0B1D31", minHeight: "100vh" }}>
-          <ComingSoonServicePage
-            title="The Journey Is Almost Here"
-            description="Train ticket booking is coming soon to YatraExpertz. We're working on making your railway journeys simpler and more convenient."
-            statusLabel="Coming Soon"
-            imageSrc="/New-images/Trains.jpg"
-            imageAlt="Scenic train journey through mountains"
-            ctaLabel="Explore Destinations"
-            ctaHref="/hotels"
-            note="Train bookings are not available yet."
-            features={[
-              {
-                title: "Train Tickets",
-                icon: <Train className="w-6 h-6 text-[#2dd4bf]" />,
-                description: "Hassle-free reservations and confirmed train tickets",
-              },
-              {
-                title: "Routes & Destinations",
-                icon: <Map className="w-6 h-6 text-[#2dd4bf]" />,
-                description: "Explore popular scenic train routes across India",
-              },
-              {
-                title: "Journey Planning",
-                icon: <Calendar className="w-6 h-6 text-[#2dd4bf]" />,
-                description: "Smart schedules, seat availability, and holiday planning",
-              },
-            ]}
-          />
-        </main>
+        <TrainServicesPage />
       </>
     );
   }
@@ -827,7 +804,7 @@ function ServicesContent() {
               className="svc-grid"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))",
                 gap: "1.5rem",
               }}
             >
@@ -987,36 +964,7 @@ function ServicesContent() {
                 Back to Services
               </button>
             </div>
-            <ComingSoonServicePage
-              title="The Journey Is Almost Here"
-              description="Train ticket booking is coming soon to YatraExpertz. We're working on making your railway journeys simpler and more convenient."
-              statusLabel="Coming Soon"
-              imageSrc="/New-images/Trains.jpg"
-              imageAlt="Scenic train journey through mountains"
-              ctaLabel="Explore Destinations"
-              ctaHref="/hotels"
-              note="Train bookings are not available yet."
-              features={[
-                {
-                  title: "Train Tickets",
-                  icon: <Train className="w-6 h-6 text-[#2dd4bf]" />,
-                  description:
-                    "Hassle-free reservations and confirmed train tickets",
-                },
-                {
-                  title: "Routes & Destinations",
-                  icon: <Map className="w-6 h-6 text-[#2dd4bf]" />,
-                  description:
-                    "Explore popular scenic train routes across India",
-                },
-                {
-                  title: "Journey Planning",
-                  icon: <Calendar className="w-6 h-6 text-[#2dd4bf]" />,
-                  description:
-                    "Smart schedules, seat availability, and holiday planning",
-                },
-              ]}
-            />
+            <TrainServicesPage />
           </section>
         ) : selectedService === "flight" ? (
           <section

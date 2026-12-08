@@ -631,7 +631,7 @@ export default function AdminCommunicationsPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
               gap: "1rem",
               marginBottom: "1.5rem",
             }}
@@ -688,7 +688,7 @@ export default function AdminCommunicationsPage() {
           </div>
 
           {/* Operational Cards Row */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "1.5rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: "1.5rem" }}>
             {/* SMTP Capacity Card */}
             <div style={{ background: "#ffffff", padding: "1.5rem", borderRadius: "0.75rem", border: "1px solid #e5e7eb" }}>
               <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 1rem 0", color: "#111827" }}>
@@ -1076,7 +1076,7 @@ export default function AdminCommunicationsPage() {
 
       {/* TAB 5: SMTP MONITORING */}
       {activeTab === "smtp" && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "1.5rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: "1.5rem" }}>
           <div style={{ background: "#ffffff", padding: "1.5rem", borderRadius: "0.75rem", border: "1px solid #e5e7eb" }}>
             <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 1rem 0" }}>
               📊 Gmail SMTP Allocation Breakdown
@@ -1173,7 +1173,7 @@ export default function AdminCommunicationsPage() {
 
       {/* TAB 7: WORKER HEALTH */}
       {activeTab === "worker" && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "1.5rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: "1.5rem" }}>
           <div style={{ background: "#ffffff", padding: "1.5rem", borderRadius: "0.75rem", border: "1px solid #e5e7eb" }}>
             <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 1rem 0" }}>
               ⚙️ Scheduler Engine Heartbeat

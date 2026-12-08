@@ -14,7 +14,7 @@ export default function WhatsAppChat() {
       aria-label="Chat on WhatsApp"
       style={{
         position: "fixed",
-        bottom: "20px",
+        bottom: "calc(20px + env(safe-area-inset-bottom, 0px))",
         right: "20px",
         width: "60px",
         height: "60px",
@@ -25,7 +25,7 @@ export default function WhatsAppChat() {
         justifyContent: "center",
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
         cursor: "pointer",
-        zIndex: 999,
+        zIndex: 150,
         transition: "all 0.3s ease",
         textDecoration: "none",
       }}

@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test:owner-ui": "node scripts/test-owner-ui.js",
     "verify:traveller-notifications": "node scripts/verify-traveller-notifications.mjs",
-    "seed:india-locations": "node scripts/seed-india-locations.js"
+    "seed:india-locations": "node scripts/seed-india-locations.js",
+    "railway:data:validate": "node scripts/import-railway-data.ts --dry-run",
+    "railway:data:import": "node scripts/import-railway-data.ts",
+    "railway:data:import:activate": "node scripts/import-railway-data.ts --activate"
   },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",

@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import LoginPage from "@/app/auth/login/page";
+import RegisterPage from "@/app/auth/register/page";
 import { safeInternalPath } from "@/app/components/bookingReviewClient";
 
 /**
  * Public /login route (used by the printed QR code).
  *
- * Reuses the existing /auth/login experience verbatim — same Traveller /
- * Property Owner tabs, password login, forgot-password and sign-up links —
- * without duplicating any authentication logic. Authenticated visitors are
- * sent on using the same session check and role-based destinations as the
- * rest of the site.
+ * The QR code is intended for new users, so this route reuses the existing
+ * /auth/register signup experience verbatim — same Traveler / Property Owner
+ * account-type toggle, email → OTP → password steps and post-signup redirect
+ * handling — without duplicating any authentication logic. Existing users can
+ * still reach sign-in via the "Already have an account? Login" link.
+ * Authenticated visitors are sent on using the same session check and
+ * role-based destinations as the rest of the site.
  */
 export default function LoginRoutePage() {
   const router = useRouter();
@@ -48,5 +50,5 @@ export default function LoginRoutePage() {
   }, [router]);
 
   if (!ready) return null;
-  return <LoginPage />;
+  return <RegisterPage />;
 }
