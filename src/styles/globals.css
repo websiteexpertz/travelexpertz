@@ -2042,8 +2042,17 @@ footer::after {
   }
 
   .footer-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2rem 1.5rem;
+  }
+
+  .footer-col,
+  .footer-col * {
+    min-width: 0;
+  }
+
+  .footer-links a {
+    overflow-wrap: anywhere;
   }
 
   .footer-brand {
@@ -2092,7 +2101,7 @@ footer::after {
   }
 
   .footer-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.5rem 1.25rem;
   }
 
@@ -2113,7 +2122,7 @@ footer::after {
 
 @media (max-width: 375px) {
   .footer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
     text-align: center;
   }
@@ -2524,5 +2533,13 @@ footer::after {
   .sidebar-booking-scroll {
     max-height: none !important;
     overflow-y: visible !important;
+  }
+}
+/* ====== MOBILE FORM INPUTS — prevent iOS auto-zoom ====== */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

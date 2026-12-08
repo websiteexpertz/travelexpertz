@@ -601,7 +601,7 @@ export default function HotelDestinationsAdmin() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 100px), 1fr))",
               gap: "0.75rem",
             }}
           >
@@ -1457,7 +1457,7 @@ export default function HotelDestinationsAdmin() {
                         style={{
                           display: "grid",
                           gridTemplateColumns:
-                            "repeat(auto-fill, minmax(250px, 1fr))",
+                            "repeat(auto-fill, minmax(min(100%, 250px), 1fr))",
                           gap: "1rem",
                         }}
                       >
@@ -1900,7 +1900,7 @@ export default function HotelDestinationsAdmin() {
                         style={{
                           display: "grid",
                           gridTemplateColumns:
-                            "repeat(auto-fill, minmax(250px, 1fr))",
+                            "repeat(auto-fill, minmax(min(100%, 250px), 1fr))",
                           gap: "1rem",
                         }}
                       >
@@ -2350,7 +2350,7 @@ export default function HotelDestinationsAdmin() {
                                 style={{
                                   display: "grid",
                                   gridTemplateColumns:
-                                    "repeat(auto-fill, minmax(250px, 1fr))",
+                                    "repeat(auto-fill, minmax(min(100%, 250px), 1fr))",
                                   gap: "1rem",
                                 }}
                               >
@@ -2820,7 +2820,7 @@ export default function HotelDestinationsAdmin() {
                                   style={{
                                     display: "grid",
                                     gridTemplateColumns:
-                                      "repeat(auto-fill, minmax(250px, 1fr))",
+                                      "repeat(auto-fill, minmax(min(100%, 250px), 1fr))",
                                     gap: "1rem",
                                   }}
                                 >
@@ -3453,7 +3453,7 @@ export default function HotelDestinationsAdmin() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
           gap: "1rem",
           marginBottom: "2rem",
         }}
@@ -3488,7 +3488,7 @@ export default function HotelDestinationsAdmin() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))",
           gap: "1.5rem",
         }}
       >

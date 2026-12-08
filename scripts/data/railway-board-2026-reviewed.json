@@ -1,0 +1,1771 @@
+{
+  "edition": "Indian Railways · Trains at a Glance 2026",
+  "reviewedOn": "2026-12-08",
+  "policy": "https://rb.indianrailways.gov.in/policies/copyright-policy",
+  "notes": [
+    "Published-stops routes include only positively identified station events from the indicated tables. Some actual halts may be missing.",
+    "December 31 is the end of the local approval window for this annual edition, rather than a publisher guarantee.",
+    "Class-only rows require matching train numbers and endpoints in the official train index and the baseline.",
+    "15658 has a verified replacement route from the 2026 publication. The conflicting NBQ departure and NOQ/NCB times were omitted after NTES comparison. The selected rows provide a limited published-stops route.",
+    "12015 remains quarantined: the Board edition ends its printed column at Ajmer, while the December NTES journey terminates at Daurai. No updated licensed through timetable was verified.",
+    "22961 and 22962 have selected published stops corroborated by NTES. Vapi and any unverified intermediate clock values are outside the staged route."
+  ],
+  "records": [
+    {
+      "trainNumber": "12017",
+      "trainName": "New Delhi–Dehradun Shatabdi Express",
+      "category": "Shatabdi",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/75.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "NDLS",
+      "destination": "DDN",
+      "classes": "EC CC",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "NDLS",
+          "departure": "06.45"
+        },
+        {
+          "code": "GZB",
+          "arrival": "07.21",
+          "departure": "07.23"
+        },
+        {
+          "code": "MTC",
+          "arrival": "08.01",
+          "departure": "08.03"
+        },
+        {
+          "code": "MOZ",
+          "arrival": "08.41",
+          "departure": "08.43"
+        },
+        {
+          "code": "SRE",
+          "arrival": "09.50",
+          "departure": "10.15"
+        },
+        {
+          "code": "RK",
+          "arrival": "10.51",
+          "departure": "10.53"
+        },
+        {
+          "code": "HW",
+          "arrival": "11.35",
+          "departure": "11.40"
+        },
+        {
+          "code": "DDN",
+          "arrival": "12.55"
+        }
+      ]
+    },
+    {
+      "trainNumber": "12018",
+      "trainName": "Dehradun–New Delhi Shatabdi Express",
+      "category": "Shatabdi",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/75.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "DDN",
+      "destination": "NDLS",
+      "classes": "EC CC",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "DDN",
+          "departure": "16.55"
+        },
+        {
+          "code": "HW",
+          "arrival": "17.59",
+          "departure": "18.04"
+        },
+        {
+          "code": "RK",
+          "arrival": "18.42",
+          "departure": "18.44"
+        },
+        {
+          "code": "SRE",
+          "arrival": "19.30",
+          "departure": "19.55"
+        },
+        {
+          "code": "MOZ",
+          "arrival": "20.38",
+          "departure": "20.40"
+        },
+        {
+          "code": "MTC",
+          "arrival": "21.18",
+          "departure": "21.20"
+        },
+        {
+          "code": "GZB",
+          "arrival": "22.02",
+          "departure": "22.04"
+        },
+        {
+          "code": "NDLS",
+          "arrival": "22.50"
+        }
+      ]
+    },
+    {
+      "trainNumber": "12951",
+      "trainName": "Mumbai Central–New Delhi Tejas Rajdhani Express",
+      "category": "Rajdhani",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "MMCT",
+      "destination": "NDLS",
+      "classes": "1A 2A 3A",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "MMCT",
+          "departure": "17.00"
+        },
+        {
+          "code": "BVI",
+          "departure": "17.22"
+        },
+        {
+          "code": "ST",
+          "arrival": "19.43",
+          "departure": "19.48"
+        },
+        {
+          "code": "BRC",
+          "arrival": "21.06",
+          "departure": "21.16"
+        },
+        {
+          "code": "RTM",
+          "arrival": "1@00.25",
+          "departure": "1@00.28"
+        },
+        {
+          "code": "NAD",
+          "arrival": "1@01.08",
+          "departure": "1@01.10"
+        },
+        {
+          "code": "KOTA",
+          "arrival": "1@03.15",
+          "departure": "1@03.20"
+        },
+        {
+          "code": "NDLS",
+          "arrival": "1@08.32"
+        }
+      ]
+    },
+    {
+      "trainNumber": "12952",
+      "trainName": "New Delhi–Mumbai Central Rajdhani Express",
+      "category": "Rajdhani",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "NDLS",
+      "destination": "MMCT",
+      "classes": "1A 2A 3A",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "NDLS",
+          "departure": "16.55"
+        },
+        {
+          "code": "KOTA",
+          "arrival": "21.30",
+          "departure": "21.40"
+        },
+        {
+          "code": "NAD",
+          "arrival": "23.57",
+          "departure": "23.59"
+        },
+        {
+          "code": "RTM",
+          "arrival": "1@00.30",
+          "departure": "1@00.33"
+        },
+        {
+          "code": "BRC",
+          "arrival": "1@03.40",
+          "departure": "1@03.50"
+        },
+        {
+          "code": "ST",
+          "arrival": "1@05.13",
+          "departure": "1@05.18"
+        },
+        {
+          "code": "BVI",
+          "departure": "1@07.40"
+        },
+        {
+          "code": "MMCT",
+          "arrival": "1@08.35"
+        }
+      ]
+    },
+    {
+      "trainNumber": "12027",
+      "trainName": "Chennai Central–KSR Bengaluru Shatabdi Express",
+      "category": "Shatabdi",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "MAS",
+      "destination": "SBC",
+      "classes": "EC CC",
+      "days": "Except Tu",
+      "stops": [
+        {
+          "code": "MAS",
+          "departure": "17.30"
+        },
+        {
+          "code": "KPD",
+          "arrival": "18.58",
+          "departure": "19.00"
+        },
+        {
+          "code": "JTJ",
+          "arrival": "20.08",
+          "departure": "20.10"
+        },
+        {
+          "code": "BNC",
+          "arrival": "22.03",
+          "departure": "22.05"
+        },
+        {
+          "code": "SBC",
+          "arrival": "22.25"
+        }
+      ]
+    },
+    {
+      "trainNumber": "12028",
+      "trainName": "KSR Bengaluru–Chennai Central Shatabdi Express",
+      "category": "Shatabdi",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "SBC",
+      "destination": "MAS",
+      "classes": "EC CC",
+      "days": "Except Tu",
+      "stops": [
+        {
+          "code": "SBC",
+          "departure": "06.00"
+        },
+        {
+          "code": "BNC",
+          "arrival": "06.09",
+          "departure": "06.10"
+        },
+        {
+          "code": "JTJ",
+          "arrival": "07.48",
+          "departure": "07.50"
+        },
+        {
+          "code": "KPD",
+          "arrival": "08.53",
+          "departure": "08.55"
+        },
+        {
+          "code": "MAS",
+          "arrival": "11.00"
+        }
+      ]
+    },
+    {
+      "trainNumber": "22961",
+      "trainName": "Mumbai Central–Ahmedabad Vande Bharat Express",
+      "category": "Vande Bharat",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "MMCT",
+      "destination": "ADI",
+      "classes": "EC CC",
+      "days": "Except Su",
+      "stops": [
+        {
+          "code": "MMCT",
+          "departure": "15.45"
+        },
+        {
+          "code": "BVI",
+          "arrival": "16.10",
+          "departure": "16.13"
+        },
+        {
+          "code": "ST",
+          "arrival": "18.38",
+          "departure": "18.43"
+        },
+        {
+          "code": "BRC",
+          "arrival": "20.07",
+          "departure": "20.10"
+        },
+        {
+          "code": "ADI",
+          "arrival": "21.15"
+        }
+      ]
+    },
+    {
+      "trainNumber": "12312",
+      "origin": "KLK",
+      "destination": "HWH",
+      "classes": "1A,2A,\n3A SL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Kalka Netaji Exp 1,27",
+      "columnName": "Kalka\nHowrah\nNetaji\nExpress\nPray"
+    },
+    {
+      "trainNumber": "12392",
+      "origin": "NDLS",
+      "destination": "RGD",
+      "classes": "1A,2A, 3A,\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Rajgir New Delhi Shramjeevi 1,25,67",
+      "columnName": "New\nDelhi Rajgir\nShramjeevi\nExpress"
+    },
+    {
+      "trainNumber": "12398",
+      "origin": "NDLS",
+      "destination": "GAYA",
+      "classes": "2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Gaya New Delhi Mahabodhi 1",
+      "columnName": "New\nDelhi Gaya\nMahabodhi\nExpress"
+    },
+    {
+      "trainNumber": "12034",
+      "origin": "NDLS",
+      "destination": "CNB",
+      "classes": "EC,CC",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Kanpur Central New Delhi Shatabdi 1",
+      "columnName": "New Delhi Kan-\npur Shatabdi\nExpress\n￼"
+    },
+    {
+      "trainNumber": "12024",
+      "origin": "PNBE",
+      "destination": "HWH",
+      "classes": "CC 2S",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=4",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Patna Jan Shatabdi 1",
+      "columnName": "Patna\nHowrah Jan\nShatabdi\nExpress\n￼"
+    },
+    {
+      "trainNumber": "12418",
+      "origin": "NDLS",
+      "destination": "ALD",
+      "classes": "1A,2A,3A,\n3E,SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Prayagraj New Delhi Prayagraj 1",
+      "columnName": "New Delhi\nPrayagraj\nPrayagraj\nExpress"
+    },
+    {
+      "trainNumber": "12452",
+      "origin": "NDLS",
+      "destination": "CNB",
+      "classes": "1A,2A,3A,\n3E,SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Kanpur Central New Delhi Shram Shakti 1",
+      "columnName": "New Delhi\nKanpur\nShram\nShakti\nExpress\nPr"
+    },
+    {
+      "trainNumber": "12322",
+      "origin": "CSTM",
+      "destination": "HWH",
+      "classes": "1A,2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Chhatrapati Shivaji Maharaj (T) Mail 1,6",
+      "columnName": "Mumbai\nHowrah\nMail"
+    },
+    {
+      "trainNumber": "12362",
+      "origin": "CSTM",
+      "destination": "ASN",
+      "classes": "2A,3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Asansol Chhatrapati Shivaji Maharaj (T) Exp 1,6",
+      "columnName": "Mumbai\nCSMT\nAsansol\nExpress"
+    },
+    {
+      "trainNumber": "13024",
+      "origin": "GAYA",
+      "destination": "HWH",
+      "classes": "2A, 3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Gaya Exp 1",
+      "columnName": "Gaya\nHowrah\nExpress"
+    },
+    {
+      "trainNumber": "13072",
+      "origin": "JMP",
+      "destination": "HWH",
+      "classes": "1A,2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=6",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Jamalpur Exp 1",
+      "columnName": "Jamalpur\nHowrah\nExpress\nayagraj"
+    },
+    {
+      "trainNumber": "12274",
+      "origin": "NDLS",
+      "destination": "HWH",
+      "classes": "1A,2A,3A\nSL,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=6",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah New Delhi Duronto 1",
+      "columnName": "New Delhi\nHowrah\nDuronto\nExpress"
+    },
+    {
+      "trainNumber": "12276",
+      "origin": "NDLS",
+      "destination": "ALD",
+      "classes": "3A, SL",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=6",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Prayagraj New Delhi Humsafar 1",
+      "columnName": "New Delhi\nPrayagraj\nHumsafar\nExpress\n￼"
+    },
+    {
+      "trainNumber": "12397",
+      "origin": "GAYA",
+      "destination": "NDLS",
+      "classes": "2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Gaya New Delhi Mahabodhi 1",
+      "columnName": "Gaya\nNew\nDelhi\nMa-\nhabodhi\nExpress"
+    },
+    {
+      "trainNumber": "12023",
+      "origin": "HWH",
+      "destination": "PNBE",
+      "classes": "CC 2S",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Patna Jan Shatabdi 1",
+      "columnName": "Howrah\nPatna\nJan\nShatabdi\nExpress"
+    },
+    {
+      "trainNumber": "12033",
+      "origin": "CNB",
+      "destination": "NDLS",
+      "classes": "EC,CC",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Kanpur Central New Delhi Shatabdi 1",
+      "columnName": "Kanpur\nNew Delhi\nShatabdi\nExpress"
+    },
+    {
+      "trainNumber": "12391",
+      "origin": "RGD",
+      "destination": "NDLS",
+      "classes": "1A,2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Rajgir New Delhi Shramjeevi 1,25,67",
+      "columnName": "Rajgir\nNew Delhi\nShramjeevi\nExpress"
+    },
+    {
+      "trainNumber": "12451",
+      "origin": "CNB",
+      "destination": "NDLS",
+      "classes": "1A,2A,3A,SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=10",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Kanpur Central New Delhi Shram Shakti 1",
+      "columnName": "anpur New DelhShram Shakthi\nExpress"
+    },
+    {
+      "trainNumber": "12417",
+      "origin": "ALD",
+      "destination": "NDLS",
+      "classes": "1A,2A, 3A\n3E,SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Prayagraj New Delhi Prayagraj 1",
+      "columnName": "Prayagraj\nNew Delhi\nPrayagraj\nExpress"
+    },
+    {
+      "trainNumber": "12311",
+      "origin": "HWH",
+      "destination": "KLK",
+      "classes": "1A,2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Kalka Netaji Exp 1,27",
+      "columnName": "Howrah Kalka\nMail"
+    },
+    {
+      "trainNumber": "13023",
+      "origin": "HWH",
+      "destination": "GAYA",
+      "classes": "2A, 3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Gaya Exp 1",
+      "columnName": "Howrah Gaya\nExpress\n￼"
+    },
+    {
+      "trainNumber": "13071",
+      "origin": "HWH",
+      "destination": "JMP",
+      "classes": "1A,2A, 3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Jamalpur Exp 1",
+      "columnName": "Howrah\nJamalpur\nExpress\n￼"
+    },
+    {
+      "trainNumber": "12321",
+      "origin": "HWH",
+      "destination": "CSTM",
+      "classes": "1A,2A,\n3A,SL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah Chhatrapati Shivaji Maharaj (T) Mail 1,6",
+      "columnName": "Howrah\nMumbai Mail\nP"
+    },
+    {
+      "trainNumber": "12361",
+      "origin": "ASN",
+      "destination": "CSTM",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Asansol Chhatrapati Shivaji Maharaj (T) Exp 1,6",
+      "columnName": "Asansol\nCSMT Mumbai\nExpress\nrayagraj"
+    },
+    {
+      "trainNumber": "12273",
+      "origin": "HWH",
+      "destination": "NDLS",
+      "classes": "1A,2A, 3A\nSL,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=12",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Howrah New Delhi Duronto 1",
+      "columnName": "Howrah New\nDelhi Duronto\nExpress"
+    },
+    {
+      "trainNumber": "12275",
+      "origin": "ALD",
+      "destination": "NDLS",
+      "classes": "3A,SL",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=12",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Prayagraj New Delhi Humsafar 1",
+      "columnName": "Prayagraj\nNew Delhi\nHumsafar\nExpress"
+    },
+    {
+      "trainNumber": "12935",
+      "origin": "BDTS",
+      "destination": "ST",
+      "classes": "CC\nFC,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bandra (T) Surat Exp 11",
+      "columnName": "Bandra\n(T)\nSurat\nExpress"
+    },
+    {
+      "trainNumber": "15045",
+      "origin": "GKP",
+      "destination": "OKHA",
+      "classes": "3A,2A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Gorakhpur Okha Exp 11,33",
+      "columnName": "Gorakhpur\nOkha\nExpress"
+    },
+    {
+      "trainNumber": "15636",
+      "origin": "GHY",
+      "destination": "OKHA",
+      "classes": "2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Okha Guwahati Dwarka 3,11,18",
+      "columnName": "Guwahati\nOkha\nDwarka\nExpress"
+    },
+    {
+      "trainNumber": "12480",
+      "origin": "BDTS",
+      "destination": "JU",
+      "classes": "2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Jodhpur Bandra (T) Suryanagari 11,23",
+      "columnName": "Bandra\n(T)\nJodhpur\nSuryanagari\nExpress\nomnat"
+    },
+    {
+      "trainNumber": "12933",
+      "origin": "BCT",
+      "destination": "ADI",
+      "classes": "CC\n2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Mumbai Central Ahmedabad Karnavati 11",
+      "columnName": "Mumbai\nCentral\nAhmedabad\nKarnavati\nExpress\nSh"
+    },
+    {
+      "trainNumber": "12216",
+      "origin": "BDTS",
+      "destination": "DEE",
+      "classes": "3A,CC",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Delhi Sarai Rohilla Bandra (T) Garib Rath 11,23",
+      "columnName": "Bandra (T)\nDelhi Sarai\nRohilla Garib\nRath Express"
+    },
+    {
+      "trainNumber": "14312",
+      "origin": "BHUJ",
+      "destination": "BE",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bareilly Bhuj (via Ahmedabad) Ala Hazrat 11,23,55",
+      "columnName": "Bhuj\nBareilly\nAla Hazrat\nExpress"
+    },
+    {
+      "trainNumber": "12922",
+      "origin": "ST",
+      "destination": "BCT",
+      "classes": "CC, FC,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Mumbai Central Surat Flying Ranee 11",
+      "columnName": "Surat Mumbai\nCentral\nFlying Ranee\nExpress\nE"
+    },
+    {
+      "trainNumber": "12479",
+      "origin": "JU",
+      "destination": "BDTS",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Jodhpur Bandra (T) Suryanagari 11,23",
+      "columnName": "Jodhpur\nBandra (T)\nSuryanagari\nExpress"
+    },
+    {
+      "trainNumber": "12934",
+      "origin": "ADI",
+      "destination": "BCT",
+      "classes": "CC,\n2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Mumbai Central Ahmedabad Karnavati 11",
+      "columnName": "Ahmedabad\nMumbai Central\nKarnavati\nExpress"
+    },
+    {
+      "trainNumber": "14322",
+      "origin": "BHUJ",
+      "destination": "BE",
+      "classes": "2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=10",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bareilly Bhuj (via Bhildi) Ala Hazrat 11,23,55",
+      "columnName": "Bhuj\nBareilly\nExpress"
+    },
+    {
+      "trainNumber": "12936",
+      "origin": "ST",
+      "destination": "BDTS",
+      "classes": "CC\nFC,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=10",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bandra (T) Surat Exp 11",
+      "columnName": "Surat\nBandra\n(T)\nExpress"
+    },
+    {
+      "trainNumber": "15046",
+      "origin": "OKHA",
+      "destination": "GKP",
+      "classes": "2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=13",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Gorakhpur Okha Exp 11,33",
+      "columnName": "Okha\nGorakhpur\nExpress"
+    },
+    {
+      "trainNumber": "12127",
+      "origin": "CSTM",
+      "destination": "PUNE",
+      "classes": "CC\n2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Intercity 19",
+      "columnName": "Mumbai\nCSMT\nPune\nIntercity\nExpress"
+    },
+    {
+      "trainNumber": "11007",
+      "origin": "CSTM",
+      "destination": "PUNE",
+      "classes": "CC\n2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Deccan Exp 19",
+      "columnName": "Mumbai\nCSMT\nPune\nDeccan\nExpress"
+    },
+    {
+      "trainNumber": "11009",
+      "origin": "CSTM",
+      "destination": "PUNE",
+      "classes": "EV,CC\n2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Sinhagad Exp 19",
+      "columnName": "Mumbai\nCSMT\nPune\nSinhagad\nExpress"
+    },
+    {
+      "trainNumber": "12125",
+      "origin": "CSTM",
+      "destination": "PUNE",
+      "classes": "CC 2S,\nII, EV",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Pragati 19,91",
+      "columnName": "Mumbai\nCSMT\nPune\nPragati\nExpress"
+    },
+    {
+      "trainNumber": "12123",
+      "origin": "CSTM",
+      "destination": "PUNE",
+      "classes": "CC,2S,II,\nP, EV",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Deccan Queen 19",
+      "columnName": "Mumbai\nCSMT Pune\nDeccan\nQueen\nExpress"
+    },
+    {
+      "trainNumber": "11097",
+      "origin": "PUNE",
+      "destination": "ERS",
+      "classes": "2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Pune Ernakulam Jn Poorna 19,26",
+      "columnName": "Pune\nErnakulam\nPoorna\nExpress"
+    },
+    {
+      "trainNumber": "16516",
+      "origin": "KAWR",
+      "destination": "YPR",
+      "classes": "CC\n2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=2",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Yesvantpur Karwar Exp 19,26",
+      "columnName": "Karwar\nYesvant-\npur\nExpress"
+    },
+    {
+      "trainNumber": "11098",
+      "origin": "ERS",
+      "destination": "PUNE",
+      "classes": "2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Pune Ernakulam Jn Poorna 19,26",
+      "columnName": "Ernakulam\nPune\nPoorna\nExpress"
+    },
+    {
+      "trainNumber": "11010",
+      "origin": "PUNE",
+      "destination": "CSTM",
+      "classes": "CC 2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Sinhagad Exp 19",
+      "columnName": "Pune Mumbai\nCSMT\nSinhagad\nExpress"
+    },
+    {
+      "trainNumber": "12124",
+      "origin": "PUNE",
+      "destination": "CSTM",
+      "classes": "CC 2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Deccan Queen 19",
+      "columnName": "Pune Mumbai\nCSMT\nDeccan\nQueen Express"
+    },
+    {
+      "trainNumber": "12126",
+      "origin": "PUNE",
+      "destination": "CSTM",
+      "classes": "CC 2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Pragati 19,91",
+      "columnName": "Pune\nMumbai\nCSMT\nPragati\nExpress"
+    },
+    {
+      "trainNumber": "11008",
+      "origin": "PUNE",
+      "destination": "CSTM",
+      "classes": "CC,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Deccan Exp 19",
+      "columnName": "Pune\nMumbai\nDeccan\nExpress"
+    },
+    {
+      "trainNumber": "16515",
+      "origin": "YPR",
+      "destination": "KAWR",
+      "classes": "EC,CC\n2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Yesvantpur Karwar Exp 19,26",
+      "columnName": "Yesvantpur\nKarwar\nExpress"
+    },
+    {
+      "trainNumber": "12128",
+      "origin": "PUNE",
+      "destination": "CSTM",
+      "classes": "CC,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/19.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Chhatrapati Shivaji Maharaj (T) Pune Intercity 19",
+      "columnName": "Pune\nMumbai\nCSMT\nIntercity\nExpress"
+    },
+    {
+      "trainNumber": "12639",
+      "origin": "MAS",
+      "destination": "SBC",
+      "classes": "2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central KSR Bengaluru Brindavan 20",
+      "columnName": "MGR\nChennai\nCentral\nKSR\nBengaluru\nBrindavan\nExpress"
+    },
+    {
+      "trainNumber": "12607",
+      "origin": "MAS",
+      "destination": "SBC",
+      "classes": "CC\n2S,II,IP",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central KSR Bengaluru Lalbagh 20",
+      "columnName": "MGR Chennai\nCentral KSR\nBengaluru\nLalbagh\nExpress"
+    },
+    {
+      "trainNumber": "12657",
+      "origin": "MAS",
+      "destination": "SBC",
+      "classes": "1A,2A, 3A,SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central KSR Bengaluru Mail 20",
+      "columnName": "MGR Chennai\nCentral\nKSR\nBengaluru Mail"
+    },
+    {
+      "trainNumber": "12292",
+      "origin": "MAS",
+      "destination": "YPR",
+      "classes": "2A,3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Yesvantpur MGR Chennai Central Exp 20",
+      "columnName": "MGR\nChennai\nCentral\nYesvantpur\nExpress"
+    },
+    {
+      "trainNumber": "12608",
+      "origin": "SBC",
+      "destination": "MAS",
+      "classes": "CC 2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central KSR Bengaluru Lalbagh 20",
+      "columnName": "KSR\nBengaluru\nMGR\nChennai\nCentral\nLalbagh\nExpress"
+    },
+    {
+      "trainNumber": "12640",
+      "origin": "SBC",
+      "destination": "MAS",
+      "classes": "2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central KSR Bengaluru Brindavan 20",
+      "columnName": "KSR\nBengaluru\nMGR Chennai\nCentral\nBrindavan\nExpress"
+    },
+    {
+      "trainNumber": "12658",
+      "origin": "SBC",
+      "destination": "MAS",
+      "classes": "1A,2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central KSR Bengaluru Mail 20",
+      "columnName": "KSR\nBengaluru\nMGR Chennai\nCentral\nMail"
+    },
+    {
+      "trainNumber": "12291",
+      "origin": "YPR",
+      "destination": "MAS",
+      "classes": "2A,3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/20.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Yesvantpur MGR Chennai Central Exp 20",
+      "columnName": "Yesvantpur\nMGR Chennai\nCentral\nExpress"
+    },
+    {
+      "trainNumber": "12215",
+      "origin": "DEE",
+      "destination": "BDTS",
+      "classes": "3A",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Delhi Sarai Rohilla Bandra (T) Garib Rath 11,23",
+      "columnName": "Delhi Sarai\nRohilla\nBandra (T)\nGarib Rath\nExpress"
+    },
+    {
+      "trainNumber": "12414",
+      "origin": "JAT",
+      "destination": "AII",
+      "classes": "1A,2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Ajmer Jammu Tawi Galtadham Pooja Exp 16,23",
+      "columnName": "Jammu\nTawi\nAjmer-Gal-\ntadham\nPooja\nExpress"
+    },
+    {
+      "trainNumber": "14321",
+      "origin": "BE",
+      "destination": "BHUJ",
+      "classes": "2A,3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bareilly Bhuj (via Bhildi) Ala Hazrat 11,23,55",
+      "columnName": "Bareilly Bhuj\nAlahazrat\nExpress (via\nPalanpur\nBhildi)"
+    },
+    {
+      "trainNumber": "14311",
+      "origin": "BE",
+      "destination": "BHUJ",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=2",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bareilly Bhuj (via Ahmedabad) Ala Hazrat 11,23,55",
+      "columnName": "Bareilly Bhuj Ala Hazrat\nExpress"
+    },
+    {
+      "trainNumber": "12463",
+      "origin": "DEE",
+      "destination": "JU",
+      "classes": "1A,2A,3A,SL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=2",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Delhi Sarai Rohilla Jodhpur Rajasthan Sampark Kranti",
+      "columnName": "elhi Sarai Rohilla Jodhpur\nRajasthan Sampark Kranti\nExpress\n￼"
+    },
+    {
+      "trainNumber": "12195",
+      "origin": "AF",
+      "destination": "AII",
+      "classes": "CC, 2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Agra Fort Ajmer Intercity 23",
+      "columnName": "Agra Fort\nAjmer Inter-\ncity Express"
+    },
+    {
+      "trainNumber": "19566",
+      "origin": "DDN",
+      "destination": "OKHA",
+      "classes": "2A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Okha Dehradun Uttaranchal 11,23,75",
+      "columnName": "Dehradun\nOkha\nUttaranchal\nExpress\n￼"
+    },
+    {
+      "trainNumber": "15715",
+      "origin": "KNE",
+      "destination": "AII",
+      "classes": "3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Kishanganj Ajmer Garib Nawaz 18,23,25",
+      "columnName": "Kishan ganj\nAjmer Express"
+    },
+    {
+      "trainNumber": "19270",
+      "origin": "MFP",
+      "destination": "PBR",
+      "classes": "2A, 3A SL, II, P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Porbandar Muzaffarpur Exp 22,11,23,64",
+      "columnName": "Muzaffarpur\nPorbandar\nExpress"
+    },
+    {
+      "trainNumber": "12977",
+      "origin": "ERS",
+      "destination": "AII",
+      "classes": "1A, 2A, 3A SL,\nII, P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=6",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Ernakulam Jn Ajmer Marusagar 3,23,26",
+      "columnName": "Ernakulam\nAjmer\nMarusagar\nExpress"
+    },
+    {
+      "trainNumber": "12984",
+      "origin": "CDG",
+      "destination": "AII",
+      "classes": "3A",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Ajmer Chandigarh Garib Rath 23,27,80",
+      "columnName": "Chandi-\ngarh AjmeGarib Rath\nExpress"
+    },
+    {
+      "trainNumber": "19711",
+      "origin": "JP",
+      "destination": "BPL",
+      "classes": "2A,3A\nSL,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=8",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Jaipur Bhopal Exp 23,43,54",
+      "columnName": "Jaipur\nBhopal/\nExpress"
+    },
+    {
+      "trainNumber": "12978",
+      "origin": "AII",
+      "destination": "ERS",
+      "classes": "1A,2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=14",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Ernakulam Jn Ajmer Marusagar 3,23,26",
+      "columnName": "Ajmer\nErnakulam\nMarusagar\nExpress"
+    },
+    {
+      "trainNumber": "12983",
+      "origin": "AII",
+      "destination": "CDG",
+      "classes": "3A",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=16",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Ajmer Chandigarh Garib Rath 23,27,80",
+      "columnName": "Ajmer\nChandigarh\nGarib Rath\nExpress"
+    },
+    {
+      "trainNumber": "19712",
+      "origin": "BPL",
+      "destination": "JP",
+      "classes": "2A,3A,\nSL,2S,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/23.pdf#page=16",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Jaipur Bhopal Exp 23,43,54",
+      "columnName": "Bhopal\nJaipur\nExpress"
+    },
+    {
+      "trainNumber": "12940",
+      "origin": "JP",
+      "destination": "PUNE",
+      "classes": "2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Pune Jaipur Exp 3,31",
+      "columnName": "Jaipur\nPune\nExpress"
+    },
+    {
+      "trainNumber": "12926",
+      "origin": "ASR",
+      "destination": "BDTS",
+      "classes": "1A,2A,\n3A,SL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bandra (T) Amritsar Paschim Exp 3,15,27",
+      "columnName": "Amritsar-\nBandra (T)\nPaschim\nExpress"
+    },
+    {
+      "trainNumber": "12980",
+      "origin": "JP",
+      "destination": "BDTS",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bandra (T) Jaipur Exp 3",
+      "columnName": "Jaipur\nBandra (T)\nExpress"
+    },
+    {
+      "trainNumber": "19054",
+      "origin": "MFP",
+      "destination": "ST",
+      "classes": "3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=7",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Surat Muzaffarpur Exp 3,33",
+      "columnName": "Muzaffarpur\nSurat\nExpress"
+    },
+    {
+      "trainNumber": "12925",
+      "origin": "BDTS",
+      "destination": "ASR",
+      "classes": "1A,2A,\n3A,SL, II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bandra (T) Amritsar Paschim Exp 3,15,27",
+      "columnName": "Bandra (T)Amritsar\nPaschim\nExpress"
+    },
+    {
+      "trainNumber": "12967",
+      "origin": "MAS",
+      "destination": "JP",
+      "classes": "1A,2A,\n3A,SL,\nII,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Jaipur Exp 3,8",
+      "columnName": "Chennai\nJaipur\nExpress"
+    },
+    {
+      "trainNumber": "12969",
+      "origin": "CBE",
+      "destination": "JP",
+      "classes": "1A,2A,\n3A,SL,\nII,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Coimbatore Jaipur Exp 3,8,86",
+      "columnName": "Coim-\nbatoree\nJaipur\nExpress"
+    },
+    {
+      "trainNumber": "19053",
+      "origin": "ST",
+      "destination": "MFP",
+      "classes": "3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=15",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Surat Muzaffarpur Exp 3,33",
+      "columnName": "Surat\nMuzaffarpur\nExpress"
+    },
+    {
+      "trainNumber": "12911",
+      "origin": "BL",
+      "destination": "HW",
+      "classes": "2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/3.pdf#page=16",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Valsad Haridwar Exp 3,75",
+      "columnName": "Valsad\nHaridwar\nExpress"
+    },
+    {
+      "trainNumber": "12055",
+      "origin": "NDLS",
+      "destination": "DDN",
+      "classes": "CC 2S",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/75.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "New Delhi Dehradun Jan Shatabdi 75",
+      "columnName": "New Delhi\nDehradun\nJan Shatabdi\nExpress"
+    },
+    {
+      "trainNumber": "12171",
+      "origin": "LTT",
+      "destination": "HW",
+      "classes": "1A,2A,3A",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/75.pdf#page=2",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Lokmanya Tilak (T) Haridwar AC 2,75",
+      "columnName": "Lokmanya Tilak\n(T) Haridwar AC\nExpress"
+    },
+    {
+      "trainNumber": "12056",
+      "origin": "DDN",
+      "destination": "NDLS",
+      "classes": "CC 2S",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/75.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "New Delhi Dehradun Jan Shatabdi 75",
+      "columnName": "Dehradun New\nDelhi Jan\nShatabdi\nExpress"
+    },
+    {
+      "trainNumber": "12912",
+      "origin": "HW",
+      "destination": "BL",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/75.pdf#page=4",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Valsad Haridwar Exp 3,75",
+      "columnName": "Haridwar\nValsad\nExpress\n￼"
+    },
+    {
+      "trainNumber": "12675",
+      "origin": "MAS",
+      "destination": "CBE",
+      "classes": "CC 2S,\nII,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Kovai 86",
+      "columnName": "Chennai Coim-\nbatore Kovai\nExpress"
+    },
+    {
+      "trainNumber": "12679",
+      "origin": "MAS",
+      "destination": "CBE",
+      "classes": "CC 2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Intercity 86",
+      "columnName": "Chennai Coim-\nbatore Intercity\nExpress"
+    },
+    {
+      "trainNumber": "12697",
+      "origin": "MAS",
+      "destination": "TVC",
+      "classes": "2A,3A, SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Thiruvananthapuram Central Exp 86",
+      "columnName": "Chennai\nThiruvanantha-\npuram Central\nExpress"
+    },
+    {
+      "trainNumber": "12689",
+      "origin": "MAS",
+      "destination": "NCJ",
+      "classes": "1A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Nagercoil Exp 69,86",
+      "columnName": "6NaMGR Chennai\nCentral Nager-\ncoil Express"
+    },
+    {
+      "trainNumber": "12623",
+      "origin": "MAS",
+      "destination": "TVC",
+      "classes": "1A,2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=1",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Thiruvananthapuram Mail 86",
+      "columnName": "ercoil\nChennai\nThiruvanan-\nthapuram\nCentral Mail"
+    },
+    {
+      "trainNumber": "12243",
+      "origin": "MAS",
+      "destination": "CBE",
+      "classes": "EC,CC",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=2",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Shatabdi 86",
+      "columnName": "Chennai\nCoimbatore\nShatabdi\nExpress\nennai"
+    },
+    {
+      "trainNumber": "12673",
+      "origin": "MAS",
+      "destination": "CBE",
+      "classes": "1A,2A, 3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Che ran 86",
+      "columnName": "Chennai\nCoim-\nbatore\nCheran\nExpress"
+    },
+    {
+      "trainNumber": "12681",
+      "origin": "MAS",
+      "destination": "CBE",
+      "classes": "2A,3A\nSL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Exp 86",
+      "columnName": "Chennai\nCoim-\nbatore\nExpress"
+    },
+    {
+      "trainNumber": "16527",
+      "origin": "YPR",
+      "destination": "CAN",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Yesvantpur Kannur Exp 86",
+      "columnName": "Yes-\nvantpur\nKannur\nExpress"
+    },
+    {
+      "trainNumber": "11013",
+      "origin": "LTT",
+      "destination": "CBE",
+      "classes": "1A,2A,3A\nSL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Lokmanya Tilak (T) Coimbatore Exp 10,86",
+      "columnName": "Lokmanya\nTilak (T)\nCoimbatore\nExpress"
+    },
+    {
+      "trainNumber": "22815",
+      "origin": "BSP",
+      "destination": "ERS",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bilaspur Ernakulam Jn Exp 86,8,42",
+      "columnName": "Bilaspur\nErnakulam\nExpress\nNagercoil"
+    },
+    {
+      "trainNumber": "12626",
+      "origin": "NDLS",
+      "destination": "TVC",
+      "classes": "2A,3A SL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=6",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Thiruvananthapuram Central New Delhi Kerala 8,86",
+      "columnName": "New Delhi Thiruvananthapuram\nCentral\nKerala\nExpress\nChennai"
+    },
+    {
+      "trainNumber": "12690",
+      "origin": "NCJ",
+      "destination": "MAS",
+      "classes": "1A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Nagercoil Exp 69,86",
+      "columnName": "Kanniyaku-\nmari MGR\nChennai\nCentral\nExpress"
+    },
+    {
+      "trainNumber": "12674",
+      "origin": "CBE",
+      "destination": "MAS",
+      "classes": "1A,2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Che ran 86",
+      "columnName": "Coimbatore\nChennai Cher-\nan Express\nnai"
+    },
+    {
+      "trainNumber": "12682",
+      "origin": "CBE",
+      "destination": "MAS",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Exp 86",
+      "columnName": "Coimbatore\nChennai\nExpress\n6A"
+    },
+    {
+      "trainNumber": "22816",
+      "origin": "ERS",
+      "destination": "BSP",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=9",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Bilaspur Ernakulam Jn Exp 86,8,42",
+      "columnName": "Ernakulam\nBilaspur\nExpress"
+    },
+    {
+      "trainNumber": "16528",
+      "origin": "CAN",
+      "destination": "YPR",
+      "classes": "2A,3A SL,II",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Yesvantpur Kannur Exp 86",
+      "columnName": "Kannur\nYesvantpur\nExpress"
+    },
+    {
+      "trainNumber": "12680",
+      "origin": "CBE",
+      "destination": "MAS",
+      "classes": "CC 2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Intercity 86",
+      "columnName": "Coimbatore\nChennai\nIntercity\nExpress"
+    },
+    {
+      "trainNumber": "11014",
+      "origin": "CBE",
+      "destination": "LTT",
+      "classes": "1A,2A,3A SL,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "Lokmanya Tilak (T) Coimbatore Exp 10,86",
+      "columnName": "Coimbatore\nLokmanya\nTilak (T)\nExpress"
+    },
+    {
+      "trainNumber": "12676",
+      "origin": "CBE",
+      "destination": "MAS",
+      "classes": "CC 2S,II,P",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/86.pdf#page=11",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "indexEvidence": "MGR Chennai Central Coimbatore Kovai 86",
+      "columnName": "Coimbatore\nChennai\nKovai\nExpress\nMGR Chennai"
+    },
+    {
+      "trainNumber": "12427",
+      "trainName": "Rewa–Anand Vihar Terminal Express",
+      "category": "Express",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/6.pdf#page=3",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "REWA",
+      "destination": "ANVT",
+      "classes": "2A 3A SL",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "REWA",
+          "departure": "16.20"
+        },
+        {
+          "code": "STA",
+          "arrival": "17.15",
+          "departure": "17.25"
+        },
+        {
+          "code": "PRYJ",
+          "arrival": "21.00",
+          "departure": "21.05"
+        },
+        {
+          "code": "FTP",
+          "departure": "22.33",
+          "source": 1
+        },
+        {
+          "code": "CNB",
+          "arrival": "23.52",
+          "departure": "23.57",
+          "source": 1
+        },
+        {
+          "code": "ALJN",
+          "departure": "1@04.03",
+          "source": 1
+        },
+        {
+          "code": "GZB",
+          "departure": "1@06.03",
+          "source": 1
+        },
+        {
+          "code": "ANVT",
+          "arrival": "1@06.40",
+          "source": 1
+        }
+      ],
+      "additionalUrls": [
+        "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=9"
+      ]
+    },
+    {
+      "trainNumber": "12428",
+      "trainName": "Anand Vihar Terminal–Rewa Express",
+      "category": "Express",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/1.pdf#page=5",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "ANVT",
+      "destination": "REWA",
+      "classes": "2A 3A SL",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "ANVT",
+          "departure": "22.05"
+        },
+        {
+          "code": "GZB",
+          "departure": "22.33"
+        },
+        {
+          "code": "ALJN",
+          "departure": "23.40"
+        },
+        {
+          "code": "CNB",
+          "arrival": "1@03.15",
+          "departure": "1@03.20"
+        },
+        {
+          "code": "FTP",
+          "arrival": "1@04.15",
+          "departure": "1@04.17"
+        },
+        {
+          "code": "PRYJ",
+          "arrival": "1@06.10",
+          "departure": "1@06.15"
+        },
+        {
+          "code": "STA",
+          "arrival": "1@09.45",
+          "departure": "1@09.55",
+          "source": 1
+        },
+        {
+          "code": "REWA",
+          "arrival": "1@11.10",
+          "source": 1
+        }
+      ],
+      "additionalUrls": [
+        "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/6.pdf#page=6"
+      ]
+    },
+    {
+      "trainNumber": "15658",
+      "trainName": "Kamakhya–Delhi Brahmaputra Mail",
+      "category": "Mail",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/18.pdf#page=6",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "KYQ",
+      "destination": "DLI",
+      "classes": "2A 3A SL",
+      "days": "Daily",
+      "stops": [
+        {
+          "code": "KYQ",
+          "departure": "16.55"
+        },
+        {
+          "code": "RNY",
+          "departure": "17.25"
+        },
+        {
+          "code": "NBQ",
+          "arrival": "19.15"
+        },
+        {
+          "code": "NJP",
+          "arrival": "1@00.05",
+          "departure": "1@00.15"
+        },
+        {
+          "code": "KNE",
+          "departure": "1@01.25"
+        },
+        {
+          "code": "BOE",
+          "departure": "1@02.17"
+        },
+        {
+          "code": "MLDT",
+          "arrival": "1@04.25",
+          "departure": "1@04.35"
+        },
+        {
+          "code": "NFK",
+          "arrival": "1@05.07",
+          "departure": "1@05.09"
+        },
+        {
+          "code": "SBG",
+          "departure": "1@06.39"
+        },
+        {
+          "code": "BGP",
+          "departure": "1@08.26"
+        },
+        {
+          "code": "JMP",
+          "departure": "1@09.35"
+        },
+        {
+          "code": "PNBE",
+          "arrival": "1@12.43",
+          "departure": "1@12.50"
+        },
+        {
+          "code": "DDU",
+          "arrival": "1@16.25",
+          "departure": "1@16.35"
+        },
+        {
+          "code": "PRYJ",
+          "arrival": "1@19.00",
+          "departure": "1@19.10"
+        },
+        {
+          "code": "CNB",
+          "arrival": "1@21.30",
+          "departure": "1@21.35"
+        },
+        {
+          "code": "TDL",
+          "departure": "2@00.38"
+        },
+        {
+          "code": "ALJN",
+          "departure": "2@01.48"
+        },
+        {
+          "code": "DLI",
+          "arrival": "2@04.50"
+        }
+      ],
+      "replaces": {
+        "origin": "GHY",
+        "destination": "SDAH"
+      }
+    },
+    {
+      "trainNumber": "22962",
+      "trainName": "Ahmedabad–Mumbai Central Vande Bharat Express",
+      "category": "Vande Bharat",
+      "url": "https://rb.indianrailways.gov.in/uploads/directorate/coaching/TAG_2026/11.pdf#page=10",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "origin": "ADI",
+      "destination": "MMCT",
+      "classes": "EC CC",
+      "days": "Except Su",
+      "stops": [
+        {
+          "code": "ADI",
+          "departure": "06.05"
+        },
+        {
+          "code": "BRC",
+          "arrival": "06.55",
+          "departure": "06.58"
+        },
+        {
+          "code": "BVI",
+          "departure": "10.45"
+        },
+        {
+          "code": "MMCT",
+          "arrival": "11.45"
+        }
+      ]
+    }
+  ]
+}

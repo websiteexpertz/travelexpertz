@@ -94,12 +94,13 @@ export default function AboutPage() {
         <div style={{ maxWidth: "900px", margin: "0 auto" }}>
           <h1
             style={{
-              fontSize: "2.75rem",
+              fontSize: "clamp(1.75rem, 7vw, 2.75rem)",
               fontWeight: 800,
               color: "#1a1a2e",
               marginBottom: "1.5rem",
               letterSpacing: "-1px",
-              whiteSpace: "nowrap",
+              whiteSpace: "normal",
+              overflowWrap: "break-word",
             }}
           >
             {hero?.title || "About YatraExpertz"}

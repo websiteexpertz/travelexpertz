@@ -99,12 +99,13 @@ export default function LuxuryPage() {
           <h1
             style={{
               margin: "0 0 1rem",
-              fontSize: "2.25rem",
+              fontSize: "clamp(1.5rem, 6vw, 2.25rem)",
               fontWeight: 800,
               color: "#ffffff",
               textTransform: "uppercase",
               letterSpacing: "2px",
-              whiteSpace: "nowrap",
+              whiteSpace: "normal",
+              overflowWrap: "break-word",
             }}
           >
             Indulge in the Art of Fine Living.
@@ -130,6 +131,7 @@ export default function LuxuryPage() {
             display: "flex",
             gap: "1rem",
             justifyContent: "center",
+            flexWrap: "wrap",
           }}
         >
           {[
@@ -214,7 +216,8 @@ export default function LuxuryPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))",
+                gridTemplateColumns:
+                  "repeat(auto-fill, minmax(min(100%, 380px), 1fr))",
                 gap: "2rem",
               }}
             >

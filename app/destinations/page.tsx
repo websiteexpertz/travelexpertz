@@ -638,7 +638,7 @@ export default function DestinationsPage() {
               style={{
                 display: "grid",
                 gridTemplateColumns:
-                  "repeat(auto-fill, minmax(320px, 1fr))",
+                  "repeat(auto-fill, minmax(min(100%, 320px), 1fr))",
                 gap: "28px",
               }}
             >
@@ -659,7 +659,7 @@ export default function DestinationsPage() {
               style={{
                 display: "grid",
                 gridTemplateColumns:
-                  "repeat(auto-fill, minmax(320px, 1fr))",
+                  "repeat(auto-fill, minmax(min(100%, 320px), 1fr))",
                 gap: "28px",
               }}
             >

@@ -151,7 +151,7 @@ export default function AdminBlogsPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
             gap: "1.5rem",
           }}
         >
@@ -476,7 +476,7 @@ function AddBlogForm({ onSuccess }: { onSuccess: () => void }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 120px), 1fr))",
             gap: "0.75rem",
             marginBottom: "0.5rem",
           }}
