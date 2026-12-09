@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getUserFromRequest } from "@/lib/middleware/auth";
+import { resolveCabBookingUser } from "@/lib/cab-booking-access";
 import { calculateCabRoute } from "@/lib/cabRoute";
 
 const MAX_BOOKING_DAYS_AHEAD = 365;
@@ -9,6 +9,64 @@ const ROOF_CARRIER_FARE = 209;
 
 function isValidText(value: unknown, maximumLength: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.trim().length <= maximumLength;
+}
+
+export async function GET(request: NextRequest) {
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id || !ObjectId.isValid(id)) {
+    return NextResponse.json({ error: "A valid booking ID is required." }, { status: 400 });
+  }
+
+  try {
+    const db = await getDb();
+    const booking = await db.collection("cabBookings").findOne({
+      _id: new ObjectId(id),
+    });
+    if (!booking) {
+      return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      booking: {
+        _id: booking._id.toString(),
+        bookingReference: booking.bookingReference,
+        status: booking.status,
+        paymentStatus: booking.paymentStatus || "unpaid",
+        tripType: booking.tripType,
+        vehicleModel: booking.vehicleModel,
+        vehicleCategory: booking.vehicleCategory,
+        vehicleFuelType: booking.vehicleFuelType || "",
+        vehicleColor: booking.vehicleColor || "",
+        pickupLocation: booking.pickupLocation,
+        dropoffLocation: booking.dropoffLocation,
+        stops: booking.stops || [],
+        pickupAt: booking.pickupAt,
+        returnAt: booking.returnAt || null,
+        rentalPackage: booking.rentalPackage || "",
+        passengers: booking.passengers,
+        luggage: booking.luggage,
+        distanceKm: booking.distanceKm,
+        fareBase: booking.fareBase,
+        farePerKm: booking.farePerKm,
+        driverAllowance: booking.driverAllowance || 0,
+        roofCarrierFare: booking.roofCarrierFare || 0,
+        governmentTax: booking.governmentTax,
+        governmentTaxPercent: booking.governmentTaxPercent,
+        estimatedFare: booking.estimatedFare,
+        fareCurrency: booking.fareCurrency || "INR",
+        fullName: booking.fullName,
+        email: booking.email,
+        phone: booking.phone,
+        pickupAddress: booking.pickupAddress || "",
+        dropAddress: booking.dropAddress || "",
+        specialRequests: booking.specialRequests || "",
+        createdAt: booking.createdAt,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching cab booking:", error);
+    return NextResponse.json({ error: "Could not load this booking." }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -39,8 +97,11 @@ export async function POST(request: NextRequest) {
     if (!Number.isInteger(luggage) || luggage < 0 || luggage > 20) {
       return NextResponse.json({ error: "Luggage count must be between 0 and 20." }, { status: 400 });
     }
-    if (!["one-way", "round-trip", "airport-transfer"].includes(body.tripType)) {
-      return NextResponse.json({ error: "Choose one-way, round trip, or airport transfer." }, { status: 400 });
+    if (!["one-way", "round-trip", "airport-transfer", "hourly-rental"].includes(body.tripType)) {
+      return NextResponse.json({ error: "Choose a valid trip type." }, { status: 400 });
+    }
+    if (body.tripType === "hourly-rental" && !isValidText(body.rentalPackage, 40)) {
+      return NextResponse.json({ error: "Choose a valid rental package." }, { status: 400 });
     }
     const stops = body.stops ?? [];
     if (
@@ -149,7 +210,9 @@ export async function POST(request: NextRequest) {
       );
     }
     const bookingReference = `CAB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-    const authenticatedUser = getUserFromRequest(request);
+    // Recognise both traveller and owner sessions so the booking stays linked
+    // to the account that created it ("login is login").
+    const { user: authenticatedUser } = await resolveCabBookingUser(request);
 
     const booking = {
       bookingReference,
@@ -187,6 +250,15 @@ export async function POST(request: NextRequest) {
       fullName: body.fullName.trim(),
       phone: body.phone.trim(),
       email,
+      pickupAddress: isValidText(body.pickupAddress, 500) ? body.pickupAddress.trim() : "",
+      dropAddress: isValidText(body.dropAddress, 500) ? body.dropAddress.trim() : "",
+      specialRequests: isValidText(body.specialRequests, 1000)
+        ? body.specialRequests.trim()
+        : "",
+      rentalPackage:
+        body.tripType === "hourly-rental" && isValidText(body.rentalPackage, 40)
+          ? body.rentalPackage.trim()
+          : "",
       notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) : "",
       ...(authenticatedUser?.userId && ObjectId.isValid(authenticatedUser.userId)
         ? { userId: new ObjectId(authenticatedUser.userId) }

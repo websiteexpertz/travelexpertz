@@ -1,24 +1,22 @@
-type PhotonFeature = {
-  properties?: {
-    name?: string;
-    locality?: string;
-    district?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-  };
-  geometry?: {
-    coordinates?: [number, number];
-  };
-};
-
 type Coordinates = {
   longitude: number;
   latitude: number;
 };
 
-type PhotonSearchResult = {
-  features?: PhotonFeature[];
+type NominatimResult = {
+  lat?: string;
+  lon?: string;
+  display_name?: string;
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    municipality?: string;
+    county?: string;
+    state?: string;
+    country?: string;
+    country_code?: string;
+  };
 };
 
 type OsrmRouteResult = {
@@ -44,20 +42,21 @@ function getLocationWords(value: string) {
 }
 
 async function geocodeLocation(query: string): Promise<Coordinates> {
-  const url = new URL("https://photon.komoot.io/api/");
+  const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("q", query);
+  url.searchParams.set("format", "jsonv2");
   url.searchParams.set("limit", "10");
-  url.searchParams.set("lang", "en");
-  url.searchParams.set("lat", "22.5");
-  url.searchParams.set("lon", "79");
-  url.searchParams.set("zoom", "4");
-  url.searchParams.set("bbox", "68.1,6.5,97.4,37.1");
+  url.searchParams.set("countrycodes", "in");
+  url.searchParams.set("addressdetails", "1");
 
   let response: Response;
   try {
     response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(6000),
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "YatraExpertz/1.0 (cab booking route lookup)",
+      },
+      signal: AbortSignal.timeout(8000),
       next: { revalidate: 300 },
     });
   } catch {
@@ -67,41 +66,27 @@ async function geocodeLocation(query: string): Promise<Coordinates> {
     throw new Error("Location lookup is temporarily unavailable.");
   }
 
-  const data = (await response.json()) as PhotonSearchResult;
+  const results = (await response.json()) as NominatimResult[];
   const queryWords = getLocationWords(query).filter(
     (word) => word.length > 1 && !/^\d+$/.test(word),
   );
-  const candidates = (data.features ?? [])
-    .filter((feature) => {
-      const country = feature.properties?.country?.toLocaleLowerCase();
-      const coordinates = feature.geometry?.coordinates;
-      return (
-        country === "india" &&
-        Array.isArray(coordinates) &&
-        Number.isFinite(coordinates[0]) &&
-        Number.isFinite(coordinates[1])
-      );
-    })
-    .map((feature, index) => {
-      const properties = feature.properties!;
-      const primaryWords = getLocationWords(
-        [
-          properties.name,
-          properties.locality,
-          properties.city,
-          properties.district,
-        ]
-          .filter(Boolean)
-          .join(", "),
-      );
+  const candidates = results
+    .filter(
+      (result) =>
+        result.address?.country_code === "in" &&
+        Number.isFinite(Number(result.lat)) &&
+        Number.isFinite(Number(result.lon)),
+    )
+    .map((result, index) => {
       const contextWords = getLocationWords(
         [
-          properties.name,
-          properties.locality,
-          properties.city,
-          properties.district,
-          properties.state,
-          properties.country,
+          result.display_name,
+          result.address?.city,
+          result.address?.town,
+          result.address?.village,
+          result.address?.municipality,
+          result.address?.county,
+          result.address?.state,
         ]
           .filter(Boolean)
           .join(", "),
@@ -115,33 +100,23 @@ async function geocodeLocation(query: string): Promise<Coordinates> {
         );
         if (!matchingWord) return total + 100;
         if (matchingWord === word) return total;
-        if (primaryWords.includes(matchingWord)) return total + 1;
-        return total + 2;
+        return total + 1;
       }, 0);
-      const hasPrimaryMatch = queryWords.some((word) =>
-        primaryWords.some(
-          (candidateWord) =>
-            candidateWord === word ||
-            candidateWord.startsWith(word) ||
-            candidateWord.includes(word),
-        ),
-      );
-      return { feature, index, score, hasPrimaryMatch };
+      return { result, index, score };
     })
     .filter(
-      ({ score, hasPrimaryMatch }) =>
-        score < 100 && hasPrimaryMatch && queryWords.length > 0,
+      ({ score }) => score < 100 && queryWords.length > 0,
     )
     .sort((first, second) => first.score - second.score || first.index - second.index);
 
-  const coordinates = candidates[0]?.feature.geometry?.coordinates;
-  if (!coordinates) {
+  const best = candidates[0]?.result;
+  if (!best) {
     throw new Error(
       `Could not find a routable location for "${query}". Choose a suggested location and try again.`,
     );
   }
 
-  return { longitude: coordinates[0], latitude: coordinates[1] };
+  return { longitude: Number(best.lon), latitude: Number(best.lat) };
 }
 
 export async function calculateCabRoute(
