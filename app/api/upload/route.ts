@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGridFSBucket } from "@/lib/db";
 import { Readable } from "stream";
+import {
+  isCloudinaryConfigured,
+  uploadToCloudinary,
+} from "@/lib/services/cloudinary";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,10 +22,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 1. Reuse shared MongoDB connection pool
-    const bucket = await getGridFSBucket("uploads");
+    const useCloudinary = isCloudinaryConfigured();
 
-    // 2. Upload each file concurrently to GridFS with streaming
+    // Upload each file concurrently
     const uploadedFiles = await Promise.all(
       files.map(async (file) => {
         const timestamp = Date.now();
@@ -31,6 +34,19 @@ export async function POST(request: NextRequest) {
           .replace(/\s+/g, "-")
           .replace(/[^a-z0-9.-]/g, "");
         const filename = `${timestamp}-${randomStr}-${safeName}`;
+
+        if (useCloudinary) {
+          // Cloudinary path: buffer the file and push to CDN storage
+          const buffer = Buffer.from(await file.arrayBuffer());
+          const result = await uploadToCloudinary(buffer, {
+            folder: "yatraexpertz/uploads",
+            tags: ["user-upload"],
+          });
+          return { url: result.url, fileId: result.publicId };
+        }
+
+        // Fallback: legacy GridFS "uploads" bucket
+        const bucket = await getGridFSBucket("uploads");
 
         const uploadStream = bucket.openUploadStream(filename, {
           metadata: {
@@ -48,7 +64,9 @@ export async function POST(request: NextRequest) {
           // Pipe directly from Web ReadableStream without buffering full file into memory
           if (typeof file.stream === "function") {
             try {
-              const nodeStream = Readable.fromWeb(file.stream() as any);
+              const nodeStream = Readable.fromWeb(
+                file.stream() as unknown as Parameters<typeof Readable.fromWeb>[0]
+              );
               nodeStream.pipe(uploadStream);
               return;
             } catch {

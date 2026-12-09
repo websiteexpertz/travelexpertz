@@ -655,9 +655,7 @@ export default function AdminBookings() {
                         </div>
                       ))}
                       <div style={{ display: "flex", justifyContent: "space-between", marginTop: "0.35rem" }}>
-                        <span>Taxes{selectedBooking.pricing.taxBreakdown?.components?.length
-                          ? ` (${selectedBooking.pricing.taxBreakdown.components.map((c) => `${c.rate}%`).join(" + ")})`
-                          : ""}</span>
+                        <span>Taxes &amp; Fees</span>
                         <span>₹{Number(selectedBooking.pricing.taxes ?? selectedBooking.taxes ?? 0).toLocaleString("en-IN")}</span>
                       </div>
                       {Number(selectedBooking.pricing.platformFee ?? selectedBooking.platformFee ?? 0) > 0 && (
