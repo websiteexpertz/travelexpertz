@@ -12,6 +12,7 @@ export type BookingIntentInput = {
   checkOut: string;
   rooms: number;
   guests: number;
+  roomItems?: Array<{ roomId: string; roomCount: number }>;
   paymentOption?: "full" | "commission";
   guestDetails?: {
     name?: string;

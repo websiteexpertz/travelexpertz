@@ -991,7 +991,7 @@ export default function Homestays() {
                                 <strong style={{ display: "block", fontSize: "1.25rem", color: "#0a66c2" }}>
                                   {formatInr(homestay.price)}
                                 </strong>
-                                <small style={{ color: "#6b7280" }}>+ taxes</small>
+                                <small style={{ color: "#6b7280" }}>+ applicable taxes &amp; charges</small>
                               </>
                             )}
                           </div>

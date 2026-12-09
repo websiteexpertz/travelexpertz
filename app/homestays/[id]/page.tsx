@@ -109,6 +109,8 @@ export default function HomestayDetailPage() {
   // Booking Mode: "homestay" (default) or "room"
   const [bookingMode, setBookingMode] = useState<"homestay" | "room">("homestay");
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  // Multi-room-category selection: roomId -> number of rooms of that category.
+  const [roomQuantities, setRoomQuantities] = useState<Record<string, number>>({});
 
   // Favorites & Share State
   const [isSaved, setIsSaved] = useState(false);
@@ -183,13 +185,27 @@ export default function HomestayDetailPage() {
             const availableRooms = Array.isArray(data.rooms) ? data.rooms : [];
             if (availableRooms.length > 0) {
               setBookingMode("room");
-              setSelectedRoomId(
-                queryRoomId ||
-                  String(availableRooms[0].id || availableRooms[0]._id || availableRooms[0].roomId || ""),
+              const matchedRoom = queryRoomId
+                ? availableRooms.find((r: any) =>
+                    [r.id, r._id, r.roomId].some(
+                      (value) => value != null && String(value) === queryRoomId,
+                    ),
+                  )
+                : null;
+              const defaultRoom = matchedRoom || availableRooms[0];
+              const defaultRoomId = String(
+                defaultRoom.id ?? defaultRoom._id ?? defaultRoom.roomId ?? "",
+              );
+              setSelectedRoomId(defaultRoomId || null);
+              setRoomQuantities((current) =>
+                Object.keys(current).length > 0 || !defaultRoomId
+                  ? current
+                  : { [defaultRoomId]: 1 },
               );
             } else {
               setBookingMode("homestay");
               setSelectedRoomId(null);
+              setRoomQuantities({});
             }
             if (!searchParams.get("guests") && availableRooms[0]?.maxGuests) {
               setGuestCount(data.rooms[0].maxGuests);
@@ -224,6 +240,17 @@ export default function HomestayDetailPage() {
         setBookingMode(quote.selection.roomId === "__property__" ? "homestay" : "room");
         setSelectedRoomId(
           quote.selection.roomId === "__property__" ? null : quote.selection.roomId,
+        );
+        const restoredItems =
+          quote.selection.roomItems && quote.selection.roomItems.length > 0
+            ? quote.selection.roomItems
+            : quote.selection.roomId && quote.selection.roomId !== "__property__"
+              ? [{ roomId: quote.selection.roomId, roomCount: quote.selection.rooms }]
+              : [];
+        setRoomQuantities(
+          Object.fromEntries(
+            restoredItems.map((item: any) => [String(item.roomId), item.roomCount]),
+          ),
         );
         setInquiryName(quote.guestDetails.name || "");
         setInquiryEmail(quote.guestDetails.email || "");
@@ -394,6 +421,55 @@ export default function HomestayDetailPage() {
     return null;
   }, [bookingMode, selectedRoomId, roomsList]);
 
+  // Selected room categories with quantities (multi-category aware).
+  const selectedRoomEntries = useMemo(
+    () =>
+      roomsList
+        .map((room: any) => ({
+          room,
+          roomId: String(room.id),
+          count: roomQuantities[String(room.id)] || 0,
+        }))
+        .filter((entry: any) => entry.count > 0),
+    [roomsList, roomQuantities],
+  );
+  const totalSelectedRooms = selectedRoomEntries.reduce(
+    (sum: number, entry: any) => sum + entry.count,
+    0,
+  );
+
+  const applyRoomQuantities = (next: Record<string, number>) => {
+    setRoomQuantities(next);
+    const remaining = Object.keys(next);
+    if (remaining.length === 0) {
+      setBookingMode("homestay");
+      setSelectedRoomId(null);
+    } else {
+      setBookingMode("room");
+      setSelectedRoomId((current) =>
+        current && next[current] ? current : remaining[0],
+      );
+    }
+  };
+
+  const toggleRoomSelection = (room: any) => {
+    const key = String(room.id);
+    const next = { ...roomQuantities };
+    if (next[key]) delete next[key];
+    else next[key] = 1;
+    applyRoomQuantities(next);
+  };
+
+  const adjustRoomQuantity = (room: any, delta: number) => {
+    const key = String(room.id);
+    const maxCount = Math.min(10, Math.max(1, room.availabilityCount || 10));
+    const nextCount = Math.min(
+      maxCount,
+      Math.max(1, (roomQuantities[key] || 1) + delta),
+    );
+    applyRoomQuantities({ ...roomQuantities, [key]: nextCount });
+  };
+
   // Active nightly rate: homestay base rate by default, or room price when booking a specific room
   const currentNightlyRate = activeRoom ? activeRoom.price : baseNightlyRate;
 
@@ -413,8 +489,16 @@ export default function HomestayDetailPage() {
       setBookingError("Enter your name, email address, and mobile number.");
       return;
     }
-    const roomId = bookingMode === "room" ? activeRoom?.id : "__property__";
-    if (!roomId) {
+    const roomItems =
+      bookingMode === "room"
+        ? selectedRoomEntries.map((entry: any) => ({
+            roomId: entry.roomId,
+            roomCount: entry.count,
+          }))
+        : undefined;
+    const roomId =
+      bookingMode === "room" ? roomItems?.[0]?.roomId || activeRoom?.id : "__property__";
+    if (!roomId || (bookingMode === "room" && (!roomItems || roomItems.length === 0))) {
       setBookingError("Select an available room before continuing.");
       return;
     }
@@ -438,7 +522,8 @@ export default function HomestayDetailPage() {
         roomId,
         checkIn,
         checkOut,
-        rooms: 1,
+        rooms: bookingMode === "room" ? totalSelectedRooms : 1,
+        roomItems,
         guests: guestCount,
         paymentOption: "full",
         guestDetails: {
@@ -1531,6 +1616,7 @@ export default function HomestayDetailPage() {
                   onClick={() => {
                     setBookingMode("homestay");
                     setSelectedRoomId(null);
+                    setRoomQuantities({});
                     const el = document.getElementById("sidebar-booking");
                     if (el) el.scrollIntoView({ behavior: "smooth" });
                   }}
@@ -1561,7 +1647,8 @@ export default function HomestayDetailPage() {
             {/* 3 INDIVIDUAL ROOM CATEGORY CARDS */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               {roomsList.map((room: any) => {
-                const isSelected = bookingMode === "room" && selectedRoomId === room.id;
+                const roomQty = roomQuantities[String(room.id)] || 0;
+                const isSelected = bookingMode === "room" && roomQty > 0;
                 const roomDeal = getRoomDealDisplay(homestay?.activeDeals, room.id, room.price);
                 const discountPct = roomDeal
                   ? Math.round((roomDeal.savingsPerNight / roomDeal.originalPrice) * 100)
@@ -1822,33 +1909,89 @@ export default function HomestayDetailPage() {
                                     ? `${room.availabilityCount} available`
                                     : "Availability is checked during booking review"}
                                 </p>
+                                <p style={{ margin: "0.15rem 0 0", fontSize: "0.72rem", color: "#94a3b8" }}>
+                                  + applicable taxes &amp; charges
+                                </p>
                               </>
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBookingMode("room");
-                              setSelectedRoomId(room.id);
-                              const el = document.getElementById("sidebar-booking");
-                              if (el) el.scrollIntoView({ behavior: "smooth" });
-                            }}
-                            style={{
-                              background: isSelected ? "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)" : "#ffffff",
-                              color: isSelected ? "#ffffff" : "#0066cc",
-                              padding: "0.6rem 1.4rem",
-                              borderRadius: "8px",
-                              border: "1.5px solid #0066cc",
-                              fontWeight: 700,
-                              fontSize: "0.875rem",
-                              cursor: "pointer",
-                              boxShadow: isSelected ? "0 2px 8px rgba(0, 102, 204, 0.25)" : "none",
-                              transition: "all 0.15s ease",
-                            }}
-                          >
-                            {isSelected ? "Selected ✔" : "Select Room Only"}
-                          </button>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+                            {isSelected && (
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "0.4rem",
+                                  background: "#ffffff",
+                                  border: "1.5px solid #cbd5e1",
+                                  borderRadius: "8px",
+                                  padding: "0.3rem 0.5rem",
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={`Decrease ${room.type} rooms`}
+                                  onClick={() => adjustRoomQuantity(room, -1)}
+                                  style={{
+                                    width: "24px",
+                                    height: "24px",
+                                    borderRadius: "6px",
+                                    border: "1px solid #cbd5e1",
+                                    background: "#f8fafc",
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    lineHeight: 1,
+                                  }}
+                                >
+                                  −
+                                </button>
+                                <span style={{ fontWeight: 800, fontSize: "0.9rem", minWidth: "1.25rem", textAlign: "center" }}>
+                                  {roomQty}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label={`Increase ${room.type} rooms`}
+                                  onClick={() => adjustRoomQuantity(room, 1)}
+                                  style={{
+                                    width: "24px",
+                                    height: "24px",
+                                    borderRadius: "6px",
+                                    border: "1px solid #cbd5e1",
+                                    background: "#f8fafc",
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    lineHeight: 1,
+                                  }}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleRoomSelection(room);
+                                const el = document.getElementById("sidebar-booking");
+                                if (el) el.scrollIntoView({ behavior: "smooth" });
+                              }}
+                              style={{
+                                background: isSelected ? "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)" : "#ffffff",
+                                color: isSelected ? "#ffffff" : "#0066cc",
+                                padding: "0.6rem 1.4rem",
+                                borderRadius: "8px",
+                                border: "1.5px solid #0066cc",
+                                fontWeight: 700,
+                                fontSize: "0.875rem",
+                                cursor: "pointer",
+                                boxShadow: isSelected ? "0 2px 8px rgba(0, 102, 204, 0.25)" : "none",
+                                transition: "all 0.15s ease",
+                              }}
+                            >
+                              {isSelected ? `✓ Added (${roomQty})` : "Select Room Only"}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -2065,6 +2208,11 @@ export default function HomestayDetailPage() {
                   </span>
                   {currentNightlyRate > 0 && <span style={{ fontSize: "0.85rem", color: "#64748b" }}>/ night</span>}
                 </div>
+                {currentNightlyRate > 0 && (
+                  <p style={{ margin: "0.2rem 0 0", fontSize: "0.72rem", color: "#94a3b8" }}>
+                    + applicable taxes &amp; charges
+                  </p>
+                )}
               </div>
 
               {currentNightlyRate > 0 && <span
@@ -2111,7 +2259,11 @@ export default function HomestayDetailPage() {
               <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }} className="truncate pr-2">
                 {bookingMode === "room" ? <DoorOpen className="w-4 h-4 text-[#0066cc] shrink-0" /> : <Home className="w-4 h-4 text-[#0066cc] shrink-0" />}
                 <span className="truncate">
-                  {bookingMode === "room" ? `Room: ${activeRoom?.type}` : `Entire Homestay (${propertyTitle})`}
+                  {bookingMode === "room"
+                    ? selectedRoomEntries.length > 1
+                      ? `Rooms: ${selectedRoomEntries.length} categories (${totalSelectedRooms} rooms)`
+                      : `Room: ${activeRoom?.type}`
+                    : `Entire Homestay (${propertyTitle})`}
                 </span>
               </div>
               <button
@@ -2120,6 +2272,7 @@ export default function HomestayDetailPage() {
                   if (bookingMode === "room") {
                     setBookingMode("homestay");
                     setSelectedRoomId(null);
+                    setRoomQuantities({});
                   } else {
                     scrollToSection("rooms");
                   }
@@ -2586,8 +2739,11 @@ export default function HomestayDetailPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setBookingMode("room");
-                  setSelectedRoomId(roomForDetails.id);
+                  applyRoomQuantities({
+                    ...roomQuantities,
+                    [String(roomForDetails.id)]:
+                      roomQuantities[String(roomForDetails.id)] || 1,
+                  });
                   setRoomForDetails(null);
                   const el = document.getElementById("sidebar-booking");
                   if (el) el.scrollIntoView({ behavior: "smooth" });

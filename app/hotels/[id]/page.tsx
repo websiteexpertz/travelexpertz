@@ -132,6 +132,8 @@ export default function HotelDetails() {
   const [paymentOption, setPaymentOption] = useState<"full" | "commission">("full");
   const [processingPayment, setProcessingPayment] = useState(false);
   const [selectedRoomForBooking, setSelectedRoomForBooking] = useState<Room | null>(null);
+  // Multi-room-category selection: roomId -> number of rooms of that category.
+  const [roomQuantities, setRoomQuantities] = useState<Record<string, number>>({});
   const [roomForDetails, setRoomForDetails] = useState<Room | null>(null);
   const [similarHotels, setSimilarHotels] = useState<any[]>([]);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -165,6 +167,20 @@ export default function HotelDetails() {
         });
         setPaymentOption(quote.paymentOption);
         setShowBookingForm(true);
+        const restoredItems =
+          quote.selection.roomItems && quote.selection.roomItems.length > 0
+            ? quote.selection.roomItems
+            : quote.selection.roomId
+              ? [{ roomId: quote.selection.roomId, roomCount: quote.selection.rooms }]
+              : [];
+        setRoomQuantities(
+          Object.fromEntries(
+            restoredItems.map((item: { roomId: string; roomCount: number }) => [
+              String(item.roomId),
+              item.roomCount,
+            ]),
+          ),
+        );
         setSelectedRoomForBooking(
           hotel?.rooms?.find((room) => String(room.id) === quote.selection.roomId) || null,
         );
@@ -187,6 +203,11 @@ export default function HotelDetails() {
     if (roomId && hotel?.rooms) {
       setSelectedRoomForBooking(
         hotel.rooms.find((room) => String(room.id) === roomId) || null,
+      );
+      setRoomQuantities((current) =>
+        Object.keys(current).length > 0
+          ? current
+          : { [String(roomId)]: Math.max(1, bookingDetails.rooms || 1) },
       );
     }
   }, [hotel?.rooms, searchParams]);
@@ -241,6 +262,16 @@ export default function HotelDetails() {
           // Default select first available room
           if (data.rooms && data.rooms.length > 0) {
             setSelectedRoomForBooking(data.rooms[0]);
+            setRoomQuantities((current) =>
+              Object.keys(current).length > 0
+                ? current
+                : {
+                    [String(data.rooms[0].id)]: Math.min(
+                      10,
+                      Math.max(1, bookingDetails.rooms || 1),
+                    ),
+                  },
+            );
           }
         }
       } catch (error) {
@@ -335,6 +366,42 @@ export default function HotelDetails() {
   const baseRoomPrice = Number(activeRoom?.price || 0);
   const originalRoomPrice = Number(activeRoom?.originalPrice || 0);
 
+  // Selected room categories with their quantities (multi-category aware).
+  const selectedRoomEntries = (hotel?.rooms || [])
+    .map((room) => ({
+      room,
+      roomId: String(room.id),
+      count: roomQuantities[String(room.id)] || 0,
+    }))
+    .filter((entry) => entry.count > 0);
+  const totalSelectedRooms = selectedRoomEntries.reduce(
+    (sum, entry) => sum + entry.count,
+    0,
+  );
+
+  const applyRoomQuantities = (next: Record<string, number>, primary?: Room | null) => {
+    setRoomQuantities(next);
+    if (primary) setSelectedRoomForBooking(primary);
+  };
+
+  const toggleRoomForBooking = (room: Room) => {
+    const key = String(room.id);
+    const next = { ...roomQuantities };
+    if (next[key]) delete next[key];
+    else next[key] = 1;
+    applyRoomQuantities(next, room);
+  };
+
+  const adjustRoomQuantity = (room: Room, delta: number) => {
+    const key = String(room.id);
+    const maxCount = Math.min(10, Math.max(1, room.availability || 10));
+    const nextCount = Math.min(
+      maxCount,
+      Math.max(1, (roomQuantities[key] || 1) + delta),
+    );
+    applyRoomQuantities({ ...roomQuantities, [key]: nextCount }, room);
+  };
+
   // 5. Scroll to section
   const scrollToSection = (sectionId: string) => {
     setActiveTab(sectionId);
@@ -348,8 +415,8 @@ export default function HotelDetails() {
 
   // 6. Start a server-quoted booking review before payment.
   const handleConfirmBooking = async () => {
-    if (!activeRoom) {
-      alert("Please select a room first");
+    if (selectedRoomEntries.length === 0) {
+      alert("Please select at least one room category");
       scrollToSection("rooms");
       return;
     }
@@ -398,10 +465,14 @@ export default function HotelDetails() {
       const prepared = await createBookingIntent({
         propertyType: "hotel",
         propertyId: hotelId,
-        roomId: activeRoom.id,
+        roomId: selectedRoomEntries[0].roomId,
         checkIn: bookingDetails.checkIn,
         checkOut: bookingDetails.checkOut,
-        rooms: bookingDetails.rooms,
+        rooms: totalSelectedRooms,
+        roomItems: selectedRoomEntries.map((entry) => ({
+          roomId: entry.roomId,
+          roomCount: entry.count,
+        })),
         guests: bookingDetails.guests,
         paymentOption,
         guestDetails: {
@@ -1054,7 +1125,8 @@ export default function HotelDetails() {
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               {hotel.rooms && hotel.rooms.length > 0 ? (
                 hotel.rooms.map((room) => {
-                  const isSelected = selectedRoomForBooking?.id === room.id;
+                  const roomQty = roomQuantities[String(room.id)] || 0;
+                  const isSelected = roomQty > 0;
                   const roomDeal = getRoomDealDisplay(hotel.activeDeals, room.id, room.price);
                   const discountPct = roomDeal
                     ? Math.round((roomDeal.savingsPerNight / roomDeal.originalPrice) * 100)
@@ -1286,29 +1358,83 @@ export default function HotelDetails() {
                               )}
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedRoomForBooking(room);
-                                scrollToSection("sidebar-booking");
-                              }}
-                              style={{
-                                background: isSelected
-                                  ? "#15803d"
-                                  : "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
-                                color: "#ffffff",
-                                padding: "0.65rem 1.4rem",
-                                borderRadius: "8px",
-                                border: "none",
-                                fontWeight: 700,
-                                fontSize: "0.9rem",
-                                cursor: "pointer",
-                                boxShadow: "0 2px 8px rgba(0, 102, 204, 0.25)",
-                                transition: "all 0.15s ease",
-                              }}
-                            >
-                              {isSelected ? "Room Selected" : "SELECT ROOM"}
-                            </button>
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                              {isSelected && (
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "0.4rem",
+                                    background: "#ffffff",
+                                    border: "1.5px solid #cbd5e1",
+                                    borderRadius: "8px",
+                                    padding: "0.3rem 0.5rem",
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    aria-label={`Decrease ${room.type} rooms`}
+                                    onClick={() => adjustRoomQuantity(room, -1)}
+                                    style={{
+                                      width: "24px",
+                                      height: "24px",
+                                      borderRadius: "6px",
+                                      border: "1px solid #cbd5e1",
+                                      background: "#f8fafc",
+                                      fontWeight: 700,
+                                      cursor: "pointer",
+                                      lineHeight: 1,
+                                    }}
+                                  >
+                                    −
+                                  </button>
+                                  <span style={{ fontWeight: 800, fontSize: "0.9rem", minWidth: "1.25rem", textAlign: "center" }}>
+                                    {roomQty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Increase ${room.type} rooms`}
+                                    onClick={() => adjustRoomQuantity(room, 1)}
+                                    style={{
+                                      width: "24px",
+                                      height: "24px",
+                                      borderRadius: "6px",
+                                      border: "1px solid #cbd5e1",
+                                      background: "#f8fafc",
+                                      fontWeight: 700,
+                                      cursor: "pointer",
+                                      lineHeight: 1,
+                                    }}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  toggleRoomForBooking(room);
+                                  scrollToSection("sidebar-booking");
+                                }}
+                                style={{
+                                  background: isSelected
+                                    ? "#15803d"
+                                    : "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
+                                  color: "#ffffff",
+                                  padding: "0.65rem 1.4rem",
+                                  borderRadius: "8px",
+                                  border: "none",
+                                  fontWeight: 700,
+                                  fontSize: "0.9rem",
+                                  cursor: "pointer",
+                                  boxShadow: "0 2px 8px rgba(0, 102, 204, 0.25)",
+                                  transition: "all 0.15s ease",
+                                }}
+                              >
+                                {isSelected ? `✓ Added (${roomQty})` : "SELECT ROOM"}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1704,22 +1830,57 @@ export default function HotelDetails() {
                 <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#475569", marginBottom: "0.25rem", textTransform: "uppercase" }}>
                   Rooms
                 </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="10"
-                  value={bookingDetails.rooms}
-                  onChange={(e) => setBookingDetails({ ...bookingDetails, rooms: parseInt(e.target.value) || 1 })}
-                  style={{
-                    width: "100%",
-                    padding: "0.55rem 0.65rem",
-                    borderRadius: "8px",
-                    border: "1.5px solid #cbd5e1",
-                    fontSize: "0.875rem",
-                    fontWeight: 600,
-                    boxSizing: "border-box",
-                  }}
-                />
+                {selectedRoomEntries.length > 1 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                    {selectedRoomEntries.map((entry) => (
+                      <div
+                        key={entry.roomId}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          background: "#f8fafc",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: "8px",
+                          padding: "0.4rem 0.6rem",
+                          fontSize: "0.8rem",
+                          fontWeight: 600,
+                          color: "#0f172a",
+                        }}
+                      >
+                        <span className="truncate" style={{ maxWidth: "65%" }}>{entry.room.type}</span>
+                        <span>× {entry.count}</span>
+                      </div>
+                    ))}
+                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                      Adjust quantities on each room card.
+                    </span>
+                  </div>
+                ) : (
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    value={bookingDetails.rooms}
+                    onChange={(e) => {
+                      const value = Math.min(10, Math.max(1, parseInt(e.target.value) || 1));
+                      setBookingDetails({ ...bookingDetails, rooms: value });
+                      const onlyEntry = selectedRoomEntries[0];
+                      if (onlyEntry) {
+                        setRoomQuantities({ [onlyEntry.roomId]: value });
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem 0.65rem",
+                      borderRadius: "8px",
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: "0.875rem",
+                      fontWeight: 600,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                )}
               </div>
 
               <div>

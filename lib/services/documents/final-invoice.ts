@@ -140,8 +140,35 @@ export async function generateInvoicePdf(
       const paid = data.paidAmount || 0;
       const balance = data.outstandingAmount || 0;
 
-      drawRow(`Room Accommodation Charges - ${data.roomCategory || "Standard"} (${data.nightsCount || 1} nights)`, formatCurrency(roomCharges));
-      drawRow("Taxes & Service Fees", formatCurrency(tax));
+      const pb = data.priceBreakup;
+      if (pb && pb.roomCharges.length > 0) {
+        for (const charge of pb.roomCharges) {
+          drawRow(
+            `Room Charges - ${charge.name} (${formatCurrency(charge.nightlyRate)} x ${charge.roomCount} Room${charge.roomCount > 1 ? "s" : ""} x ${charge.nights} Night${charge.nights > 1 ? "s" : ""})`,
+            formatCurrency(charge.amount)
+          );
+        }
+        drawRow("Accommodation Base Amount", formatCurrency(pb.accommodation));
+        if (pb.taxComponents.length > 0) {
+          for (const component of pb.taxComponents) {
+            drawRow(
+              `${component.label} (${component.rate}%)`,
+              formatCurrency(component.taxAmount)
+            );
+          }
+        } else if (pb.taxes > 0) {
+          drawRow("Accommodation Tax", formatCurrency(pb.taxes));
+        }
+        if (pb.platformFee > 0) {
+          drawRow("Platform Service Fee", formatCurrency(pb.platformFee));
+        }
+        if (pb.discount > 0) {
+          drawRow("Discount", `- ${formatCurrency(pb.discount)}`);
+        }
+      } else {
+        drawRow(`Room Accommodation Charges - ${data.roomCategory || "Standard"} (${data.nightsCount || 1} nights)`, formatCurrency(roomCharges));
+        drawRow("Taxes & Service Fees", formatCurrency(tax));
+      }
 
       doc.moveTo(margin, rowY).lineTo(margin + contentWidth, rowY).strokeColor(borderColor).lineWidth(0.5).stroke();
       rowY += 8;

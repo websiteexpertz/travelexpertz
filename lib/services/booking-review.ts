@@ -13,6 +13,14 @@ import {
   reserveDealUsageSlot,
   type DealPriceBreakdown,
 } from "@/lib/services/deals";
+import {
+  ACCOMMODATION_TAX_CONFIG_VERSION,
+  calculateAccommodationTax,
+  mergeTaxBreakdowns,
+  roundMoney,
+  type TaxBreakdown,
+  type TaxComponent,
+} from "@/lib/services/accommodation-tax";
 
 export const BOOKING_REVIEW_COOKIE = "booking_review_session";
 export const BOOKING_REVIEW_TTL_MS = 30 * 60 * 1000;
@@ -20,6 +28,42 @@ export const BOOKING_REVIEW_TERMS_VERSION = "booking-review-v1";
 
 export type StayType = "hotel" | "homestay";
 export type PaymentOption = "full" | "commission";
+
+/** A single room category line inside a multi-room-category booking. */
+export type RoomItemSelection = {
+  roomId: string;
+  roomCount: number;
+};
+
+/** Itemized accommodation charge for one selected room category. */
+export type RoomChargeLine = {
+  roomId: string;
+  name: string;
+  nightlyRate: number;
+  roomCount: number;
+  nights: number;
+  originalAmount: number;
+  discountAmount: number;
+  amount: number;
+  taxBreakdown: TaxBreakdown;
+  dealTitle?: string;
+};
+
+/** Display-ready description of one selected room category. */
+export type RoomQuoteItem = {
+  id: string;
+  name: string;
+  bedType?: string;
+  size?: number;
+  maxGuests?: number;
+  roomView?: string;
+  mealPlan?: string;
+  amenities: string[];
+  images: string[];
+  nightlyRate: number;
+  roomCount: number;
+  isEntireProperty?: boolean;
+};
 
 export class BookingReviewError extends Error {
   code: string;
@@ -50,6 +94,7 @@ type BookingSelection = {
   checkOut: string;
   rooms: number;
   guests: number;
+  roomItems?: RoomItemSelection[];
 };
 
 type QuoteSnapshot = {
@@ -59,6 +104,8 @@ type QuoteSnapshot = {
     name: string;
     category?: string;
     starCategory?: number;
+    rating?: number;
+    reviewCount?: number;
     location?: string;
     address?: string;
     images: string[];
@@ -89,6 +136,10 @@ type QuoteSnapshot = {
     originalAccommodation: number;
     accommodation: number;
     taxes: number;
+    taxBreakdown: TaxBreakdown;
+    roomCharges: RoomChargeLine[];
+    taxConfigVersion: string;
+    calculatedAt: string;
     platformFee: number;
     discount: number;
     additionalCharges: number;
@@ -100,6 +151,8 @@ type QuoteSnapshot = {
     platformRate: number;
   };
   appliedDeal: DealPriceBreakdown | null;
+  appliedDeals: Array<DealPriceBreakdown | null>;
+  rooms: RoomQuoteItem[];
   policyVersion: string;
   // Centralized, immutable cancellation policy snapshot accepted for this booking.
   cancellationPolicy: {
@@ -146,10 +199,6 @@ function rateOrDefault(value: unknown, fallback: number): number {
     );
   }
   return rate;
-}
-
-function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function dateOnlyToUtc(value: unknown, field: string): Date {
@@ -256,6 +305,41 @@ export function buildBookingReturnPath(selection: BookingSelection): string {
   return `/${route}/${encodeURIComponent(selection.propertyId)}?${params.toString()}#rooms`;
 }
 
+/**
+ * Returns how many units of `requestedRoomId` an existing booking occupies.
+ * Multi-room-category bookings store `roomItems`; legacy bookings only have a
+ * single `roomId` + `rooms` count.
+ */
+function bookingUnitsForRoom(
+  booking: Record<string, any>,
+  requestedRoomId: string,
+): number {
+  const items = Array.isArray(booking.roomItems) ? booking.roomItems : null;
+  if (requestedRoomId === "__property__") {
+    if (items && items.length > 0) {
+      return items.reduce(
+        (sum, item) =>
+          sum + (validPositiveNumber(item?.roomCount, item?.rooms, item?.count) || 0),
+        0,
+      );
+    }
+    return validPositiveNumber(booking.rooms, booking.roomsCount) || 1;
+  }
+  if (items && items.length > 0) {
+    let units = 0;
+    for (const item of items) {
+      const id = asText(item?.roomId ?? item?.id);
+      const count = validPositiveNumber(item?.roomCount, item?.rooms, item?.count) || 0;
+      if (!id || count <= 0) continue;
+      if (id === requestedRoomId || id === "__property__") units += count;
+    }
+    return units;
+  }
+  const bookingRoomId = asText(booking.roomId);
+  if (bookingRoomId !== requestedRoomId && bookingRoomId !== "__property__") return 0;
+  return validPositiveNumber(booking.rooms, booking.roomsCount) || 1;
+}
+
 async function checkRoomAvailability(
   db: Db,
   property: Record<string, any>,
@@ -263,6 +347,8 @@ async function checkRoomAvailability(
   selection: BookingSelection,
   room: Record<string, any>,
   capacity: number,
+  roomIdForCheck: string,
+  unitsForCheck: number,
 ): Promise<void> {
   const blockedDates = [
     ...(Array.isArray(property.blockedDates) ? property.blockedDates : [property.blockedDates])
@@ -303,7 +389,6 @@ async function checkRoomAvailability(
   const now = Date.now();
   const bookedByDate = new Map<string, number>();
   let liveConfirmedUnits = 0;
-  const roomId = selection.roomId;
   for (const booking of bookings) {
     const status = asText(booking.bookingStatus).toLowerCase();
     if (status === "pending") {
@@ -317,19 +402,12 @@ async function checkRoomAvailability(
       }
     }
 
-    const bookingRoomId = asText(booking.roomId);
-    if (
-      roomId !== "__property__" &&
-      bookingRoomId !== roomId &&
-      bookingRoomId !== "__property__"
-    ) {
-      continue;
-    }
+    const units = bookingUnitsForRoom(booking, roomIdForCheck);
+    if (units <= 0) continue;
 
     const start = localDateText(booking.checkin || booking.checkIn);
     const end = localDateText(booking.checkout || booking.checkOut);
     if (!start || !end || start >= end) continue;
-    const units = validPositiveNumber(booking.rooms, booking.roomsCount) || 1;
     if (
       (booking.paymentStatus === "paid" || booking.paymentStatus === "completed") &&
       end >= new Date().toISOString().slice(0, 10)
@@ -344,7 +422,7 @@ async function checkRoomAvailability(
   }
 
   const effectiveCapacity = capacity + liveConfirmedUnits;
-  if (requestedDates.some((date) => (bookedByDate.get(date) || 0) + selection.rooms > effectiveCapacity)) {
+  if (requestedDates.some((date) => (bookedByDate.get(date) || 0) + unitsForCheck > effectiveCapacity)) {
     throw new BookingReviewError(
       "The selected room is no longer available for all of these dates. Choose another room or dates.",
       "ROOM_UNAVAILABLE",
@@ -365,7 +443,11 @@ export async function buildAuthoritativeQuote(
   }
   const propertyId = asText(rawSelection.propertyId);
   const roomId = asText(rawSelection.roomId);
-  if (!roomId) throw new BookingReviewError("Select a room before continuing.", "ROOM_REQUIRED");
+  const hasRoomItems =
+    Array.isArray(rawSelection.roomItems) && rawSelection.roomItems.length > 0;
+  if (!roomId && !hasRoomItems) {
+    throw new BookingReviewError("Select a room before continuing.", "ROOM_REQUIRED");
+  }
 
   const checkIn = asText(rawSelection.checkIn);
   const checkOut = asText(rawSelection.checkOut);
@@ -382,120 +464,290 @@ export async function buildAuthoritativeQuote(
   }
   const roomsCount = Number(rawSelection.rooms);
   const guests = Number(rawSelection.guests);
-  if (!Number.isInteger(roomsCount) || roomsCount < 1 || roomsCount > 10) {
-    throw new BookingReviewError("Select between 1 and 10 rooms.", "INVALID_ROOM_COUNT");
+  if (!Number.isInteger(roomsCount) || roomsCount < 1 || roomsCount > 30) {
+    throw new BookingReviewError("Select a valid number of rooms.", "INVALID_ROOM_COUNT");
   }
   if (!Number.isInteger(guests) || guests < 1 || guests > 30) {
     throw new BookingReviewError("Select between 1 and 30 guests.", "INVALID_GUEST_COUNT");
   }
 
+  // Normalize requested room items. Multi-room-category bookings pass
+  // `roomItems`; legacy single-category bookings fall back to roomId + rooms.
+  const mergedCounts = new Map<string, number>();
+  const rawItems: RoomItemSelection[] = hasRoomItems
+    ? (rawSelection.roomItems as RoomItemSelection[])
+    : [{ roomId, roomCount: roomsCount }];
+  for (const item of rawItems) {
+    const record = item as unknown as Record<string, unknown>;
+    const itemRoomId = asText(record.roomId);
+    const itemCount = Number(record.roomCount ?? record.rooms ?? record.count);
+    if (
+      !itemRoomId ||
+      !Number.isInteger(itemCount) ||
+      itemCount < 1 ||
+      itemCount > 10
+    ) {
+      throw new BookingReviewError(
+        "Each selected room category needs a valid room count between 1 and 10.",
+        "INVALID_ROOM_COUNT",
+      );
+    }
+    mergedCounts.set(itemRoomId, (mergedCounts.get(itemRoomId) || 0) + itemCount);
+  }
+  if (mergedCounts.size > 10) {
+    throw new BookingReviewError(
+      "Select up to 10 room categories per booking.",
+      "INVALID_ROOM_COUNT",
+    );
+  }
+  const totalRooms = [...mergedCounts.values()].reduce((sum, count) => sum + count, 0);
+  if (totalRooms > 20) {
+    throw new BookingReviewError(
+      "Select up to 20 rooms per booking.",
+      "INVALID_ROOM_COUNT",
+    );
+  }
+  const normalizedRoomItems: RoomItemSelection[] = [...mergedCounts.entries()].map(
+    ([itemRoomId, itemCount]) => ({ roomId: itemRoomId, roomCount: itemCount }),
+  );
+  const effectiveRoomId = roomId || normalizedRoomItems[0].roomId;
+
   const selection: BookingSelection = {
     propertyType,
     propertyId,
-    roomId,
+    roomId: effectiveRoomId,
     checkIn,
     checkOut,
-    rooms: roomsCount,
+    rooms: totalRooms,
     guests,
+    roomItems: normalizedRoomItems,
   };
   const { property, source } = await findProperty(db, propertyType, propertyId);
   const propertyRooms = Array.isArray(property.rooms) ? property.rooms : [];
-  let room: Record<string, any>;
-  if (roomId === "__property__") {
-    if (propertyRooms.length > 0) {
+
+  type ResolvedRoomItem = {
+    roomId: string;
+    room: Record<string, any>;
+    roomCount: number;
+    nightlyRate: number;
+    capacity: number;
+    maxGuests: number;
+    isEntireProperty: boolean;
+  };
+  const resolvedItems: ResolvedRoomItem[] = [];
+  for (const item of normalizedRoomItems) {
+    const itemRoomId = item.roomId;
+    let room: Record<string, any>;
+    let isEntireProperty = false;
+    if (itemRoomId === "__property__") {
+      if (normalizedRoomItems.length > 1 || propertyRooms.length > 0) {
+        throw new BookingReviewError(
+          normalizedRoomItems.length > 1
+            ? "An entire-property booking cannot be combined with individual room categories."
+            : "Select one of the listed room categories before continuing.",
+          "ROOM_REQUIRED",
+          409,
+          { returnPath: buildBookingReturnPath(selection) },
+        );
+      }
+      isEntireProperty = true;
+      room = {
+        id: "__property__",
+        type: propertyType === "hotel" ? "Entire property" : "Entire homestay",
+        price: property.price,
+        availability: property.availability,
+        maxGuests: property.maxGuests,
+      };
+    } else {
+      room = propertyRooms.find((candidate: Record<string, any>) =>
+        [candidate.id, candidate._id, candidate.roomId].some(
+          (candidateId) => candidateId != null && String(candidateId) === itemRoomId,
+        ),
+      );
+      if (!room) {
+        throw new BookingReviewError(
+          "This room could not be found for the selected property. Return to the property and choose an available room.",
+          "ROOM_NOT_FOUND",
+          404,
+          { returnPath: buildBookingReturnPath(selection) },
+        );
+      }
+    }
+
+    const itemNightlyRate = validPositiveNumber(room.price, room.prices, room.pricePerNight, room.nightlyRate);
+    if (!itemNightlyRate) {
       throw new BookingReviewError(
-        "Select one of the listed room categories before continuing.",
-        "ROOM_REQUIRED",
+        `The selected room "${asText(room.type || room.name) || itemRoomId}" does not have a valid current price. Payment is unavailable until the property rate is corrected.`,
+        "PRICE_NOT_FOUND",
         409,
         { returnPath: buildBookingReturnPath(selection) },
       );
     }
-    room = {
-      id: "__property__",
-      type: propertyType === "hotel" ? "Entire property" : "Entire homestay",
-      price: property.price,
-      availability: property.availability,
-      maxGuests: property.maxGuests,
-    };
-  } else {
-    room = propertyRooms.find((candidate: Record<string, any>) =>
-      [candidate.id, candidate._id, candidate.roomId].some(
-        (candidateId) => candidateId != null && String(candidateId) === roomId,
-      ),
-    );
-    if (!room) {
+
+    const itemCapacity = validPositiveNumber(room.availability, room.inventory, room.units);
+    if (!itemCapacity) {
       throw new BookingReviewError(
-        "This room could not be found for the selected property. Return to the property and choose an available room.",
-        "ROOM_NOT_FOUND",
-        404,
+        "Room availability cannot currently be confirmed. Please choose another room or contact support.",
+        "INVENTORY_UNAVAILABLE",
+        409,
         { returnPath: buildBookingReturnPath(selection) },
       );
     }
+    const itemMaxGuests = validPositiveNumber(room.maxGuests, property.maxGuests);
+    if (!itemMaxGuests) {
+      throw new BookingReviewError(
+        "Guest capacity is not configured for the selected room. Payment is unavailable until the property provides an occupancy limit.",
+        "OCCUPANCY_UNAVAILABLE",
+        409,
+        { returnPath: buildBookingReturnPath(selection) },
+      );
+    }
+    if (itemMaxGuests && guests > itemMaxGuests * item.roomCount) {
+      // Capacity is validated against the aggregate below; per-room overflow
+      // is still caught there. Skip the per-item early exit for multi-room
+      // bookings so guests can be distributed across categories.
+      if (normalizedRoomItems.length === 1) {
+        throw new BookingReviewError(
+          `This selection supports up to ${itemMaxGuests * item.roomCount} guests.`,
+          "OCCUPANCY_EXCEEDED",
+          409,
+          { returnPath: buildBookingReturnPath(selection) },
+        );
+      }
+    }
+    if (item.roomCount > itemCapacity) {
+      throw new BookingReviewError(
+        "The selected number of rooms is not available.",
+        "ROOMS_UNAVAILABLE",
+        409,
+        { returnPath: buildBookingReturnPath(selection) },
+      );
+    }
+    await checkRoomAvailability(
+      db,
+      property,
+      source,
+      selection,
+      room,
+      itemCapacity,
+      itemRoomId,
+      item.roomCount,
+    );
+    resolvedItems.push({
+      roomId: itemRoomId,
+      room,
+      roomCount: item.roomCount,
+      nightlyRate: itemNightlyRate,
+      capacity: itemCapacity,
+      maxGuests: itemMaxGuests,
+      isEntireProperty,
+    });
   }
 
-  const nightlyRate = validPositiveNumber(room.price, room.prices, room.pricePerNight, room.nightlyRate);
-  if (!nightlyRate) {
+  const aggregateGuestCapacity = resolvedItems.reduce(
+    (sum, item) => sum + item.maxGuests * item.roomCount,
+    0,
+  );
+  if (aggregateGuestCapacity > 0 && guests > aggregateGuestCapacity) {
     throw new BookingReviewError(
-      "The selected room does not have a valid current price. Payment is unavailable until the property rate is corrected.",
-      "PRICE_NOT_FOUND",
-      409,
-      { returnPath: buildBookingReturnPath(selection) },
-    );
-  }
-
-  const capacity = validPositiveNumber(room.availability, room.inventory, room.units);
-  if (!capacity) {
-    throw new BookingReviewError(
-      "Room availability cannot currently be confirmed. Please choose another room or contact support.",
-      "INVENTORY_UNAVAILABLE",
-      409,
-      { returnPath: buildBookingReturnPath(selection) },
-    );
-  }
-  const maxGuests = validPositiveNumber(room.maxGuests, property.maxGuests);
-  if (!maxGuests) {
-    throw new BookingReviewError(
-      "Guest capacity is not configured for the selected room. Payment is unavailable until the property provides an occupancy limit.",
-      "OCCUPANCY_UNAVAILABLE",
-      409,
-      { returnPath: buildBookingReturnPath(selection) },
-    );
-  }
-  if (maxGuests && guests > maxGuests * roomsCount) {
-    throw new BookingReviewError(
-      `This selection supports up to ${maxGuests * roomsCount} guests.`,
+      `This selection supports up to ${aggregateGuestCapacity} guests.`,
       "OCCUPANCY_EXCEEDED",
       409,
       { returnPath: buildBookingReturnPath(selection) },
     );
   }
-  if (roomsCount > capacity) {
-    throw new BookingReviewError(
-      "The selected number of rooms is not available.",
-      "ROOMS_UNAVAILABLE",
-      409,
-      { returnPath: buildBookingReturnPath(selection) },
-    );
-  }
-  await checkRoomAvailability(db, property, source, selection, room, capacity);
 
-  const originalAccommodation = roundMoney(nightlyRate * nights * roomsCount);
-  const appliedDeal = await findBestDealForStay(db, {
-    property,
-    propertySource: source,
-    roomId,
-    checkIn,
-    checkOut,
-    roomsCount,
-    baseNightlyRate: nightlyRate,
-  });
-  const discount = appliedDeal ? appliedDeal.discountAmount : 0;
-  const baseAmount = appliedDeal ? appliedDeal.discountedAccommodation : originalAccommodation;
-  const taxRate = rateOrDefault(property.taxRate, propertyType === "hotel" ? 10 : 12);
+  // Per-room-category pricing: deals, discounts and custom accommodation tax
+  // slabs are evaluated independently for every selected room category.
+  const roomCharges: RoomChargeLine[] = [];
+  const roomQuoteItems: RoomQuoteItem[] = [];
+  const appliedDeals: Array<DealPriceBreakdown | null> = [];
+  const itemTaxBreakdowns: TaxBreakdown[] = [];
+  let originalAccommodation = 0;
+  let baseAmount = 0;
+  let discount = 0;
+
+  for (const item of resolvedItems) {
+    const itemOriginal = roundMoney(item.nightlyRate * nights * item.roomCount);
+    const itemDeal = await findBestDealForStay(db, {
+      property,
+      propertySource: source,
+      roomId: item.roomId,
+      checkIn,
+      checkOut,
+      roomsCount: item.roomCount,
+      baseNightlyRate: item.nightlyRate,
+    });
+    const itemDiscount = itemDeal ? itemDeal.discountAmount : 0;
+    const itemBase = itemDeal ? itemDeal.discountedAccommodation : itemOriginal;
+
+    // Custom accommodation tax slabs (5%/12%/18%) are applied to the individual
+    // room price per night — never to the combined booking amount. When a
+    // free-night deal supplies a nightly breakdown, complimentary nights are
+    // excluded from the taxable room-nights.
+    const paidNightlyRates =
+      itemDeal?.discountType === "free_night" &&
+      Array.isArray(itemDeal.nightlyBreakdown) &&
+      itemDeal.nightlyBreakdown.length > 0
+        ? itemDeal.nightlyBreakdown
+            .filter((night) => !night.isFree)
+            .map((night) => night.rate)
+        : undefined;
+    const itemTaxBreakdown = calculateAccommodationTax(
+      item.nightlyRate,
+      nights,
+      item.roomCount,
+      paidNightlyRates,
+    );
+
+    originalAccommodation = roundMoney(originalAccommodation + itemOriginal);
+    baseAmount = roundMoney(baseAmount + itemBase);
+    discount = roundMoney(discount + itemDiscount);
+    itemTaxBreakdowns.push(itemTaxBreakdown);
+    appliedDeals.push(itemDeal);
+    roomCharges.push({
+      roomId: item.roomId,
+      name:
+        asText(item.room.type || item.room.name || item.room.roomType) ||
+        (item.isEntireProperty ? "Entire property" : "Selected room"),
+      nightlyRate: item.nightlyRate,
+      roomCount: item.roomCount,
+      nights,
+      originalAmount: itemOriginal,
+      discountAmount: itemDiscount,
+      amount: itemBase,
+      taxBreakdown: itemTaxBreakdown,
+      dealTitle: itemDeal?.title,
+    });
+    roomQuoteItems.push({
+      id: item.roomId,
+      name:
+        asText(item.room.type || item.room.name || item.room.roomType) ||
+        (item.isEntireProperty ? "Entire property" : "Selected room"),
+      bedType: asText(item.room.bedType) || undefined,
+      size: validPositiveNumber(item.room.size, item.room.area) || undefined,
+      maxGuests: item.maxGuests || undefined,
+      roomView: asText(item.room.roomView || item.room.view) || undefined,
+      mealPlan: asText(item.room.mealPlan || item.room.meals) || undefined,
+      amenities: asStringList(item.room.amenities),
+      images: safeImages(item.room.images, item.room.image),
+      nightlyRate: item.nightlyRate,
+      roomCount: item.roomCount,
+      isEntireProperty: item.isEntireProperty || undefined,
+    });
+  }
+
+  const taxBreakdown = mergeTaxBreakdowns(itemTaxBreakdowns);
+  const taxes = taxBreakdown.totalTax;
   const platformRate = rateOrDefault(property.commissionRate, propertyType === "hotel" ? 10 : 5);
-  const taxes = roundMoney((baseAmount * taxRate) / 100);
-  const platformFee = roundMoney((baseAmount * platformRate) / 100);
+  // Yatra Expertz does not charge any platform/service fee to customers.
+  // The only charges are the accommodation amount, custom accommodation tax,
+  // and any explicitly configured additional charges (currently none).
+  const platformFee = 0;
   const total = roundMoney(baseAmount + taxes + platformFee);
+  // For display purposes, we still store the effective tax rate
+  const effectiveTaxRate = baseAmount > 0 ? roundMoney((taxes / baseAmount) * 100) : 0;
+  const calculatedAt = new Date().toISOString();
   // Centralized cancellation policy managed by Super Admin. Applies to all
   // hotels and homestays; owners cannot override it.
   const cancellationPolicyDoc = await getPublishedCancellationPolicy(db);
@@ -544,17 +796,30 @@ export async function buildAuthoritativeQuote(
   if (!checkInTime) requiredPoliciesMissing.push("check-in time");
   if (!checkOutTime) requiredPoliciesMissing.push("check-out time");
   const policyVersion = createHash("sha256")
-    .update(JSON.stringify({ policyValues, roomId, propertyId }))
+    .update(
+      JSON.stringify({
+        policyValues,
+        roomItems: normalizedRoomItems,
+        propertyId,
+      }),
+    )
     .digest("hex");
 
+  const firstItem = resolvedItems[0];
+  const firstRoom = firstItem.room;
+  const firstMaxGuests = firstItem.maxGuests;
   const pricing = {
     currency: "INR" as const,
-    nightlyRate,
-    roomCount: roomsCount,
+    nightlyRate: firstItem.nightlyRate,
+    roomCount: totalRooms,
     nights,
     originalAccommodation,
     accommodation: baseAmount,
     taxes,
+    taxBreakdown,
+    roomCharges,
+    taxConfigVersion: ACCOMMODATION_TAX_CONFIG_VERSION,
+    calculatedAt,
     platformFee,
     discount,
     additionalCharges: 0,
@@ -566,7 +831,7 @@ export async function buildAuthoritativeQuote(
       propertyType === "hotel" && platformFee > 0
         ? roundMoney(total - platformFee)
         : null,
-    taxRate,
+    taxRate: effectiveTaxRate,
     platformRate,
   };
   return {
@@ -576,6 +841,8 @@ export async function buildAuthoritativeQuote(
       name: asText(property.name || property.propertyName || property.hotelName || property.title) || "Property",
       category: asText(property.category || property.propertyCategory || property.type) || undefined,
       starCategory: validPositiveNumber(property.starCategory, property.stars) || undefined,
+      rating: validPositiveNumber(property.rating, property.averageRating) || undefined,
+      reviewCount: validPositiveNumber(property.reviews, property.reviewCount) || undefined,
       location: asText(property.city || property.location || property.destination) || undefined,
       address: readAddress(property) || undefined,
       images: safeImages(property.image, property.images, property.photos),
@@ -586,20 +853,22 @@ export async function buildAuthoritativeQuote(
       requiredPoliciesMissing,
     },
     room: {
-      id: roomId,
-      name: asText(room.type || room.name || room.roomType) || (roomId === "__property__" ? "Entire property" : "Selected room"),
-      bedType: asText(room.bedType) || undefined,
-      size: validPositiveNumber(room.size, room.area) || undefined,
-      maxGuests: maxGuests || undefined,
-      roomView: asText(room.roomView || room.view) || undefined,
-      mealPlan: asText(room.mealPlan || room.meals) || undefined,
-      amenities: asStringList(room.amenities),
-      images: safeImages(room.images, room.image),
+      id: firstItem.roomId,
+      name: roomCharges[0]?.name || "Selected room",
+      bedType: asText(firstRoom.bedType) || undefined,
+      size: validPositiveNumber(firstRoom.size, firstRoom.area) || undefined,
+      maxGuests: firstMaxGuests || undefined,
+      roomView: asText(firstRoom.roomView || firstRoom.view) || undefined,
+      mealPlan: asText(firstRoom.mealPlan || firstRoom.meals) || undefined,
+      amenities: asStringList(firstRoom.amenities),
+      images: safeImages(firstRoom.images, firstRoom.image),
       cancellationPolicy: cancellationSummary || undefined,
     },
+    rooms: roomQuoteItems,
     selection: { ...selection, nights },
     pricing,
-    appliedDeal,
+    appliedDeal: appliedDeals[0] || null,
+    appliedDeals,
     policyVersion,
     cancellationPolicy: cancellationPolicyDoc
       ? {
@@ -638,6 +907,9 @@ export function calculatePriceVersion(quote: QuoteSnapshot): string {
       dealVersion: quote.appliedDeal?.dealVersion || 0,
       accommodation: pricing.accommodation,
       taxes: pricing.taxes,
+      taxBreakdown: pricing.taxBreakdown,
+      taxConfigVersion: pricing.taxConfigVersion,
+      roomCharges: pricing.roomCharges,
       platformFee: pricing.platformFee,
       total: pricing.total,
     }))
@@ -715,6 +987,10 @@ export function publicBookingQuote(
     originalAccommodation: snapshot.pricing.originalAccommodation,
     accommodation: snapshot.pricing.accommodation,
     taxes: snapshot.pricing.taxes,
+    taxBreakdown: snapshot.pricing.taxBreakdown,
+    roomCharges: snapshot.pricing.roomCharges,
+    taxConfigVersion: snapshot.pricing.taxConfigVersion,
+    calculatedAt: snapshot.pricing.calculatedAt,
     otherCharges: snapshot.pricing.platformFee,
     discount: snapshot.pricing.discount,
     additionalCharges: snapshot.pricing.additionalCharges,
@@ -726,9 +1002,11 @@ export function publicBookingQuote(
   return {
     property: snapshot.property,
     room: snapshot.room,
+    rooms: snapshot.rooms,
     selection: snapshot.selection,
     pricing: customerPricing,
     appliedDeal: snapshot.appliedDeal,
+    appliedDeals: snapshot.appliedDeals,
     paymentOption: quoteRecord.paymentOption || "full",
     checkoutStarted: Boolean(quoteRecord.bookingId),
     guestDetails: quoteRecord.guestDetails || {
@@ -924,11 +1202,21 @@ export async function createPendingBookingFromReview(
     throw new BookingReviewError("The payable amount is invalid.", "INVALID_PAYMENT_AMOUNT", 409);
   }
 
-  // Atomically reserve deal usage slot if an eligible deal applies
-  let reservedDealId: string | null = null;
-  if (snapshot.appliedDeal?.dealId) {
-    const reserved = await reserveDealUsageSlot(db, snapshot.appliedDeal.dealId);
+  // Atomically reserve deal usage slots for every eligible room category.
+  const reservedDealIds: string[] = [];
+  const uniqueDealIds = [
+    ...new Set(
+      snapshot.appliedDeals
+        .filter((deal): deal is DealPriceBreakdown => Boolean(deal?.dealId))
+        .map((deal) => deal.dealId),
+    ),
+  ];
+  for (const dealId of uniqueDealIds) {
+    const reserved = await reserveDealUsageSlot(db, dealId);
     if (!reserved) {
+      for (const reservedId of reservedDealIds) {
+        await releaseDealUsageSlot(db, reservedId).catch(() => {});
+      }
       throw new BookingReviewError(
         "This promotional deal just reached its maximum booking limit. Please review the updated price.",
         "DEAL_LIMIT_REACHED",
@@ -936,7 +1224,7 @@ export async function createPendingBookingFromReview(
         { returnPath: buildBookingReturnPath(snapshot.selection) },
       );
     }
-    reservedDealId = snapshot.appliedDeal.dealId;
+    reservedDealIds.push(dealId);
   }
 
   const now = new Date();
@@ -947,42 +1235,63 @@ export async function createPendingBookingFromReview(
     acceptedText:
       "I have reviewed my booking details and agree to the applicable Terms & Conditions, cancellation policy and property policies.",
   };
-  const dealSnapshot = snapshot.appliedDeal
-    ? {
-        dealId: snapshot.appliedDeal.dealId,
-        dealVersion: snapshot.appliedDeal.dealVersion,
-        title: snapshot.appliedDeal.title,
-        propertyId: snapshot.property.id,
-        roomId: snapshot.selection.roomId,
-        discountType: snapshot.appliedDeal.discountType,
-        discountValue: snapshot.appliedDeal.discountValue,
-        discountUnit: snapshot.appliedDeal.discountUnit,
-        freeNightConfig: snapshot.appliedDeal.freeNightConfig || null,
-        paidNights: snapshot.appliedDeal.paidNights ?? snapshot.selection.nights,
-        freeNights: snapshot.appliedDeal.freeNights ?? 0,
-        complimentaryDates: snapshot.appliedDeal.complimentaryDates || [],
-        nightlyBreakdown: snapshot.appliedDeal.nightlyBreakdown || [],
-        bookingEndDate: snapshot.appliedDeal.bookingEndDate,
-        stayStartDate: snapshot.appliedDeal.stayStartDate,
-        stayEndDate: snapshot.appliedDeal.stayEndDate,
-        minimumNights: snapshot.appliedDeal.minimumNights,
-        applicableDays: snapshot.appliedDeal.applicableDays,
-        additionalTerms: snapshot.appliedDeal.additionalTerms,
-        originalAccommodation: snapshot.pricing.originalAccommodation,
-        discountAmount: snapshot.pricing.discount,
-        discountedAccommodation: snapshot.pricing.accommodation,
-        taxes: snapshot.pricing.taxes,
-        platformFee: snapshot.pricing.platformFee,
-        totalBookingAmount: snapshot.pricing.total,
-        amountToPay,
-        balanceAtProperty: paymentOption === "commission"
-          ? roundMoney(snapshot.pricing.total - amountToPay)
-          : 0,
-        cancellationPolicyId: snapshot.cancellationPolicy.policyId,
-        cancellationPolicyVersion: snapshot.cancellationPolicy.version,
-        quoteAcceptedAt: now,
-      }
-    : null;
+  const buildDealSnapshot = (deal: DealPriceBreakdown, charge?: RoomChargeLine) => ({
+    dealId: deal.dealId,
+    dealVersion: deal.dealVersion,
+    title: deal.title,
+    propertyId: snapshot.property.id,
+    roomId: charge?.roomId || snapshot.selection.roomId,
+    discountType: deal.discountType,
+    discountValue: deal.discountValue,
+    discountUnit: deal.discountUnit,
+    freeNightConfig: deal.freeNightConfig || null,
+    paidNights: deal.paidNights ?? snapshot.selection.nights,
+    freeNights: deal.freeNights ?? 0,
+    complimentaryDates: deal.complimentaryDates || [],
+    nightlyBreakdown: deal.nightlyBreakdown || [],
+    bookingEndDate: deal.bookingEndDate,
+    stayStartDate: deal.stayStartDate,
+    stayEndDate: deal.stayEndDate,
+    minimumNights: deal.minimumNights,
+    applicableDays: deal.applicableDays,
+    additionalTerms: deal.additionalTerms,
+    originalAccommodation: charge?.originalAmount ?? snapshot.pricing.originalAccommodation,
+    discountAmount: charge?.discountAmount ?? snapshot.pricing.discount,
+    discountedAccommodation: charge?.amount ?? snapshot.pricing.accommodation,
+    taxes: charge?.taxBreakdown.totalTax ?? snapshot.pricing.taxes,
+    platformFee: snapshot.pricing.platformFee,
+    totalBookingAmount: snapshot.pricing.total,
+    amountToPay,
+    balanceAtProperty: paymentOption === "commission"
+      ? roundMoney(snapshot.pricing.total - amountToPay)
+      : 0,
+    cancellationPolicyId: snapshot.cancellationPolicy.policyId,
+    cancellationPolicyVersion: snapshot.cancellationPolicy.version,
+    quoteAcceptedAt: now,
+  });
+  const dealSnapshots = snapshot.appliedDeals
+    .map((deal, index) => (deal ? buildDealSnapshot(deal, snapshot.pricing.roomCharges[index]) : null))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  const dealSnapshot = dealSnapshots[0] || null;
+  const bookingRoomItems = snapshot.pricing.roomCharges.map((charge) => ({
+    roomId: charge.roomId,
+    roomName: charge.name,
+    roomCount: charge.roomCount,
+    nightlyRate: charge.nightlyRate,
+    nights: charge.nights,
+    originalAmount: charge.originalAmount,
+    discountAmount: charge.discountAmount,
+    amount: charge.amount,
+    taxBreakdown: charge.taxBreakdown,
+    dealTitle: charge.dealTitle || null,
+  }));
+  const roomTypeLabel = snapshot.pricing.roomCharges
+    .map((charge) =>
+      charge.roomCount > 1
+        ? `${charge.name} × ${charge.roomCount}`
+        : charge.name,
+    )
+    .join(" + ");
   const booking = {
     _id: quoteId,
     ...(snapshot.selection.propertyType === "hotel"
@@ -992,7 +1301,8 @@ export async function createPendingBookingFromReview(
     propertyName: snapshot.property.name,
     propertyType: snapshot.selection.propertyType,
     roomId: snapshot.selection.roomId,
-    roomType: snapshot.room.name,
+    roomType: roomTypeLabel || snapshot.room.name,
+    roomItems: bookingRoomItems,
     // Customer identity is resolved from the authenticated session, never the
     // request body. The property owner is recorded separately as ownerId.
     userId: sessionUserId,
@@ -1019,12 +1329,18 @@ export async function createPendingBookingFromReview(
       discountAmount: snapshot.pricing.discount,
       accommodation: snapshot.pricing.accommodation,
       taxes: snapshot.pricing.taxes,
+      taxBreakdown: snapshot.pricing.taxBreakdown,
       taxAmount: snapshot.pricing.taxes,
+      roomCharges: snapshot.pricing.roomCharges,
+      taxConfigVersion: snapshot.pricing.taxConfigVersion,
+      calculatedAt: snapshot.pricing.calculatedAt,
       platformFee: snapshot.pricing.platformFee,
       totalPrice: snapshot.pricing.total,
       currency: "INR",
     },
-    ...(dealSnapshot ? { dealId: dealSnapshot.dealId, dealSnapshot } : {}),
+    ...(dealSnapshot
+      ? { dealId: dealSnapshot.dealId, dealSnapshot, dealSnapshots }
+      : {}),
     paymentOption,
     amountToPay,
     balanceDueAtHotel: paymentOption === "commission"
@@ -1062,8 +1378,8 @@ export async function createPendingBookingFromReview(
   try {
     await bookings.insertOne(booking);
   } catch (error) {
-    if (reservedDealId) {
-      await releaseDealUsageSlot(db, reservedDealId).catch(() => {});
+    for (const reservedId of reservedDealIds) {
+      await releaseDealUsageSlot(db, reservedId).catch(() => {});
     }
     if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
       throw error;
@@ -1086,6 +1402,17 @@ export async function createPendingBookingFromReview(
 
 export function buildBookingQuoteSelection(value: Record<string, unknown>): BookingSelection {
   const propertyType = value.propertyType;
+  const roomItems = Array.isArray(value.roomItems)
+    ? value.roomItems
+        .map((item) => {
+          const source = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+          return {
+            roomId: asText(source.roomId ?? source.id),
+            roomCount: Number(source.roomCount ?? source.rooms ?? source.count ?? 1),
+          };
+        })
+        .filter((item) => item.roomId)
+    : undefined;
   return {
     propertyType: propertyType === "hotel" ? "hotel" : propertyType === "homestay" ? "homestay" : ("" as StayType),
     propertyId: asText(value.propertyId),
@@ -1094,5 +1421,6 @@ export function buildBookingQuoteSelection(value: Record<string, unknown>): Book
     checkOut: asText(value.checkOut || value.checkout),
     rooms: Number(value.rooms || value.roomCount || 1),
     guests: Number(value.guests || 1),
+    roomItems: roomItems && roomItems.length > 0 ? roomItems : undefined,
   };
 }

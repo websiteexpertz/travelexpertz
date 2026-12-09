@@ -272,7 +272,7 @@
 
 .dateGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   margin-top: 20px;
   padding: 17px 0;
   border-top: 1px solid #e2e8f0;
@@ -293,6 +293,9 @@
 .dateBlock > span,
 .guestGrid label > span,
 .specialRequests > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: #64748b;
   font-size: 11px;
   font-weight: 750;
@@ -1390,5 +1393,328 @@
   .dualScroll .rightColumn {
     position: static;
     top: auto;
+  }
+}
+
+/* ---- Review page v2: breadcrumb, rating, room list, price breakup ---- */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.breadcrumb a {
+  color: #0066cc;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.breadcrumb svg {
+  color: #94a3b8;
+  flex: 0 0 auto;
+}
+
+.breadcrumb span[aria-current="page"] {
+  color: #334155;
+}
+
+.ratingLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  color: #b45309;
+  font-size: 13px;
+}
+
+.ratingLine svg {
+  color: #f59e0b;
+}
+
+.roomList {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.roomItemDivider {
+  height: 1px;
+  margin: 16px 0;
+  background: #e2e8f0;
+}
+
+.amenityBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amenityBadges li {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.policyLink {
+  color: #0066cc;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.priceBlock {
+  padding-bottom: 6px;
+}
+
+.chargeDetail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 7px 0 7px 14px;
+  border-left: 2px solid #dbeafe;
+  margin: 4px 0 4px 2px;
+}
+
+.chargeDetailName {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chargeDetailName em {
+  color: #15803d;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.chargeDetailCalc {
+  grid-column: 1;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.chargeDetailAmount {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dealNote {
+  margin: 4px 0 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.taxesToggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.taxesToggle:hover {
+  background: #e0effe;
+}
+
+.taxesToggle svg:first-child {
+  flex: 0 0 auto;
+}
+
+.taxesToggleLabel {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.taxesToggleAmount {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.taxesChevron {
+  flex: 0 0 auto;
+  transition: transform 0.2s ease;
+}
+
+.taxesChevronOpen {
+  transform: rotate(180deg);
+}
+
+.taxesPanel {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.taxesRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  color: #475569;
+  font-size: 12px;
+}
+
+.taxesRow strong {
+  color: #0f172a;
+  font-weight: 650;
+}
+
+.paymentOptionsMini {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.paymentOptionMini {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paymentOptionMini input {
+  accent-color: #0066cc;
+}
+
+.paymentSelected {
+  border-color: #0066cc;
+  background: #eff6ff;
+}
+
+.totalPayable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 15px 16px;
+  border-radius: 11px;
+  background: #eff6ff;
+}
+
+.totalPayable > div {
+  display: grid;
+  gap: 3px;
+}
+
+.totalPayable span {
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.totalPayable small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.totalPayable strong {
+  color: #0066cc;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.transparentPricing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f0f7ff;
+  border: 1px solid #dbeafe;
+  color: #1d4ed8;
+}
+
+.transparentPricing > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.transparentPricing strong {
+  display: block;
+  font-size: 12px;
+}
+
+.transparentPricing p {
+  margin: 3px 0 0;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .dateGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .dateBlock {
+    padding: 0;
+  }
+
+  .dateBlock + .dateBlock {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid #eef2f7;
+    padding-top: 12px;
+  }
+
+  .chargeDetail {
+    grid-template-columns: 1fr;
+  }
+
+  .chargeDetailAmount {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .totalPayable strong {
+    font-size: 20px;
   }
 }

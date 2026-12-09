@@ -22,6 +22,45 @@ interface Booking {
   homestay?: any;
   hotel?: any;
   room?: any;
+  roomItems?: Array<{
+    roomId?: string;
+    roomName?: string;
+    name?: string;
+    roomCount?: number;
+    nightlyRate?: number;
+    nights?: number;
+    amount?: number;
+    discountAmount?: number;
+  }>;
+  pricing?: {
+    accommodation?: number;
+    originalAccommodation?: number;
+    discountAmount?: number;
+    discount?: number;
+    taxes?: number;
+    taxAmount?: number;
+    platformFee?: number;
+    totalPrice?: number;
+    total?: number;
+    currency?: string;
+    taxBreakdown?: {
+      totalTax?: number;
+      components?: Array<{ rate: number; label: string; taxAmount: number }>;
+    };
+    roomCharges?: Array<{
+      roomId?: string;
+      name?: string;
+      nightlyRate?: number;
+      roomCount?: number;
+      nights?: number;
+      amount?: number;
+      discountAmount?: number;
+      dealTitle?: string | null;
+      taxBreakdown?: {
+        components?: Array<{ rate: number; label: string; taxAmount: number }>;
+      };
+    }>;
+  };
 }
 
 function BookingConfirmationContent() {
@@ -180,6 +219,60 @@ function BookingConfirmationContent() {
   const roomType =
     booking.room?.type || booking.room?.name || "Standard Room";
   const amountDisplay = Number(booking.amountToPay || booking.totalPrice || 0);
+
+  const fmtInr = (n: number) =>
+    `₹${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+  const pb = booking.pricing;
+  const breakupRows: Array<{
+    label: string;
+    sub?: string;
+    value: number;
+    negative?: boolean;
+  }> = [];
+  if (pb?.roomCharges && pb.roomCharges.length > 0) {
+    for (const charge of pb.roomCharges) {
+      breakupRows.push({
+        label: `Room Charges — ${charge.name || "Room"}`,
+        sub: `${fmtInr(charge.nightlyRate || 0)} × ${charge.roomCount || 1} Room${(charge.roomCount || 1) > 1 ? "s" : ""} × ${charge.nights || booking.nights} Night${(charge.nights || booking.nights) > 1 ? "s" : ""}`,
+        value: Number(charge.amount || 0),
+      });
+    }
+    breakupRows.push({
+      label: "Base Amount",
+      value: Number(pb.accommodation ?? pb.originalAccommodation ?? 0),
+    });
+    const taxByRate = new Map<number, { label: string; taxAmount: number }>();
+    for (const charge of pb.roomCharges) {
+      for (const comp of charge.taxBreakdown?.components || []) {
+        const rate = Number(comp.rate || 0);
+        const existing = taxByRate.get(rate);
+        if (existing) existing.taxAmount += Number(comp.taxAmount || 0);
+        else taxByRate.set(rate, { label: comp.label || "Accommodation Tax", taxAmount: Number(comp.taxAmount || 0) });
+      }
+    }
+    const taxComponents = [...taxByRate.entries()].sort((a, b) => a[0] - b[0]);
+    if (taxComponents.length > 0) {
+      for (const [rate, comp] of taxComponents) {
+        breakupRows.push({
+          label: `${comp.label} (${rate}%)`,
+          value: comp.taxAmount,
+        });
+      }
+    } else if (Number(pb.taxes ?? pb.taxAmount ?? 0) > 0) {
+      breakupRows.push({ label: "Accommodation Tax", value: Number(pb.taxes ?? pb.taxAmount ?? 0) });
+    }
+    if (Number(pb.platformFee || 0) > 0) {
+      breakupRows.push({ label: "Platform Service Fee", value: Number(pb.platformFee) });
+    }
+    const discount = Number(pb.discountAmount ?? pb.discount ?? 0);
+    if (discount > 0) {
+      breakupRows.push({
+        label: pb.roomCharges.some((c) => c.dealTitle) ? "Deal Discount" : "Discount",
+        value: -discount,
+        negative: true,
+      });
+    }
+  }
 
   return (
     <div style={{ backgroundColor: "#f8fafc", minHeight: "100vh", paddingBottom: "4rem" }}>
@@ -467,6 +560,78 @@ function BookingConfirmationContent() {
               </p>
             </div>
           </div>
+
+          {/* Itemized Price Breakup */}
+          {breakupRows.length > 0 && (
+            <div style={{ marginBottom: "2rem", borderTop: "1px solid #f1f5f9", paddingTop: "1.5rem" }}>
+              <h2
+                style={{
+                  fontSize: "1.15rem",
+                  fontWeight: "700",
+                  color: "#0f172a",
+                  marginBottom: "1rem",
+                }}
+              >
+                Price Breakup
+              </h2>
+              <div
+                style={{
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "0.625rem",
+                  overflow: "hidden",
+                }}
+              >
+                {breakupRows.map((row, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      gap: "1rem",
+                      padding: "0.7rem 1rem",
+                      backgroundColor: idx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                      borderTop: idx === 0 ? "none" : "1px solid #f1f5f9",
+                    }}
+                  >
+                    <div>
+                      <p style={{ margin: 0, fontSize: "0.9rem", fontWeight: 600, color: "#0f172a" }}>
+                        {row.label}
+                      </p>
+                      {row.sub && (
+                        <p style={{ margin: "2px 0 0", fontSize: "0.78rem", color: "#94a3b8" }}>{row.sub}</p>
+                      )}
+                    </div>
+                    <span
+                      style={{
+                        fontSize: "0.9rem",
+                        fontWeight: 700,
+                        color: row.negative ? "#15803d" : "#0f172a",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {row.negative ? "−" : ""}{fmtInr(Math.abs(row.value))}
+                    </span>
+                  </div>
+                ))}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "0.85rem 1rem",
+                    backgroundColor: "#eff6ff",
+                    borderTop: "1px solid #dbeafe",
+                  }}
+                >
+                  <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "#1d4ed8" }}>Total Booking Amount</span>
+                  <span style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0066cc" }}>
+                    {fmtInr(Number(pb?.totalPrice ?? pb?.total ?? booking.totalPrice))}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Payment Summary */}
           <div

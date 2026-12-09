@@ -323,6 +323,12 @@ export async function GET(
           breakdown: {
             basePrice,
             taxes,
+            taxBreakdown:
+              booking.pricing?.taxBreakdown || booking.taxBreakdown || null,
+            roomItems: Array.isArray(booking.roomItems) ? booking.roomItems : [],
+            discountAmount: Number(
+              booking.discountAmount ?? booking.pricing?.discountAmount ?? 0,
+            ),
             platformFee,
             totalPrice,
             onlineReceived,

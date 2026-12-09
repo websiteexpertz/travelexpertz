@@ -147,6 +147,24 @@ interface SingleBookingDetail {
     breakdown: {
       basePrice: number;
       taxes: number;
+      taxBreakdown?: {
+        totalTax?: number;
+        components?: Array<{
+          rate: number;
+          label: string;
+          taxableAmount: number;
+          taxAmount: number;
+        }>;
+      } | null;
+      roomItems?: Array<{
+        roomName?: string;
+        name?: string;
+        roomCount?: number;
+        nightlyRate?: number;
+        nights?: number;
+        amount?: number;
+      }>;
+      discountAmount?: number;
       platformFee: number;
       totalPrice: number;
       onlineReceived: number;
@@ -1483,9 +1501,36 @@ export default function BookingsPage() {
                             </span>
                           </div>
 
+                          {selectedBookingDetail.payment.breakdown.roomItems &&
+                            selectedBookingDetail.payment.breakdown.roomItems.length > 1 && (
+                              <div className="py-2.5">
+                                <span className="text-slate-600 block mb-1">
+                                  Room Charges (itemized)
+                                </span>
+                                <div className="space-y-1">
+                                  {selectedBookingDetail.payment.breakdown.roomItems.map(
+                                    (item, idx) => (
+                                      <div
+                                        key={idx}
+                                        className="flex justify-between text-slate-500"
+                                      >
+                                        <span>
+                                          {item.roomName || item.name || "Room"} —{" "}
+                                          {formatCurrency(Number(item.nightlyRate || 0))} ×{" "}
+                                          {item.roomCount || 1} × {item.nights || 1} night
+                                          {(item.nights || 1) > 1 ? "s" : ""}
+                                        </span>
+                                        <span>{formatCurrency(Number(item.amount || 0))}</span>
+                                      </div>
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
                           <div className="py-2.5 flex justify-between">
                             <span className="text-slate-600">
-                              Applicable Taxes & Government Fees (GST)
+                              Accommodation Taxes &amp; Charges
                             </span>
                             <span className="font-bold text-slate-800">
                               {formatCurrency(
@@ -1493,6 +1538,38 @@ export default function BookingsPage() {
                               )}
                             </span>
                           </div>
+
+                          {selectedBookingDetail.payment.breakdown.taxBreakdown?.components &&
+                            selectedBookingDetail.payment.breakdown.taxBreakdown.components.length > 0 && (
+                              <div className="py-2 pl-4 space-y-1">
+                                {selectedBookingDetail.payment.breakdown.taxBreakdown.components.map(
+                                  (component, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="flex justify-between text-slate-500"
+                                    >
+                                      <span>
+                                        {component.label} ({component.rate}%)
+                                      </span>
+                                      <span>
+                                        {formatCurrency(Number(component.taxAmount || 0))}
+                                      </span>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            )}
+
+                          {Number(selectedBookingDetail.payment.breakdown.discountAmount || 0) > 0 && (
+                            <div className="py-2.5 flex justify-between text-emerald-700">
+                              <span>Discount</span>
+                              <span className="font-bold">
+                                -{formatCurrency(
+                                  Number(selectedBookingDetail.payment.breakdown.discountAmount)
+                                )}
+                              </span>
+                            </div>
+                          )}
 
                           <div className="py-2.5 flex justify-between">
                             <span className="text-slate-600">
