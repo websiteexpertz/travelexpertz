@@ -377,6 +377,16 @@ export async function GET(request: NextRequest) {
           // Financial snapshot
           basePrice: Number(booking.basePrice || 0),
           taxes: Number(booking.taxes || 0),
+          taxBreakdown:
+            ((booking.pricing as Record<string, unknown> | undefined)?.taxBreakdown as
+              | Record<string, unknown>
+              | null
+              | undefined) || booking.taxBreakdown || null,
+          discountAmount: Number(
+            booking.discountAmount ??
+              (booking.pricing as Record<string, unknown> | undefined)?.discountAmount ??
+              0,
+          ),
           platformFee: Number(booking.platformFee || 0),
           totalPrice,
           onlinePaid,

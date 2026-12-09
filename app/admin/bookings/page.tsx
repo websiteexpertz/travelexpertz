@@ -13,6 +13,27 @@ interface Booking {
   guests: number;
   nights: number;
   totalPrice: number;
+  basePrice?: number;
+  taxes?: number;
+  platformFee?: number;
+  discountAmount?: number;
+  pricing?: {
+    accommodation?: number;
+    taxes?: number;
+    platformFee?: number;
+    discountAmount?: number;
+    totalPrice?: number;
+    taxBreakdown?: {
+      components?: Array<{ rate: number; label: string; taxAmount: number }>;
+    };
+    roomCharges?: Array<{
+      name?: string;
+      nightlyRate?: number;
+      roomCount?: number;
+      nights?: number;
+      amount?: number;
+    }>;
+  };
   outstandingAmount?: number;
   paymentStatus: string;
   bookingStatus: string;
@@ -622,6 +643,37 @@ export default function AdminBookings() {
                 >
                   ₹{selectedBooking.totalPrice.toFixed(2)}
                 </p>
+                {selectedBooking.pricing?.roomCharges &&
+                  selectedBooking.pricing.roomCharges.length > 0 && (
+                    <div style={{ marginTop: "0.75rem", fontSize: "0.8rem", color: "#475569" }}>
+                      {selectedBooking.pricing.roomCharges.map((charge, idx) => (
+                        <div key={idx} style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem" }}>
+                          <span>
+                            {charge.name || "Room"} — ₹{Number(charge.nightlyRate || 0).toLocaleString("en-IN")} × {charge.roomCount || 1} × {charge.nights || 1}n
+                          </span>
+                          <span>₹{Number(charge.amount || 0).toLocaleString("en-IN")}</span>
+                        </div>
+                      ))}
+                      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "0.35rem" }}>
+                        <span>Taxes{selectedBooking.pricing.taxBreakdown?.components?.length
+                          ? ` (${selectedBooking.pricing.taxBreakdown.components.map((c) => `${c.rate}%`).join(" + ")})`
+                          : ""}</span>
+                        <span>₹{Number(selectedBooking.pricing.taxes ?? selectedBooking.taxes ?? 0).toLocaleString("en-IN")}</span>
+                      </div>
+                      {Number(selectedBooking.pricing.platformFee ?? selectedBooking.platformFee ?? 0) > 0 && (
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>Platform fee</span>
+                          <span>₹{Number(selectedBooking.pricing.platformFee ?? selectedBooking.platformFee ?? 0).toLocaleString("en-IN")}</span>
+                        </div>
+                      )}
+                      {Number(selectedBooking.pricing.discountAmount ?? selectedBooking.discountAmount ?? 0) > 0 && (
+                        <div style={{ display: "flex", justifyContent: "space-between", color: "#15803d" }}>
+                          <span>Discount</span>
+                          <span>-₹{Number(selectedBooking.pricing.discountAmount ?? selectedBooking.discountAmount ?? 0).toLocaleString("en-IN")}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
 
               <div>

@@ -43,6 +43,33 @@ export interface BookingCommunicationData {
   brandName: string;
   reviewUrl?: string;
   reviewToken?: string;
+  /** Itemized pricing snapshot captured at booking time (verified server-side). */
+  priceBreakup?: BookingPriceBreakup;
+}
+
+export interface BookingPriceBreakup {
+  currency: string;
+  roomCharges: Array<{
+    name: string;
+    nightlyRate: number;
+    roomCount: number;
+    nights: number;
+    originalAmount: number;
+    discountAmount: number;
+    amount: number;
+    dealTitle?: string | null;
+  }>;
+  accommodation: number;
+  discount: number;
+  taxes: number;
+  taxComponents: Array<{
+    label: string;
+    rate: number;
+    taxableAmount: number;
+    taxAmount: number;
+  }>;
+  platformFee: number;
+  total: number;
 }
 
 export async function buildBookingCommunicationData(
@@ -153,6 +180,67 @@ export async function buildBookingCommunicationData(
     property?.cancellationPolicy ||
     "Free cancellation up to 48 hours prior to check-in. Cancellations within 48 hours are subject to standard property terms.";
 
+  // Itemized pricing snapshot persisted on the booking at payment time.
+  // Historical bookings without a snapshot keep the legacy summary rendering.
+  const pricingSnapshot =
+    booking.pricing && typeof booking.pricing === "object"
+      ? booking.pricing
+      : null;
+  const snapshotCharges = Array.isArray(pricingSnapshot?.roomCharges)
+    ? pricingSnapshot.roomCharges
+    : [];
+  const legacyRoomItems = Array.isArray(booking.roomItems) ? booking.roomItems : [];
+  let priceBreakup: BookingPriceBreakup | undefined;
+  if (pricingSnapshot && (snapshotCharges.length > 0 || legacyRoomItems.length > 0)) {
+    const charges = (snapshotCharges.length > 0 ? snapshotCharges : legacyRoomItems).map(
+      (charge: Record<string, unknown>) => ({
+        name: String(charge.name || charge.roomName || roomCategory || "Room"),
+        nightlyRate: Number(charge.nightlyRate || 0),
+        roomCount: Number(charge.roomCount || 1),
+        nights: Number(charge.nights || nights),
+        originalAmount: Number(charge.originalAmount || 0),
+        discountAmount: Number(charge.discountAmount || 0),
+        amount: Number(charge.amount || charge.discountedAccommodation || 0),
+        dealTitle: (charge.dealTitle as string | null | undefined) || null,
+      }),
+    );
+    const taxComponentsByRate = new Map<
+      number,
+      { label: string; rate: number; taxableAmount: number; taxAmount: number }
+    >();
+    for (const charge of snapshotCharges) {
+      for (const component of charge?.taxBreakdown?.components || []) {
+        const rate = Number(component?.rate || 0);
+        const existing = taxComponentsByRate.get(rate);
+        if (existing) {
+          existing.taxableAmount += Number(component.taxableAmount || 0);
+          existing.taxAmount += Number(component.taxAmount || 0);
+        } else {
+          taxComponentsByRate.set(rate, {
+            label: String(component?.label || "Accommodation Tax"),
+            rate,
+            taxableAmount: Number(component?.taxableAmount || 0),
+            taxAmount: Number(component?.taxAmount || 0),
+          });
+        }
+      }
+    }
+    priceBreakup = {
+      currency: String(pricingSnapshot.currency || "INR"),
+      roomCharges: charges,
+      accommodation: Number(
+        pricingSnapshot.accommodation ?? pricingSnapshot.discountedAccommodation ?? totalAmount,
+      ),
+      discount: Number(
+        pricingSnapshot.discountAmount ?? pricingSnapshot.discount ?? booking.discountAmount ?? 0,
+      ),
+      taxes: Number(pricingSnapshot.taxes ?? pricingSnapshot.taxAmount ?? 0),
+      taxComponents: [...taxComponentsByRate.values()].sort((a, b) => a.rate - b.rate),
+      platformFee: Number(pricingSnapshot.platformFee || 0),
+      total: Number(pricingSnapshot.totalPrice ?? pricingSnapshot.total ?? totalAmount),
+    };
+  }
+
   return {
     bookingId: booking._id.toString(),
     bookingVersion: Number(booking.bookingVersion || 1),
@@ -204,5 +292,6 @@ export async function buildBookingCommunicationData(
         return `https://www.yatraexpertz.com/review?bookingId=${bookingId}`;
       }
     })(),
+    priceBreakup,
   };
 }

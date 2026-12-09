@@ -19,11 +19,14 @@ import {
   FileText,
   Headset,
   IdCard,
+  Info,
   LockKeyhole,
   MapPin,
   Moon,
   PawPrint,
+  Percent,
   ShieldCheck,
+  Star,
   Users,
   Wine,
 } from "lucide-react";
@@ -43,6 +46,8 @@ type BookingQuote = {
     name: string;
     category?: string;
     starCategory?: number;
+    rating?: number;
+    reviewCount?: number;
     location?: string;
     address?: string;
     images: string[];
@@ -63,6 +68,20 @@ type BookingQuote = {
     images: string[];
     cancellationPolicy?: string;
   };
+  rooms?: Array<{
+    id: string;
+    name: string;
+    bedType?: string;
+    size?: number;
+    maxGuests?: number;
+    roomView?: string;
+    mealPlan?: string;
+    amenities: string[];
+    images: string[];
+    nightlyRate: number;
+    roomCount: number;
+    isEntireProperty?: boolean;
+  }>;
   selection: {
     propertyType: "hotel" | "homestay";
     propertyId: string;
@@ -71,6 +90,7 @@ type BookingQuote = {
     checkOut: string;
     rooms: number;
     guests: number;
+    roomItems?: Array<{ roomId: string; roomCount: number }>;
     nights: number;
   };
   pricing: {
@@ -81,6 +101,37 @@ type BookingQuote = {
     originalAccommodation?: number;
     accommodation: number;
     taxes: number;
+    taxBreakdown?: {
+      totalTax: number;
+      components: Array<{
+        rate: number;
+        label: string;
+        taxableAmount: number;
+        taxAmount: number;
+      }>;
+    };
+    roomCharges?: Array<{
+      roomId: string;
+      name: string;
+      nightlyRate: number;
+      roomCount: number;
+      nights: number;
+      originalAmount: number;
+      discountAmount: number;
+      amount: number;
+      dealTitle?: string;
+      taxBreakdown: {
+        totalTax: number;
+        components: Array<{
+          rate: number;
+          label: string;
+          taxableAmount: number;
+          taxAmount: number;
+        }>;
+      };
+    }>;
+    taxConfigVersion?: string;
+    calculatedAt?: string;
     otherCharges: number;
     discount: number;
     additionalCharges: number;
@@ -181,6 +232,8 @@ export default function BookingReviewPage() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showDetailedPolicies, setShowDetailedPolicies] = useState(false);
   const [showMustReadRules, setShowMustReadRules] = useState(false);
+  const [showAllPolicies, setShowAllPolicies] = useState(false);
+  const [showTaxBreakdown, setShowTaxBreakdown] = useState(true);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -504,8 +557,78 @@ export default function BookingReviewPage() {
   }
 
   const propertyImage = quote.property.images[0];
-  const roomImage = quote.room.images[0] || propertyImage;
   const propertyPolicy = quote.property.policies;
+
+  const roomItems: NonNullable<BookingQuote["rooms"]> =
+    quote.rooms && quote.rooms.length > 0
+      ? quote.rooms
+      : [
+          {
+            id: quote.room.id,
+            name: quote.room.name,
+            bedType: quote.room.bedType,
+            size: quote.room.size,
+            maxGuests: quote.room.maxGuests,
+            roomView: quote.room.roomView,
+            mealPlan: quote.room.mealPlan,
+            amenities: quote.room.amenities,
+            images: quote.room.images,
+            nightlyRate: quote.pricing.nightlyRate,
+            roomCount: quote.selection.rooms,
+          },
+        ];
+
+  const roomCharges =
+    quote.pricing.roomCharges && quote.pricing.roomCharges.length > 0
+      ? quote.pricing.roomCharges
+      : [
+          {
+            roomId: quote.room.id,
+            name: quote.room.name,
+            nightlyRate: quote.pricing.nightlyRate,
+            roomCount: quote.selection.rooms,
+            nights: quote.selection.nights,
+            originalAmount:
+              quote.pricing.originalAccommodation ?? quote.pricing.accommodation,
+            discountAmount: quote.pricing.discount,
+            amount: quote.pricing.accommodation,
+            dealTitle: quote.appliedDeal?.title,
+            taxBreakdown: quote.pricing.taxBreakdown ?? {
+              totalTax: quote.pricing.taxes,
+              components: [],
+            },
+          },
+        ];
+
+  const taxComponentsByRate = new Map<
+    number,
+    { label: string; taxableAmount: number; taxAmount: number }
+  >();
+  for (const charge of roomCharges) {
+    for (const component of charge.taxBreakdown?.components ?? []) {
+      const existing = taxComponentsByRate.get(component.rate);
+      if (existing) {
+        existing.taxableAmount += component.taxableAmount;
+        existing.taxAmount += component.taxAmount;
+      } else {
+        taxComponentsByRate.set(component.rate, {
+          label: component.label,
+          taxableAmount: component.taxableAmount,
+          taxAmount: component.taxAmount,
+        });
+      }
+    }
+  }
+  const taxComponents = [...taxComponentsByRate.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([rate, value]) => ({ rate, ...value }));
+  const accommodationTaxTotal =
+    taxComponents.reduce((sum, component) => sum + component.taxAmount, 0) ||
+    quote.pricing.taxes;
+  const platformFeeTotal = quote.pricing.otherCharges;
+  const additionalChargesTotal = quote.pricing.additionalCharges;
+  const taxesAndChargesTotal =
+    accommodationTaxTotal + platformFeeTotal + additionalChargesTotal;
 
   return (
     <main
@@ -519,30 +642,41 @@ export default function BookingReviewPage() {
             <span className={styles.progressBadge} aria-hidden="true">
               <Check size={16} />
             </span>
-            <span className={styles.progressLabel}>Select Booking</span>
+            <span className={styles.progressLabel}>Room Selection</span>
+            <span className={styles.progressStatus}>Completed</span>
+          </li>
+          <li className={styles.progressStepDone}>
+            <span className={styles.progressBadge} aria-hidden="true">
+              <Check size={16} />
+            </span>
+            <span className={styles.progressLabel}>Guest Details</span>
             <span className={styles.progressStatus}>Completed</span>
           </li>
           <li className={styles.progressStepActive} aria-current="step">
-            <span className={styles.progressBadge} aria-hidden="true">2</span>
-            <span className={styles.progressLabel}>Review Booking</span>
-            <span className={styles.progressStatus}>Current step</span>
-          </li>
-          <li className={styles.progressStep}>
             <span className={styles.progressBadge} aria-hidden="true">3</span>
             <span className={styles.progressLabel}>Payment</span>
-            <span className={styles.progressStatus}>Pending</span>
+            <span className={styles.progressStatus}>Current step</span>
           </li>
         </ol>
       </div>
 
       <div className={styles.container}>
+        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <ChevronRight size={13} aria-hidden="true" />
+          <Link href={quote.property.type === "homestay" ? "/homestays" : "/hotels"}>
+            {quote.property.type === "homestay" ? "Homestays" : "Hotels"}
+          </Link>
+          <ChevronRight size={13} aria-hidden="true" />
+          <span aria-current="page">Review Your Booking</span>
+        </nav>
         <Link className={styles.backLink} href={returnPath}>
           <ArrowLeft size={16} aria-hidden="true" /> Back to Property
         </Link>
         <div className={styles.heading}>
           <div className={styles.headingText}>
             <h1>Review Your Booking</h1>
-            <p>Please verify all your booking details before proceeding to payment.</p>
+            <p>Please review your booking details and complete the payment.</p>
           </div>
           <div
             className={styles.scrollModeToggle}
@@ -604,7 +738,7 @@ export default function BookingReviewPage() {
           >
             <section className={styles.card} aria-labelledby="property-title">
               <div className={styles.cardHeading}>
-                <h2 id="property-title">Property Details</h2>
+                <h2 id="property-title">Booking Summary</h2>
                 <Link href={returnPath}>Edit stay details</Link>
               </div>
               <div className={styles.propertySummary}>
@@ -625,6 +759,15 @@ export default function BookingReviewPage() {
                         : ""}
                     </p>
                   )}
+                  {typeof quote.property.rating === "number" && quote.property.rating > 0 && (
+                    <p className={styles.ratingLine}>
+                      <Star size={15} fill="currentColor" aria-hidden="true" />
+                      <strong>{quote.property.rating.toFixed(1)}</strong>
+                      {typeof quote.property.reviewCount === "number" && quote.property.reviewCount > 0
+                        ? ` (${quote.property.reviewCount} review${quote.property.reviewCount === 1 ? "" : "s"})`
+                        : ""}
+                    </p>
+                  )}
                   {quote.property.location && (
                     <p className={styles.locationLine}>
                       <MapPin size={15} /> {quote.property.location}
@@ -641,7 +784,7 @@ export default function BookingReviewPage() {
 
               <div className={styles.dateGrid}>
                 <div className={styles.dateBlock}>
-                  <span>CHECK-IN</span>
+                  <span><CalendarDays size={14} aria-hidden="true" /> CHECK-IN</span>
                   <strong>{formatDate(quote.selection.checkIn)}</strong>
                   <small>
                     {computedDateLabels?.checkIn}
@@ -649,59 +792,80 @@ export default function BookingReviewPage() {
                   </small>
                 </div>
                 <div className={styles.dateBlock}>
-                  <span>CHECK-OUT</span>
+                  <span><CalendarDays size={14} aria-hidden="true" /> CHECK-OUT</span>
                   <strong>{formatDate(quote.selection.checkOut)}</strong>
                   <small>
                     {computedDateLabels?.checkOut}
                     {quote.property.checkOutTime ? ` · ${quote.property.checkOutTime}` : ""}
                   </small>
                 </div>
+                <div className={styles.dateBlock}>
+                  <span><Moon size={14} aria-hidden="true" /> TOTAL STAY</span>
+                  <strong>
+                    {quote.selection.nights} Night{quote.selection.nights === 1 ? "" : "s"}
+                  </strong>
+                  <small>
+                    {quote.selection.guests} Guest{quote.selection.guests === 1 ? "" : "s"} ·{" "}
+                    {quote.selection.rooms} Room{quote.selection.rooms === 1 ? "" : "s"}
+                  </small>
+                </div>
               </div>
-              <div className={styles.stayFacts}>
-                <span><Moon size={17} /> {quote.selection.nights} night{quote.selection.nights === 1 ? "" : "s"}</span>
-                <span><Users size={17} /> {quote.selection.guests} guest{quote.selection.guests === 1 ? "" : "s"}</span>
-                <span><BedDouble size={17} /> {quote.selection.rooms} room{quote.selection.rooms === 1 ? "" : "s"}</span>
-              </div>
-            </section>
 
-            <section className={styles.card} aria-labelledby="room-title">
-              <div className={styles.cardHeading}>
-                <h2 id="room-title">Selected Room</h2>
-                <Link href={returnPath}>Change room</Link>
+              <div className={styles.roomList}>
+                {roomItems.map((item, index) => {
+                  const itemImage = item.images[0] || propertyImage;
+                  return (
+                    <div className={styles.roomItem} key={`${item.id}-${index}`}>
+                      {index > 0 && <div className={styles.roomItemDivider} />}
+                      <div className={styles.roomSummary}>
+                        <div className={styles.roomPhoto}>
+                          {itemImage ? (
+                            <img src={itemImage} alt={item.name} />
+                          ) : (
+                            <BedDouble size={34} aria-label="Room image unavailable" />
+                          )}
+                        </div>
+                        <div className={styles.roomInfo}>
+                          <h3>{item.name}</h3>
+                          <p>
+                            {[
+                              item.bedType,
+                              item.size ? `${item.size} sq. ft.` : null,
+                              `${item.roomCount} Room${item.roomCount === 1 ? "" : "s"}`,
+                              `${quote.selection.nights} Night${quote.selection.nights === 1 ? "" : "s"}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          <p className={styles.roomMeta}>
+                            {item.maxGuests ? `Maximum ${item.maxGuests} guests` : null}
+                            {item.roomView ? ` · ${item.roomView}` : ""}
+                            {item.mealPlan ? ` · ${item.mealPlan}` : ""}
+                            {` · ${currency.format(item.nightlyRate)}/night`}
+                          </p>
+                          {item.amenities.length > 0 && (
+                            <ul className={styles.amenityBadges}>
+                              {item.amenities.slice(0, 8).map((amenity) => (
+                                <li key={amenity}>{amenity}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div className={styles.roomSummary}>
-                <div className={styles.roomPhoto}>
-                  {roomImage ? (
-                    <img src={roomImage} alt={quote.room.name} />
-                  ) : (
-                    <BedDouble size={34} aria-label="Room image unavailable" />
-                  )}
-                </div>
-                <div className={styles.roomInfo}>
-                  <h3>{quote.room.name}</h3>
-                  <p>
-                    {[quote.room.bedType, quote.room.size ? `${quote.room.size} sq. ft.` : null, `${quote.selection.rooms} room${quote.selection.rooms === 1 ? "" : "s"}`]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                  <p className={styles.roomMeta}>
-                    {quote.room.maxGuests ? `Maximum ${quote.room.maxGuests} guests per room` : null}
-                    {quote.room.roomView ? ` · ${quote.room.roomView}` : ""}
-                    {quote.room.mealPlan ? ` · ${quote.room.mealPlan}` : ""}
-                  </p>
-                  {quote.room.amenities.length > 0 && (
-                    <ul className={styles.amenities}>
-                      {quote.room.amenities.map((amenity) => (
-                        <li key={amenity}><Check size={15} /> {amenity}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-              {quote.room.cancellationPolicy && (
+
+              {quote.cancellationPolicy?.summary && (
                 <div className={styles.cancellationInline}>
                   <FileCheck2 size={17} />
-                  <span>{quote.room.cancellationPolicy}</span>
+                  <span>
+                    {quote.cancellationPolicy.summary}{" "}
+                    <a href="#policies" className={styles.policyLink}>
+                      View policies
+                    </a>
+                  </span>
                 </div>
               )}
             </section>
@@ -713,7 +877,7 @@ export default function BookingReviewPage() {
               </div>
               <div className={styles.guestGrid}>
                 <label>
-                  <span>Full name *</span>
+                  <span>Primary Guest *</span>
                   <input
                     autoComplete="name"
                     value={guestDetails.name}
@@ -723,7 +887,7 @@ export default function BookingReviewPage() {
                   />
                 </label>
                 <label>
-                  <span>Email address *</span>
+                  <span>Email Address *</span>
                   <input
                     type="email"
                     autoComplete="email"
@@ -734,7 +898,7 @@ export default function BookingReviewPage() {
                   />
                 </label>
                 <label>
-                  <span>Mobile number with country code *</span>
+                  <span>Mobile Number *</span>
                   <input
                     type="tel"
                     autoComplete="tel"
@@ -763,9 +927,34 @@ export default function BookingReviewPage() {
             </section>
 
             <section className={styles.card} id="policies" aria-labelledby="policy-title">
-              <div className={styles.cardHeading}>
-                <h2 id="policy-title">Cancellation &amp; Property Policies</h2>
-              </div>
+              <button
+                type="button"
+                className={styles.policyAccordionToggle}
+                aria-expanded={showAllPolicies}
+                aria-controls="all-policies-content"
+                onClick={() => setShowAllPolicies((current) => !current)}
+              >
+                <FileText size={18} aria-hidden="true" />
+                <span>
+                  {showAllPolicies
+                    ? "Hide Cancellation & Property Policies"
+                    : "View Cancellation & Property Policies"}
+                </span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className={`${styles.policyAccordionChevron} ${showAllPolicies ? styles.policyAccordionChevronOpen : ""}`}
+                />
+              </button>
+              <div
+                id="all-policies-content"
+                className={styles.policyAccordionPanel}
+                data-open={showAllPolicies}
+                aria-hidden={!showAllPolicies}
+                inert={!showAllPolicies}
+              >
+                <div className={styles.policyAccordionPanelInner}>
+                  <div className={styles.policyAccordionContent}>
               <div className={styles.cancellationBlock}>
                 <div className={styles.cancellationHead}>
                   <span className={styles.policyIcon}><CalendarDays size={18} /></span>
@@ -972,6 +1161,9 @@ export default function BookingReviewPage() {
                   </PolicyRow>
                 )}
               </div>
+                  </div>
+                </div>
+              </div>
             </section>
           </div>
 
@@ -982,165 +1174,145 @@ export default function BookingReviewPage() {
             tabIndex={0}
           >
             <section className={`${styles.card} ${styles.stickyCard}`} aria-labelledby="price-title">
-              <h2 id="price-title">Price Summary</h2>
+              <h2 id="price-title">Price Breakup</h2>
               <p className={styles.priceSubhead}>
                 {quote.selection.rooms} room{quote.selection.rooms === 1 ? "" : "s"} · {quote.selection.nights} night{quote.selection.nights === 1 ? "" : "s"}
               </p>
-              {quote.appliedDeal?.discountType === "free_night" && quote.appliedDeal.freeNightConfig && (
-                <div
-                  style={{
-                    marginBottom: "0.75rem",
-                    padding: "0.6rem 0.85rem",
-                    borderRadius: "10px",
-                    backgroundColor: "#EFF6FF",
-                    border: "1px solid #BFDBFE",
-                    color: "#0066CC",
-                    fontSize: "0.82rem",
-                  }}
-                >
-                  <strong style={{ display: "block" }}>🎁 Free Night Offer Applied</strong>
-                  <span style={{ color: "#0F172A" }}>
-                    Book {quote.appliedDeal.freeNightConfig.paidNights}{" "}
-                    {quote.appliedDeal.freeNightConfig.paidNights === 1 ? "Night" : "Nights"}, Get{" "}
-                    {quote.appliedDeal.freeNightConfig.freeNights} Free ({quote.appliedDeal.title}).
-                  </span>
-                </div>
-              )}
-              {quote.appliedDeal?.discountType === "free_night" &&
-                Array.isArray(quote.appliedDeal.nightlyBreakdown) &&
-                quote.appliedDeal.nightlyBreakdown.length > 0 && (
-                  <div
-                    style={{
-                      marginBottom: "0.75rem",
-                      paddingBottom: "0.65rem",
-                      borderBottom: "1px dashed #e2e8f0",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.35rem",
-                      fontSize: "0.82rem",
-                    }}
-                  >
-                    {quote.appliedDeal.nightlyBreakdown.map((n, idx) => (
-                      <div
-                        key={n.date}
-                        style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
-                      >
-                        <span style={{ color: "#475569" }}>
-                          Night {idx + 1} ({formatDate(n.date, { year: undefined })})
-                        </span>
-                        <strong style={{ color: n.isFree ? "#15803D" : "#0F172A" }}>
-                          {n.isFree ? "FREE" : currency.format(n.rate * quote.pricing.roomCount)}
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              {quote.pricing.discount > 0 && quote.pricing.originalAccommodation ? (
-                <>
-                  <PriceLine
-                    label={`Original Accommodation (${quote.selection.nights} night${quote.selection.nights === 1 ? "" : "s"} × ${quote.pricing.roomCount})`}
-                    value={quote.pricing.originalAccommodation}
-                  />
-                  <PriceLine
-                    label={
-                      quote.appliedDeal?.discountType === "free_night"
-                        ? `Complimentary Night Discount (${quote.appliedDeal.freeNights || 1} free)`
-                        : quote.appliedDeal
-                          ? `${quote.appliedDeal.title} (${
-                              quote.appliedDeal.discountType === "percentage"
-                                ? `${quote.appliedDeal.discountValue}%`
-                                : `${currency.format(quote.appliedDeal.discountValue)}/night`
-                            })`
-                          : "Deal Discount"
-                    }
-                    value={-quote.pricing.discount}
-                  />
-                  <PriceLine
-                    label="Discounted Accommodation"
-                    value={quote.pricing.accommodation}
-                  />
-                </>
-              ) : (
-                <PriceLine label={`Room rate × ${quote.pricing.nights} night${quote.pricing.nights === 1 ? "" : "s"} × ${quote.pricing.roomCount}`} value={quote.pricing.accommodation} />
-              )}
-              {quote.pricing.taxes > 0 && (
-                <PriceLine label="Applicable taxes" value={quote.pricing.taxes} />
-              )}
-              {quote.pricing.otherCharges > 0 && (
-                <PriceLine label="Other applicable charges" value={quote.pricing.otherCharges} />
-              )}
-              {quote.pricing.additionalCharges > 0 && (
-                <PriceLine label="Additional charges" value={quote.pricing.additionalCharges} />
-              )}
-              <div className={styles.totalLine}>
-                <strong>Total booking amount</strong>
-                <strong>{currency.format(quote.pricing.total)}</strong>
-              </div>
-              {quote.pricing.discount > 0 && (
-                <div
-                  style={{
-                    marginTop: "0.75rem",
-                    padding: "0.6rem 0.85rem",
-                    borderRadius: "10px",
-                    backgroundColor: "#F0FDF4",
-                    border: "1px solid #BBF7D0",
-                    color: "#15803D",
-                    fontSize: "0.85rem",
-                    fontWeight: 700,
-                  }}
-                >
-                  ✓ Accommodation savings: {currency.format(quote.pricing.discount)}
-                </div>
-              )}
-              <p className={styles.inclusiveText}>All amounts are shown in Indian Rupees (INR).</p>
-            </section>
 
-            <section className={`${styles.card} ${styles.paymentCard}`} aria-labelledby="payment-title">
-              <h2 id="payment-title">Payment Options</h2>
-              <label className={`${styles.paymentOption} ${paymentOption === "full" ? styles.paymentSelected : ""}`}>
-                <input
-                  type="radio"
-                  name="paymentOption"
-                  checked={paymentOption === "full"}
-                  disabled={quote.checkoutStarted}
-                  onChange={() => setPaymentOption("full")}
-                />
-                <span className={styles.paymentOptionBody}>
-                  <span className={styles.paymentOptionTop}>
-                    <strong>Pay Full Amount</strong>
-                    <strong>{currency.format(quote.pricing.fullPaymentAmount)}</strong>
-                  </span>
-                  <small>Pay the complete booking amount online.</small>
-                </span>
-              </label>
-              {quote.pricing.advancePaymentAmount !== null && (
-                <label className={`${styles.paymentOption} ${paymentOption === "commission" ? styles.paymentSelected : ""}`}>
-                  <input
-                    type="radio"
-                    name="paymentOption"
-                    checked={paymentOption === "commission"}
-                    disabled={quote.checkoutStarted}
-                    onChange={() => setPaymentOption("commission")}
-                  />
-                  <span className={styles.paymentOptionBody}>
-                    <span className={styles.paymentOptionTop}>
-                      <strong>Pay Booking Advance</strong>
-                      <strong>{currency.format(quote.pricing.advancePaymentAmount)}</strong>
-                    </span>
-                    <small>
-                      Pay {currency.format(quote.pricing.advancePaymentAmount)} online.
-                      {" "}{currency.format(quote.pricing.balanceAtProperty || 0)} remains payable at the property.
-                    </small>
-                  </span>
-                </label>
-              )}
-              <div className={styles.amountNow}>
-                <span>Amount payable now</span>
-                <strong>{currency.format(amountPayableNow)}</strong>
-                {remainingAtProperty > 0 && (
-                  <small>{currency.format(remainingAtProperty)} payable at the property.</small>
+              <div className={styles.priceBlock}>
+                <div className={styles.priceLine}>
+                  <span>Room Charges</span>
+                  <strong>{currency.format(quote.pricing.accommodation)}</strong>
+                </div>
+                {quote.appliedDeal?.discountType === "free_night" && quote.appliedDeal.freeNightConfig && (
+                  <p className={styles.dealNote}>
+                    Free night offer: book {quote.appliedDeal.freeNightConfig.paidNights}{" "}
+                    {quote.appliedDeal.freeNightConfig.paidNights === 1 ? "night" : "nights"}, get{" "}
+                    {quote.appliedDeal.freeNightConfig.freeNights} free ({quote.appliedDeal.title}).
+                  </p>
                 )}
+                {roomCharges.map((charge, index) => (
+                  <div className={styles.chargeDetail} key={`${charge.roomId}-${index}`}>
+                    <span className={styles.chargeDetailName}>
+                      {charge.name}
+                      {charge.discountAmount > 0 && (
+                        <em>
+                          {charge.dealTitle ? ` · ${charge.dealTitle}` : ""} (−{currency.format(charge.discountAmount)})
+                        </em>
+                      )}
+                    </span>
+                    <span className={styles.chargeDetailCalc}>
+                      {currency.format(charge.nightlyRate)} × {charge.roomCount} Room
+                      {charge.roomCount === 1 ? "" : "s"} × {charge.nights} Night
+                      {charge.nights === 1 ? "" : "s"}
+                    </span>
+                    <strong className={styles.chargeDetailAmount}>{currency.format(charge.amount)}</strong>
+                  </div>
+                ))}
               </div>
+
+              <PriceLine label="Base Amount" value={quote.pricing.accommodation} />
+
+              <button
+                type="button"
+                className={styles.taxesToggle}
+                aria-expanded={showTaxBreakdown}
+                aria-controls="taxes-charges-content"
+                onClick={() => setShowTaxBreakdown((current) => !current)}
+              >
+                <Percent size={16} aria-hidden="true" />
+                <span className={styles.taxesToggleLabel}>Taxes &amp; Charges</span>
+                <strong className={styles.taxesToggleAmount}>{currency.format(taxesAndChargesTotal)}</strong>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className={`${styles.taxesChevron} ${showTaxBreakdown ? styles.taxesChevronOpen : ""}`}
+                />
+              </button>
+              {showTaxBreakdown && (
+                <div id="taxes-charges-content" className={styles.taxesPanel}>
+                  {taxComponents.length > 0 ? (
+                    taxComponents.map((component) => (
+                      <div className={styles.taxesRow} key={component.rate}>
+                        <span>
+                          {component.label} ({component.rate}%)
+                        </span>
+                        <strong>{currency.format(component.taxAmount)}</strong>
+                      </div>
+                    ))
+                  ) : (
+                    <div className={styles.taxesRow}>
+                      <span>Accommodation Tax</span>
+                      <strong>{currency.format(quote.pricing.taxes)}</strong>
+                    </div>
+                  )}
+                  {platformFeeTotal > 0 && (
+                    <div className={styles.taxesRow}>
+                      <span>Platform service fee</span>
+                      <strong>{currency.format(platformFeeTotal)}</strong>
+                    </div>
+                  )}
+                  <div className={styles.taxesRow}>
+                    <span>Additional Charges</span>
+                    <strong>{currency.format(additionalChargesTotal)}</strong>
+                  </div>
+                </div>
+              )}
+
+              {quote.pricing.discount > 0 && (
+                <PriceLine
+                  label={
+                    quote.appliedDeal
+                      ? `${quote.appliedDeal.title} discount`
+                      : "Discount"
+                  }
+                  value={-quote.pricing.discount}
+                />
+              )}
+
+              {quote.pricing.advancePaymentAmount !== null && (
+                <div className={styles.paymentOptionsMini} role="radiogroup" aria-label="Payment option">
+                  <label className={`${styles.paymentOptionMini} ${paymentOption === "full" ? styles.paymentSelected : ""}`}>
+                    <input
+                      type="radio"
+                      name="paymentOption"
+                      checked={paymentOption === "full"}
+                      disabled={quote.checkoutStarted}
+                      onChange={() => setPaymentOption("full")}
+                    />
+                    <span>Pay full amount — {currency.format(quote.pricing.fullPaymentAmount)}</span>
+                  </label>
+                  <label className={`${styles.paymentOptionMini} ${paymentOption === "commission" ? styles.paymentSelected : ""}`}>
+                    <input
+                      type="radio"
+                      name="paymentOption"
+                      checked={paymentOption === "commission"}
+                      disabled={quote.checkoutStarted}
+                      onChange={() => setPaymentOption("commission")}
+                    />
+                    <span>
+                      Pay advance — {currency.format(quote.pricing.advancePaymentAmount)}
+                      {quote.pricing.balanceAtProperty
+                        ? ` (${currency.format(quote.pricing.balanceAtProperty)} at property)`
+                        : ""}
+                    </span>
+                  </label>
+                </div>
+              )}
+
+              <div className={styles.totalPayable}>
+                <div>
+                  <span>Total Payable</span>
+                  <small>
+                    Inclusive of taxes &amp; charges
+                    {remainingAtProperty > 0
+                      ? ` · ${currency.format(remainingAtProperty)} payable at the property`
+                      : ""}
+                  </small>
+                </div>
+                <strong>{currency.format(amountPayableNow)}</strong>
+              </div>
+
               <label className={styles.termsCheck}>
                 <input
                   type="checkbox"
@@ -1155,8 +1327,15 @@ export default function BookingReviewPage() {
               </label>
               {payButton()}
               <p className={styles.cashfreeNote}>
-                <ShieldCheck size={15} /> Secure payments via Cashfree
+                <ShieldCheck size={15} /> Secure payment via Cashfree
               </p>
+              <div className={styles.transparentPricing}>
+                <Info size={17} aria-hidden="true" />
+                <div>
+                  <strong>Transparent Pricing</strong>
+                  <p>All applicable taxes and charges are included in the final payable amount.</p>
+                </div>
+              </div>
               {(saving || quote.checkoutStarted) && (
                 <p className={styles.sessionNote}>
                   {saving ? "Saving your latest details..." : "A pending checkout exists for this review; payment retry will use its saved amount."}
@@ -1206,7 +1385,9 @@ function PriceLine({ label, value }: { label: string; value: number }) {
   return (
     <div className={styles.priceLine}>
       <span>{label}</span>
-      <strong>{currency.format(value)}</strong>
+      <strong style={value < 0 ? { color: "#15803d" } : undefined}>
+        {currency.format(value)}
+      </strong>
     </div>
   );
 }

@@ -28,6 +28,7 @@ interface BookingDetail extends TravellerBooking {
   paymentId?: string;
   orderId?: string;
   paidAmount?: number;
+  totalPrice?: number;
   documents?: { _id: string; type: string; name: string }[];
   propertyAddress?: string;
   propertyPhone?: string;
@@ -195,12 +196,33 @@ function TravellerBookingDetailPage() {
                   <h3 className={styles.cardTitle}>Price Breakdown</h3>
                   {(() => {
                     const p = booking.pricing || {};
-                    const rows: [string, any][] = [
-                      ["Room tariff", p.roomTariffTotal ?? p.subtotal],
-                      ["Taxes & fees", p.taxesTotal ?? p.taxes],
-                      ["Discount", p.discount],
-                      ["Platform fee", p.platformFee ?? p.serviceFee],
-                    ];
+                    const rows: [string, any][] = [];
+                    const roomCharges = Array.isArray(p.roomCharges) ? p.roomCharges : [];
+                    if (roomCharges.length > 0) {
+                      for (const charge of roomCharges) {
+                        rows.push([
+                          `Room charges — ${charge.name || "Room"}`,
+                          charge.amount ?? charge.discountedAccommodation,
+                        ]);
+                      }
+                    } else {
+                      rows.push(["Room tariff", p.accommodation ?? p.roomTariffTotal ?? p.subtotal]);
+                    }
+                    const taxComponents = Array.isArray(p.taxBreakdown?.components)
+                      ? p.taxBreakdown.components
+                      : [];
+                    if (taxComponents.length > 0) {
+                      for (const component of taxComponents) {
+                        rows.push([
+                          `${component.label || "Accommodation Tax"} (${component.rate}%)`,
+                          component.taxAmount,
+                        ]);
+                      }
+                    } else {
+                      rows.push(["Taxes & fees", p.taxes ?? p.taxesTotal]);
+                    }
+                    rows.push(["Discount", p.discountAmount ?? p.discount]);
+                    rows.push(["Platform fee", p.platformFee ?? p.serviceFee]);
                     return (
                       <>
                         {rows.filter(([, v]) => v !== undefined && v !== null && Number(v) !== 0).map(([label, v]) => (
@@ -211,11 +233,11 @@ function TravellerBookingDetailPage() {
                         ))}
                         <div className={styles.kv} style={{ borderTop: "1px solid #e2e8f0", marginTop: 6, paddingTop: 10 }}>
                           <span>Total</span>
-                          <strong style={{ fontSize: 16 }}>{formatMoney(booking.totalAmount)}</strong>
+                          <strong style={{ fontSize: 16 }}>{formatMoney(booking.totalAmount ?? booking.totalPrice)}</strong>
                         </div>
                         <div className={styles.kv}>
                           <span>Paid</span>
-                          <strong>{formatMoney(booking.paidAmount ?? (booking.paymentStatus === "success" ? booking.totalAmount : 0))}</strong>
+                          <strong>{formatMoney(booking.paidAmount ?? (booking.paymentStatus === "success" ? (booking.totalAmount ?? booking.totalPrice) : 0))}</strong>
                         </div>
                         <div className={styles.kv}>
                           <span>Payment status</span>
