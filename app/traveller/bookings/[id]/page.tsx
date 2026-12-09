@@ -208,19 +208,7 @@ function TravellerBookingDetailPage() {
                     } else {
                       rows.push(["Room tariff", p.accommodation ?? p.roomTariffTotal ?? p.subtotal]);
                     }
-                    const taxComponents = Array.isArray(p.taxBreakdown?.components)
-                      ? p.taxBreakdown.components
-                      : [];
-                    if (taxComponents.length > 0) {
-                      for (const component of taxComponents) {
-                        rows.push([
-                          `${component.label || "Accommodation Tax"} (${component.rate}%)`,
-                          component.taxAmount,
-                        ]);
-                      }
-                    } else {
-                      rows.push(["Taxes & fees", p.taxes ?? p.taxesTotal]);
-                    }
+                    rows.push(["Taxes & fees", p.taxes ?? p.taxesTotal]);
                     rows.push(["Discount", p.discountAmount ?? p.discount]);
                     rows.push(["Platform fee", p.platformFee ?? p.serviceFee]);
                     return (

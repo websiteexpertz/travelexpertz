@@ -241,25 +241,18 @@ function BookingConfirmationContent() {
       label: "Base Amount",
       value: Number(pb.accommodation ?? pb.originalAccommodation ?? 0),
     });
-    const taxByRate = new Map<number, { label: string; taxAmount: number }>();
-    for (const charge of pb.roomCharges) {
-      for (const comp of charge.taxBreakdown?.components || []) {
-        const rate = Number(comp.rate || 0);
-        const existing = taxByRate.get(rate);
-        if (existing) existing.taxAmount += Number(comp.taxAmount || 0);
-        else taxByRate.set(rate, { label: comp.label || "Accommodation Tax", taxAmount: Number(comp.taxAmount || 0) });
-      }
-    }
-    const taxComponents = [...taxByRate.entries()].sort((a, b) => a[0] - b[0]);
-    if (taxComponents.length > 0) {
-      for (const [rate, comp] of taxComponents) {
-        breakupRows.push({
-          label: `${comp.label} (${rate}%)`,
-          value: comp.taxAmount,
-        });
-      }
-    } else if (Number(pb.taxes ?? pb.taxAmount ?? 0) > 0) {
-      breakupRows.push({ label: "Accommodation Tax", value: Number(pb.taxes ?? pb.taxAmount ?? 0) });
+    const totalTaxAmount = pb.roomCharges.reduce(
+      (sum, charge) =>
+        sum +
+        (charge.taxBreakdown?.components || []).reduce(
+          (inner, comp) => inner + Number(comp.taxAmount || 0),
+          0,
+        ),
+      0,
+    );
+    const taxValue = totalTaxAmount || Number(pb.taxes ?? pb.taxAmount ?? 0);
+    if (taxValue > 0) {
+      breakupRows.push({ label: "Taxes & Fees", value: taxValue });
     }
     if (Number(pb.platformFee || 0) > 0) {
       breakupRows.push({ label: "Platform Service Fee", value: Number(pb.platformFee) });

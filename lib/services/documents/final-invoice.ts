@@ -149,15 +149,8 @@ export async function generateInvoicePdf(
           );
         }
         drawRow("Accommodation Base Amount", formatCurrency(pb.accommodation));
-        if (pb.taxComponents.length > 0) {
-          for (const component of pb.taxComponents) {
-            drawRow(
-              `${component.label} (${component.rate}%)`,
-              formatCurrency(component.taxAmount)
-            );
-          }
-        } else if (pb.taxes > 0) {
-          drawRow("Accommodation Tax", formatCurrency(pb.taxes));
+        if (pb.taxes > 0) {
+          drawRow("Taxes & Fees", formatCurrency(pb.taxes));
         }
         if (pb.platformFee > 0) {
           drawRow("Platform Service Fee", formatCurrency(pb.platformFee));

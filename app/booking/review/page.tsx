@@ -600,35 +600,10 @@ export default function BookingReviewPage() {
           },
         ];
 
-  const taxComponentsByRate = new Map<
-    number,
-    { label: string; taxableAmount: number; taxAmount: number }
-  >();
-  for (const charge of roomCharges) {
-    for (const component of charge.taxBreakdown?.components ?? []) {
-      const existing = taxComponentsByRate.get(component.rate);
-      if (existing) {
-        existing.taxableAmount += component.taxableAmount;
-        existing.taxAmount += component.taxAmount;
-      } else {
-        taxComponentsByRate.set(component.rate, {
-          label: component.label,
-          taxableAmount: component.taxableAmount,
-          taxAmount: component.taxAmount,
-        });
-      }
-    }
-  }
-  const taxComponents = [...taxComponentsByRate.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([rate, value]) => ({ rate, ...value }));
-  const accommodationTaxTotal =
-    taxComponents.reduce((sum, component) => sum + component.taxAmount, 0) ||
-    quote.pricing.taxes;
   const platformFeeTotal = quote.pricing.otherCharges;
   const additionalChargesTotal = quote.pricing.additionalCharges;
   const taxesAndChargesTotal =
-    accommodationTaxTotal + platformFeeTotal + additionalChargesTotal;
+    quote.pricing.taxes + platformFeeTotal + additionalChargesTotal;
 
   return (
     <main
@@ -1231,21 +1206,10 @@ export default function BookingReviewPage() {
               </button>
               {showTaxBreakdown && (
                 <div id="taxes-charges-content" className={styles.taxesPanel}>
-                  {taxComponents.length > 0 ? (
-                    taxComponents.map((component) => (
-                      <div className={styles.taxesRow} key={component.rate}>
-                        <span>
-                          {component.label} ({component.rate}%)
-                        </span>
-                        <strong>{currency.format(component.taxAmount)}</strong>
-                      </div>
-                    ))
-                  ) : (
-                    <div className={styles.taxesRow}>
-                      <span>Accommodation Tax</span>
-                      <strong>{currency.format(quote.pricing.taxes)}</strong>
-                    </div>
-                  )}
+                  <div className={styles.taxesRow}>
+                    <span>Taxes &amp; Fees</span>
+                    <strong>{currency.format(quote.pricing.taxes)}</strong>
+                  </div>
                   {platformFeeTotal > 0 && (
                     <div className={styles.taxesRow}>
                       <span>Platform service fee</span>
