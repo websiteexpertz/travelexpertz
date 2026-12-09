@@ -28,7 +28,10 @@ export default function TrainJourneyProgress({ schedule, liveStatus }: TrainJour
   const startKm = schedule.stops[0]?.distanceKm;
   const endKm = schedule.stops.at(-1)?.distanceKm;
   const reportedKm = schedule.stops[currentIndex]?.distanceKm;
-  const progressPercent = startKm != null && endKm != null && reportedKm != null
+  const providerPercent = liveStatus?.liveAvailable ? liveStatus.progress?.percent : undefined;
+  const hasProviderPercent = providerPercent !== undefined && Number.isFinite(providerPercent)
+    && providerPercent >= 0 && providerPercent <= 100;
+  const progressPercent = hasProviderPercent ? providerPercent : startKm != null && endKm != null && reportedKm != null
     && endKm > startKm && reportedKm >= startKm && reportedKm <= endKm
     ? (reportedKm - startKm) / (endKm - startKm) * 100
     : currentIndex >= 0 && totalStops > 1 ? currentIndex / (totalStops - 1) * 100 : 0;
@@ -77,7 +80,7 @@ export default function TrainJourneyProgress({ schedule, liveStatus }: TrainJour
             }}
           />
           {/* Current position marker */}
-          {currentIndex >= 0 && (
+          {(currentIndex >= 0 || hasProviderPercent) && (
             <div
               style={{
                 position: "absolute",

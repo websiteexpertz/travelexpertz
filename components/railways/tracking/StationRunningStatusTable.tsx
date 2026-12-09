@@ -120,6 +120,12 @@ export default function StationRunningStatusTable({ stops }: { stops: RailwayRou
           <tbody>
             {stops.map((stop, idx) => {
               const isCurrent = stop.status === "current";
+              const platformObservedAt = stop.platformSource === "reported" && stop.observationTimestamp
+                ? Date.parse(stop.observationTimestamp)
+                : Number.NaN;
+              const platformAgeSeconds = Number.isFinite(platformObservedAt)
+                ? Math.max(0, Math.floor((Date.now() - platformObservedAt) / 1000))
+                : null;
 
               const timeBlock = (
                 sched: string | null | undefined,
@@ -258,7 +264,19 @@ export default function StationRunningStatusTable({ stops }: { stops: RailwayRou
                     </div>
                     {stop.platformSource && stop.platformSource !== "live" && (
                       <div style={{ fontSize: 12, color: "#687B90" }}>
-                        {stop.platformSource === "scheduled" ? "Scheduled" : "Rider reported"}
+                        {stop.platformSource === "scheduled" ? "Scheduled"
+                          : stop.platformSource === "provider-expected" ? "Provider expected" : (
+                          <>
+                            Rider reported{platformAgeSeconds !== null && platformAgeSeconds > 600 ? " · stale" : ""}
+                            {Number.isFinite(platformObservedAt) && (
+                              <> · {new Intl.DateTimeFormat("en-GB", {
+                                timeZone: "Asia/Kolkata",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }).format(platformObservedAt)}</>
+                            )}
+                          </>
+                        )}
                       </div>
                     )}
                   </td>

@@ -61,6 +61,7 @@ export default function TrainStatusSummary({ liveStatus, }: TrainStatusSummaryPr
   // Expected arrival — prefer the provider ETA (station-referenced), else "Not Available".
   const etaRaw = liveStatus.eta?.time ?? liveStatus.eta?.arrival;
   const scheduledEta = liveStatus.eta?.kind?.toUpperCase() === "SCHEDULED";
+  const actualEta = liveStatus.eta?.kind?.toUpperCase() === "ACTUAL";
   const etaStation = liveStatus?.eta?.station || null;
   const etaFormatted = etaRaw ? formatEta(etaRaw) : null;
   const expectedArrival = etaFormatted ? etaFormatted.time : "Not Available";
@@ -124,7 +125,7 @@ export default function TrainStatusSummary({ liveStatus, }: TrainStatusSummaryPr
         {/* Column 4: Expected Arrival */}
         <div style={{ borderLeft: "1px solid #E1E7EF", paddingLeft: 16 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: "#687B90", marginBottom: 8 }}>
-            {scheduledEta ? "SCHEDULED ARRIVAL" : "EXPECTED ARRIVAL"}
+            {scheduledEta ? "SCHEDULED ARRIVAL" : actualEta ? "ACTUAL ARRIVAL" : "EXPECTED ARRIVAL"}
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, color: "#142338", marginBottom: 4 }}>
             {expectedArrival}
@@ -133,7 +134,7 @@ export default function TrainStatusSummary({ liveStatus, }: TrainStatusSummaryPr
             )}
           </div>
           <div style={{ fontSize: 12, color: "#687B90" }}>
-            {etaStation ? `${scheduledEta ? "Timetable" : "ETA"} · ${etaStation}` : null}
+            {etaStation ? `${scheduledEta ? "Timetable" : actualEta ? "Reported" : "ETA"} · ${etaStation}` : null}
           </div>
         </div>
       </div>

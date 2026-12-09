@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDatasetCapabilities, hasVerifiedRailwayClasses } from "@/lib/railways/dataset-version";
-import { getRailwayProviderCapabilities, isRailwayApiConfigured } from "@/lib/railways/railway-api";
+import { getRailwayProviderCapabilities, isLiveTrackingConfigured, getSelectedRailwayLiveProvider, getLiveTrackingRefreshIntervalMs } from "@/lib/railways/railway-api";
+import { getRailCoreUsage } from "@/lib/railways/railcore-provider";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,8 +22,13 @@ export async function GET() {
     verifiedClasses: { enabled: hasClasses },
     liveTracking: {
       enabled: provider.liveTracking,
-      provider: isRailwayApiConfigured() ? "railway-engine" : null,
+      provider: isLiveTrackingConfigured() ? getSelectedRailwayLiveProvider() : null,
       verification: "per-journey",
+      refreshIntervalMs: getLiveTrackingRefreshIntervalMs(),
+      ...(getSelectedRailwayLiveProvider() === "railcore" ? {
+        evaluationOnly: true,
+        providerUsage: getRailCoreUsage(),
+      } : {}),
     },
     stationDelays: { enabled: provider.stationDelays, verification: "per-journey" },
     platforms: { enabled: provider.platforms, verification: "per-journey", source: "provider-reported" },
