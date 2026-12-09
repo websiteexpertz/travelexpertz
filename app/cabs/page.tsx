@@ -1,80 +1,36 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { load } from "@cashfreepayments/cashfree-js";
+import { useState, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowDownUp,
-  ArrowRight,
-  BadgeCheck,
-  BriefcaseBusiness,
-  CalendarDays,
-  CarFront,
-  Check,
-  ChevronDown,
-  CircleHelp,
-  Clock3,
-  MapPin,
-  Minus,
-  Plus,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  Star,
-  Users,
-  X,
   Car,
-  Plane,
-  Route,
+  Clock,
+  MapPin,
+  CalendarDays,
+  ArrowRight,
+  ArrowLeftRight,
+  Search,
+  ChevronDown,
+  BadgeCheck,
+  RefreshCw,
+  Headset,
+  IndianRupee,
 } from "lucide-react";
 import Header from "../components/Header";
 import LocationDropdown from "../components/LocationDropdown";
-import ComingSoonServicePage from "../components/ComingSoonServicePage";
-import styles from "./cabs.module.css";
 
-type TripType = "one-way" | "round-trip" | "airport-transfer";
+type TripType = "one-way" | "round-trip" | "airport-transfer" | "hourly-rental";
 
-type SearchForm = {
+interface SearchForm {
   tripType: TripType;
   pickupLocation: string;
   dropoffLocation: string;
-  stops: string[];
   pickupDate: string;
   pickupTime: string;
   returnDate: string;
   returnTime: string;
-};
-
-type Cab = {
-  _id: string;
-  model: string;
-  category: string;
-  imageUrl: string;
-  fuelType: string;
-  color: string;
-  seats: number;
-  luggageCapacity: number;
-  baseFare: number;
-  perKmRate: number;
-  driverAllowance: number;
-  taxPercent: number;
-  rating: number | null;
-  isAvailable: boolean;
-  roofCarrierAvailable?: boolean;
-};
-
-type RouteDetails = { distanceKm: number; durationMinutes: number };
-type BookingConfirmation = {
-  bookingReference: string;
-  estimatedFare: number;
-  message: string;
-};
-
-const money = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+  rentalPackage: string;
+}
 
 function localDate(offsetDays = 0) {
   const date = new Date();
@@ -84,132 +40,17 @@ function localDate(offsetDays = 0) {
     .slice(0, 10);
 }
 
-function createInitialForm(): SearchForm {
-  return {
-    tripType: "one-way",
-    pickupLocation: "Delhi, India",
-    dropoffLocation: "Mumbai, India",
-    stops: [],
-    pickupDate: localDate(1),
-    pickupTime: "09:00",
-    returnDate: localDate(2),
-    returnTime: "18:00",
-  };
-}
-
 function formatTime(value: string) {
   const [hours, minutes] = value.split(":").map(Number);
   const suffix = hours >= 12 ? "PM" : "AM";
   return `${String(hours % 12 || 12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${suffix}`;
 }
 
-function formatDuration(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return [
-    hours ? `${hours} hr${hours === 1 ? "" : "s"}` : "",
-    remainingMinutes ? `${remainingMinutes} min` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function quoteFor(cab: Cab, distanceKm: number, tripType: TripType) {
-  const billedDistance = distanceKm * (tripType === "round-trip" ? 2 : 1);
-  const subtotal = Math.round(
-    cab.baseFare + billedDistance * cab.perKmRate + cab.driverAllowance,
-  );
-  const tax = Math.round((subtotal * cab.taxPercent) / 100);
-  return { billedDistance, subtotal, tax, total: subtotal + tax };
-}
-
-function VehicleIllustration({ category }: { category: string }) {
-  const normalized = category.toLocaleLowerCase();
-  const isLargeVehicle =
-    normalized.includes("suv") ||
-    normalized.includes("muv") ||
-    normalized.includes("traveller");
-  const isSedan = normalized.includes("sedan");
-
-  return (
-    <svg
-      className={styles.vehicleIllustration}
-      viewBox="0 0 160 80"
-      role="img"
-      aria-label={`${category} vehicle illustration`}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d={
-          isLargeVehicle
-            ? "M17 48L23 34C25 29 30 26 36 26H102C110 26 117 30 122 36L133 45L143 48C147 49 150 53 150 57V63H11V55C11 52 13 49 17 48Z"
-            : isSedan
-              ? "M14 49L22 38C25 34 31 32 37 31L53 20C57 17 61 16 67 16H100C107 16 113 19 118 24L132 39L145 44C149 46 151 50 151 55V63H10V56C10 53 11 50 14 49Z"
-              : "M14 49L22 39C25 35 31 33 37 32L52 22C56 19 61 18 67 18H96C103 18 110 21 115 26L130 40L145 45C149 46 151 50 151 55V63H10V56C10 53 11 50 14 49Z"
-        }
-        fill="#7DB9F2"
-        stroke="#25364C"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      <path
-        d={
-          isLargeVehicle
-            ? "M32 33L38 30H59V44H25L32 33Z"
-            : "M42 34L56 24C59 22 63 21 67 21H77V43H34L42 34Z"
-        }
-        fill="#26374D"
-        stroke="#26374D"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d={
-          isLargeVehicle
-            ? "M64 30H99C105 30 110 33 114 38L119 44H64V30Z"
-            : `M81 21H${isSedan ? "98" : "95"}C103 21 108 24 112 28L125 43H81V21Z`
-        }
-        fill="#26374D"
-        stroke="#26374D"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      {isLargeVehicle && (
-        <path d="M64 30V44M87 30V44" stroke="#D8E9FA" strokeWidth="2" />
-      )}
-      <path
-        d="M17 51H25M137 49L145 51"
-        stroke="#25364C"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <circle cx="42" cy="61" r="10" fill="#26374D" />
-      <circle cx="42" cy="61" r="4.5" fill="#E8F4FF" />
-      <circle cx="119" cy="61" r="10" fill="#26374D" />
-      <circle cx="119" cy="61" r="4.5" fill="#E8F4FF" />
-    </svg>
-  );
-}
-
-function makeSearchUrl(form: SearchForm) {
-  const params = new URLSearchParams();
-  params.set("tripType", form.tripType);
-  params.set("from", form.pickupLocation.trim());
-  params.set("to", form.dropoffLocation.trim());
-  params.set("date", form.pickupDate);
-  params.set("time", form.pickupTime);
-  if (form.tripType === "round-trip") {
-    params.set("returnDate", form.returnDate);
-    params.set("returnTime", form.returnTime);
-  }
-  form.stops
-    .map((stop) => stop.trim())
-    .filter(Boolean)
-    .forEach((stop) => {
-      params.append("stop", stop);
-    });
-  return `/cabs?${params.toString()}`;
+function formatDisplayDate(value: string) {
+  if (!value) return "";
+  const [y, m, d] = value.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d} ${months[(m || 1) - 1]} ${y}`;
 }
 
 const timeOptions = Array.from({ length: 48 }, (_, index) => {
@@ -219,332 +60,41 @@ const timeOptions = Array.from({ length: 48 }, (_, index) => {
   return { value, label: formatTime(value) };
 });
 
-export default function CabsPage() {
-  const [form, setForm] = useState<SearchForm>(createInitialForm);
-  const [capsuleForm, setCapsuleForm] = useState<SearchForm>(createInitialForm);
-  const [fleet, setFleet] = useState<Cab[]>([]);
-  const [route, setRoute] = useState<RouteDetails | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
-  const [selectedCab, setSelectedCab] = useState<Cab | null>(null);
-  const [roofCarrier, setRoofCarrier] = useState(false);
-  const [bookingBusy, setBookingBusy] = useState(false);
-  const [bookingError, setBookingError] = useState("");
-  const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(
-    null,
-  );
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [showFloatingSearch, setShowFloatingSearch] = useState(false);
-  const [categoryFilters, setCategoryFilters] = useState<string[]>([]);
-  const [fuelFilters, setFuelFilters] = useState<string[]>([]);
-  const [modelFilters, setModelFilters] = useState<string[]>([]);
-  const [seatFilter, setSeatFilter] = useState("all");
-  const [maxFare, setMaxFare] = useState("");
-  const [sortBy, setSortBy] = useState("price");
-  const [passengers, setPassengers] = useState(1);
-  const [luggage, setLuggage] = useState(1);
-  const [guest, setGuest] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    notes: "",
+const fieldShell =
+  "h-[58px] w-full border border-[#D5DDE7] rounded-lg bg-white flex items-center gap-2.5 px-3 transition-colors focus-within:border-[#0066CC] focus-within:ring-2 focus-within:ring-[#0066CC]/15";
+const fieldLabel =
+  "block text-[11px] font-semibold uppercase tracking-wide text-[#64748B] mb-1.5";
+const fieldIcon = "w-[18px] h-[18px] shrink-0 text-[#0066CC]";
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <span className={fieldLabel}>{children}</span>;
+}
+
+function CabsPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const searchRef = useRef<HTMLDivElement>(null);
+  const [form, setForm] = useState<SearchForm>({
+    tripType: "one-way",
+    pickupLocation: searchParams.get("from") || "",
+    dropoffLocation: searchParams.get("to") || "",
+    pickupDate: localDate(1),
+    pickupTime: "10:00",
+    returnDate: localDate(2),
+    returnTime: "18:00",
+    rentalPackage: "8 Hours",
   });
-  const searchRequest = useRef(0);
-  const hydratedFromUrl = useRef(false);
-  const resultsSectionRef = useRef<HTMLElement>(null);
-  const shouldScrollToResultsRef = useRef(false);
-
-  useEffect(() => {
-    if (!selectedCab && !confirmation && !filtersOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [selectedCab, confirmation, filtersOpen]);
-
-  useEffect(() => {
-    const updateFloatingSearch = () => {
-      setShowFloatingSearch(window.scrollY > 220);
-    };
-    updateFloatingSearch();
-    window.addEventListener("scroll", updateFloatingSearch, { passive: true });
-    return () => window.removeEventListener("scroll", updateFloatingSearch);
-  }, []);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const bookingId = params.get("cabBookingId");
-    const orderId = params.get("order_id");
-    if (!bookingId || !orderId) return;
-
-    const verifyPayment = async () => {
-      const response = await fetch("/api/payments/cashfree/cab/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId }),
-      });
-      const data = await response.json();
-      if (response.ok && data.status === "PAID") {
-        setConfirmation({
-          bookingReference: data.bookingReference,
-          estimatedFare: Number(data.estimatedFare),
-          message: "Your payment is successful and your cab is confirmed.",
-        });
-      } else {
-        setBookingError(
-          "Payment could not be confirmed. Please contact support with your booking reference.",
-        );
-      }
-      window.history.replaceState({}, "", window.location.pathname);
-    };
-
-    void verifyPayment();
-  }, []);
-
-  useEffect(() => {
-    if (!hasSearched || !route || !shouldScrollToResultsRef.current) return;
-    shouldScrollToResultsRef.current = false;
-    const frame = window.requestAnimationFrame(() => {
-      resultsSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [hasSearched, route]);
-
-  const runSearch = useCallback(
-    async (searchForm: SearchForm, syncUrl = true) => {
-      const cleanStops = searchForm.stops.map((stop) => stop.trim());
-      if (
-        !searchForm.pickupLocation.trim() ||
-        !searchForm.dropoffLocation.trim()
-      ) {
-        setSearchError("Choose both a pickup and a drop-off location.");
-        return;
-      }
-      if (cleanStops.some((stop) => !stop)) {
-        setSearchError("Complete or remove each added stop.");
-        return;
-      }
-      if (cleanStops.length > 5) {
-        setSearchError("You can add up to five intermediate stops.");
-        return;
-      }
-      const pickupAt = new Date(
-        `${searchForm.pickupDate}T${searchForm.pickupTime}:00`,
-      );
-      if (!Number.isFinite(pickupAt.getTime()) || pickupAt <= new Date()) {
-        setSearchError("Choose a pickup time in the future.");
-        return;
-      }
-      let returnAt: Date | null = null;
-      if (searchForm.tripType === "round-trip") {
-        returnAt = new Date(
-          `${searchForm.returnDate}T${searchForm.returnTime}:00`,
-        );
-        if (!Number.isFinite(returnAt.getTime()) || returnAt <= pickupAt) {
-          setSearchError("Choose a return time after your pickup time.");
-          return;
-        }
-      }
-
-      const requestId = ++searchRequest.current;
-      const normalizedForm = { ...searchForm, stops: cleanStops };
-      setSearching(true);
-      setSearchError("");
-      setSelectedCab(null);
-      setConfirmation(null);
-      if (syncUrl)
-        window.history.replaceState(null, "", makeSearchUrl(normalizedForm));
-
-      try {
-        const routeResponse = await fetch("/api/cab-route", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            pickupLocation: normalizedForm.pickupLocation,
-            dropoffLocation: normalizedForm.dropoffLocation,
-            stops: cleanStops,
-          }),
-        });
-        const routeData = await routeResponse.json();
-        if (!routeResponse.ok) {
-          throw new Error(routeData.error || "Could not calculate this route.");
-        }
-        const routeDetails: RouteDetails = {
-          distanceKm: Number(routeData.distanceKm),
-          durationMinutes: Number(routeData.durationMinutes),
-        };
-        if (
-          !Number.isFinite(routeDetails.distanceKm) ||
-          !Number.isFinite(routeDetails.durationMinutes)
-        ) {
-          throw new Error("The route service returned invalid trip details.");
-        }
-        const serviceEnd =
-          returnAt ??
-          new Date(
-            pickupAt.getTime() +
-              Math.max(2, routeDetails.durationMinutes / 60) * 60 * 60 * 1000,
-          );
-        const fleetUrl = new URL("/api/cabs", window.location.origin);
-        fleetUrl.searchParams.set("startAt", pickupAt.toISOString());
-        fleetUrl.searchParams.set("endAt", serviceEnd.toISOString());
-        const fleetResponse = await fetch(fleetUrl);
-        const fleetData = await fleetResponse.json();
-        if (!fleetResponse.ok) {
-          throw new Error(
-            fleetData.error || "Could not load available vehicles.",
-          );
-        }
-        if (!Array.isArray(fleetData)) {
-          throw new Error("The vehicle service returned an invalid response.");
-        }
-        if (requestId !== searchRequest.current) return;
-        setForm(normalizedForm);
-        setCapsuleForm(normalizedForm);
-        setRoute(routeDetails);
-        setFleet(fleetData as Cab[]);
-        setHasSearched(true);
-        shouldScrollToResultsRef.current = syncUrl;
-        setCategoryFilters([]);
-        setFuelFilters([]);
-        setModelFilters([]);
-        setSeatFilter("all");
-        setMaxFare("");
-      } catch (error) {
-        if (requestId !== searchRequest.current) return;
-        setSearchError(
-          error instanceof Error ? error.message : "Could not search for cabs.",
-        );
-      } finally {
-        if (requestId === searchRequest.current) setSearching(false);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (hydratedFromUrl.current) return;
-    hydratedFromUrl.current = true;
-    const params = new URLSearchParams(window.location.search);
-    const pickupLocation = params.get("from") ?? "";
-    const dropoffLocation = params.get("to") ?? "";
-    if (!pickupLocation && !dropoffLocation) return;
-    const tripTypeValue = params.get("tripType");
-    const tripType: TripType =
-      tripTypeValue === "round-trip" || tripTypeValue === "airport-transfer"
-        ? tripTypeValue
-        : "one-way";
-    const initial: SearchForm = {
-      ...createInitialForm(),
-      tripType,
-      pickupLocation,
-      dropoffLocation,
-      stops: params.getAll("stop"),
-      pickupDate: params.get("date") || localDate(1),
-      pickupTime: params.get("time") || "09:00",
-      returnDate: params.get("returnDate") || localDate(2),
-      returnTime: params.get("returnTime") || "18:00",
-    };
-    setForm(initial);
-  }, []);
-
-  const availableFleet = useMemo(
-    () => fleet.filter((cab) => cab.isAvailable),
-    [fleet],
-  );
-  const categories = useMemo(
-    () =>
-      [
-        ...new Set(availableFleet.map((cab) => cab.category).filter(Boolean)),
-      ].sort(),
-    [availableFleet],
-  );
-  const fuels = useMemo(
-    () =>
-      [
-        ...new Set(availableFleet.map((cab) => cab.fuelType).filter(Boolean)),
-      ].sort(),
-    [availableFleet],
-  );
-  const models = useMemo(
-    () =>
-      [
-        ...new Set(availableFleet.map((cab) => cab.model).filter(Boolean)),
-      ].sort(),
-    [availableFleet],
-  );
-
-  const filteredFleet = useMemo(() => {
-    const filtered = availableFleet.filter((cab) => {
-      if (categoryFilters.length && !categoryFilters.includes(cab.category))
-        return false;
-      if (fuelFilters.length && !fuelFilters.includes(cab.fuelType))
-        return false;
-      if (modelFilters.length && !modelFilters.includes(cab.model))
-        return false;
-      if (seatFilter !== "all" && cab.seats !== Number(seatFilter))
-        return false;
-      if (
-        maxFare &&
-        route &&
-        quoteFor(cab, route.distanceKm, form.tripType).total > Number(maxFare)
-      ) {
-        return false;
-      }
-      return true;
-    });
-    return filtered.sort((first, second) => {
-      const firstQuote = route
-        ? quoteFor(first, route.distanceKm, form.tripType)
-        : null;
-      const secondQuote = route
-        ? quoteFor(second, route.distanceKm, form.tripType)
-        : null;
-      if (sortBy === "rating")
-        return (second.rating ?? 0) - (first.rating ?? 0);
-      if (sortBy === "category")
-        return first.category.localeCompare(second.category);
-      if (sortBy === "price-desc")
-        return (secondQuote?.total ?? 0) - (firstQuote?.total ?? 0);
-      return (firstQuote?.total ?? 0) - (secondQuote?.total ?? 0);
-    });
-  }, [
-    availableFleet,
-    categoryFilters,
-    fuelFilters,
-    form.tripType,
-    maxFare,
-    modelFilters,
-    route,
-    seatFilter,
-    sortBy,
-  ]);
+  const [searchError, setSearchError] = useState("");
+  const [showAllRoutes, setShowAllRoutes] = useState(false);
 
   const updateForm = <K extends keyof SearchForm>(
     key: K,
-    value: SearchForm[K],
+    value: SearchForm[K]
   ) => {
-    searchRequest.current += 1;
-    setSearching(false);
-    setHasSearched(false);
-    setRoute(null);
-    setSelectedCab(null);
-    setSearchError("");
     setForm((current) => ({ ...current, [key]: value }));
   };
 
   const swapLocations = () => {
-    searchRequest.current += 1;
-    setSearching(false);
-    setHasSearched(false);
-    setRoute(null);
-    setSelectedCab(null);
-    setSearchError("");
     setForm((current) => ({
       ...current,
       pickupLocation: current.dropoffLocation,
@@ -552,1272 +102,636 @@ export default function CabsPage() {
     }));
   };
 
-  const toggleFilter = (
-    current: string[],
-    value: string,
-    setter: (next: string[]) => void,
-  ) => {
-    setter(
-      current.includes(value)
-        ? current.filter((entry) => entry !== value)
-        : [...current, value],
-    );
+  const scrollToSearch = () => {
+    searchRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const clearFilters = () => {
-    setCategoryFilters([]);
-    setFuelFilters([]);
-    setModelFilters([]);
-    setSeatFilter("all");
-    setMaxFare("");
-  };
-
-  const openCab = (cab: Cab) => {
-    setSelectedCab(cab);
-    setRoofCarrier(false);
-    setBookingError("");
-    setConfirmation(null);
-    setPassengers(1);
-    setLuggage(Math.min(1, cab.luggageCapacity));
-  };
-
-  const submitBooking = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedCab || !route) return;
-    setBookingBusy(true);
-    setBookingError("");
-    try {
-      const response = await fetch("/api/cab-bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cabId: selectedCab._id,
-          tripType: form.tripType,
-          pickupLocation: form.pickupLocation,
-          dropoffLocation: form.dropoffLocation,
-          stops: form.stops,
-          pickupDate: form.pickupDate,
-          pickupTime: form.pickupTime,
-          pickupAt: new Date(
-            `${form.pickupDate}T${form.pickupTime}:00`,
-          ).toISOString(),
-          returnDate:
-            form.tripType === "round-trip" ? form.returnDate : undefined,
-          returnTime:
-            form.tripType === "round-trip" ? form.returnTime : undefined,
-          returnAt:
-            form.tripType === "round-trip"
-              ? new Date(
-                  `${form.returnDate}T${form.returnTime}:00`,
-                ).toISOString()
-              : undefined,
-          passengers,
-          luggage,
-          roofCarrier,
-          ...guest,
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok)
-        throw new Error(data.error || "Your request could not be submitted.");
-      const orderResponse = await fetch("/api/payments/cashfree/cab", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: data.bookingId }),
-      });
-      const orderData = await orderResponse.json();
-      if (!orderResponse.ok) {
-        const details =
-          typeof orderData.details === "string" ? orderData.details : "";
-        throw new Error(
-          details
-            ? `${orderData.error}: ${details}`
-            : orderData.error || "Payment could not be initialized.",
-        );
-      }
-
-      if (orderData.mock && orderData.redirectUrl) {
-        window.location.href = orderData.redirectUrl;
-        return;
-      }
-
-      const cashfree = await load({
-        mode: (process.env.NEXT_PUBLIC_CASHFREE_ENV === "production"
-          ? "production"
-          : "sandbox") as "sandbox" | "production",
-      });
-      if (!cashfree) throw new Error("Cashfree checkout could not be loaded.");
-      await cashfree.checkout({
-        paymentSessionId: orderData.paymentSessionId,
-        redirectTarget: "_self",
-      });
-    } catch (error) {
-      setBookingError(
-        error instanceof Error
-          ? error.message
-          : "Your request could not be submitted.",
-      );
-    } finally {
-      setBookingBusy(false);
+  const handleSearch = () => {
+    if (!form.pickupLocation.trim() || !form.dropoffLocation.trim()) {
+      setSearchError("Please enter both pickup and drop-off locations");
+      return;
     }
+
+    const params = new URLSearchParams();
+    params.set("tripType", form.tripType);
+    params.set("from", form.pickupLocation);
+    params.set("to", form.dropoffLocation);
+    params.set("pickupDate", form.pickupDate);
+    params.set("pickupTime", form.pickupTime);
+
+    if (form.tripType === "round-trip") {
+      params.set("returnDate", form.returnDate);
+      params.set("returnTime", form.returnTime);
+    }
+
+    if (form.tripType === "hourly-rental") {
+      params.set("rentalPackage", form.rentalPackage);
+    }
+
+    router.push(`/cabs/listing?${params.toString()}`);
   };
 
-  const clearBooking = () => {
-    setSelectedCab(null);
-    setConfirmation(null);
-    setBookingError("");
+  const tripTypes: { id: TripType; label: string }[] = [
+    { id: "one-way", label: "Outstation One-Way" },
+    { id: "round-trip", label: "Outstation Round Trip" },
+    { id: "airport-transfer", label: "Airport Transfers" },
+    { id: "hourly-rental", label: "Hourly Rentals" },
+  ];
+
+  const highlights = [
+    {
+      icon: <Car className="w-6 h-6" />,
+      title: "Multiple Vehicle Options",
+      description: "Hatchback to premium cabs",
+    },
+    {
+      icon: <IndianRupee className="w-6 h-6" />,
+      title: "Transparent Fare Information",
+      description: "Clear price break-up upfront",
+    },
+    {
+      icon: <RefreshCw className="w-6 h-6" />,
+      title: "Flexible Trips",
+      description: "One-way, round trip & hourly",
+    },
+    {
+      icon: <Headset className="w-6 h-6" />,
+      title: "24/7 Travel Support",
+      description: "Assistance whenever you need",
+    },
+  ];
+
+  const services = [
+    {
+      id: "one-way",
+      title: "Outstation Cabs",
+      description: "Comfortable intercity one-way journeys",
+      image: "/images/cabs/services/outstation.jpg",
+    },
+    {
+      id: "airport-transfer",
+      title: "Airport Transfers",
+      description: "Reliable pickup and drop at terminals",
+      image: "/images/cabs/services/airport-transfer.jpg",
+    },
+    {
+      id: "hourly-rental",
+      title: "Hourly Rentals",
+      description: "Flexible local travel by the hour",
+      image: "/images/cabs/services/hourly-rental.jpg",
+    },
+    {
+      id: "round-trip",
+      title: "Round Trip",
+      description: "Outstation trips with a return journey",
+      image: "/images/cabs/services/round-trip.jpg",
+    },
+  ];
+
+  const popularRoutes = [
+    { from: "Mumbai", to: "Pune", distance: "150 km", image: "/images/cabs/routes/pune.jpg" },
+    { from: "Mumbai", to: "Nashik", distance: "165 km", image: "/images/cabs/routes/nashik.jpg" },
+    { from: "Pune", to: "Lonavala", distance: "65 km", image: "/images/cabs/routes/lonavala.jpg" },
+    { from: "Mumbai", to: "Shirdi", distance: "240 km", image: "/images/cabs/routes/shirdi.jpg" },
+    { from: "Delhi", to: "Jaipur", distance: "280 km", image: "/images/cabs/routes/jaipur.jpg" },
+    { from: "Delhi", to: "Agra", distance: "210 km", image: "/images/cabs/routes/agra.jpg" },
+    { from: "Delhi", to: "Dehradun", distance: "248 km", image: "/images/cabs/routes/dehradun.jpg" },
+    { from: "Dehradun", to: "Mussoorie", distance: "35 km", image: "/images/cabs/routes/mussoorie.jpg" },
+    { from: "Haridwar", to: "Rishikesh", distance: "25 km", image: "/images/cabs/routes/rishikesh.jpg" },
+    { from: "Bengaluru", to: "Mysuru", distance: "145 km", image: "/images/cabs/routes/mysuru.jpg" },
+  ];
+
+  const visibleRoutes = showAllRoutes ? popularRoutes : popularRoutes.slice(0, 8);
+
+  const vehicleCategories = [
+    {
+      id: "hatchback",
+      name: "Hatchback",
+      passengers: 4,
+      luggage: 2,
+      startingPrice: "₹13/km",
+      image: "/api/files/6ae4e19cfecd2521700c0497",
+      example: "Fronx or similar",
+    },
+    {
+      id: "sedan",
+      name: "Sedan",
+      passengers: 4,
+      luggage: 3,
+      startingPrice: "₹15/km",
+      image: "/api/files/6ae4e0f5fecd2521700c048f",
+      example: "Swift or similar",
+    },
+    {
+      id: "suv",
+      name: "SUV",
+      passengers: 6,
+      luggage: 4,
+      startingPrice: "₹18/km",
+      image: "/api/files/6ae4e08efecd2521700c048c",
+      example: "Innova or similar",
+    },
+    {
+      id: "muv",
+      name: "MUV",
+      passengers: 7,
+      luggage: 5,
+      startingPrice: "₹25/km",
+      image: "/api/files/6ae4e138fecd2521700c0492",
+      example: "Scorpio or similar",
+    },
+  ];
+
+  const benefits = [
+    {
+      icon: <Car className="w-6 h-6" />,
+      title: "Multiple Vehicle Options",
+      description: "Hatchback to premium cabs",
+    },
+    {
+      icon: <BadgeCheck className="w-6 h-6" />,
+      title: "Transparent Fare Information",
+      description: "Clear price break-up before booking",
+    },
+    {
+      icon: <RefreshCw className="w-6 h-6" />,
+      title: "Flexible Trips",
+      description: "One-way, round trip and hourly rentals",
+    },
+    {
+      icon: <Headset className="w-6 h-6" />,
+      title: "24/7 Travel Support",
+      description: "Assistance whenever you travel",
+    },
+  ];
+
+  const faqs = [
+    {
+      question: "What are the different types of cab services available?",
+      answer:
+        "We offer outstation one-way, outstation round-trip, airport transfers, and hourly rental services for your travel needs.",
+    },
+    {
+      question: "How do I book a cab?",
+      answer:
+        "Enter your pickup and drop locations, select your travel date and time, choose your preferred vehicle, and complete the booking process.",
+    },
+    {
+      question: "What is included in the fare?",
+      answer:
+        "The fare typically includes base fare, driver allowance, fuel charges, and applicable taxes. Toll and parking charges may be extra depending on the route.",
+    },
+    {
+      question: "Can I cancel my booking?",
+      answer:
+        "Yes, you can cancel your booking. Cancellation charges may apply depending on how close to the pickup time you cancel.",
+    },
+    {
+      question: "How are the drivers verified?",
+      answer:
+        "All our drivers undergo thorough background verification and are licensed professionals with valid driving permits.",
+    },
+  ];
+
+  const selectService = (tripType: TripType) => {
+    updateForm("tripType", tripType);
+    scrollToSearch();
   };
 
-  const renderFilterGroup = (
-    title: string,
-    options: string[],
-    selected: string[],
-    setter: (next: string[]) => void,
-    counts: Map<string, number>,
-  ) => (
-    <details className={styles.filterGroup} open>
-      <summary>
-        <span>{title}</span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </summary>
-      <div className={styles.filterOptions}>
-        {options.map((option) => (
-          <label className={styles.filterOption} key={option}>
-            <input
-              type="checkbox"
-              checked={selected.includes(option)}
-              onChange={() => toggleFilter(selected, option, setter)}
-            />
-            <span>{option}</span>
-            <small>{counts.get(option) ?? 0}</small>
-          </label>
-        ))}
-        {selected.length > 0 && (
-          <button
-            className={styles.clearSection}
-            onClick={() => setter([])}
-            type="button"
-          >
-            Clear {title.toLowerCase()}
-          </button>
-        )}
-      </div>
-    </details>
-  );
-
-  const categoryCounts = new Map(
-    categories.map((category) => [
-      category,
-      availableFleet.filter((cab) => cab.category === category).length,
-    ]),
-  );
-  const fuelCounts = new Map(
-    fuels.map((fuel) => [
-      fuel,
-      availableFleet.filter((cab) => cab.fuelType === fuel).length,
-    ]),
-  );
-  const modelCounts = new Map(
-    models.map((model) => [
-      model,
-      availableFleet.filter((cab) => cab.model === model).length,
-    ]),
-  );
-  const seatOptions = [...new Set(availableFleet.map((cab) => cab.seats))].sort(
-    (a, b) => a - b,
-  );
-
-  const SHOW_COMING_SOON = true;
-
-  if (SHOW_COMING_SOON) {
-    return (
-      <main style={{ backgroundColor: "#0B1D31", minHeight: "100vh" }}>
-        <Header currentPage="cabs" solidHeader />
-        <ComingSoonServicePage
-          title="Your Next Road Trip Starts Soon"
-          description="We're preparing an easier way to book outstation cabs, airport transfers, and comfortable journeys with YatraExpertz."
-          statusLabel="Coming Soon"
-          imageSrc="/New-images/Taxi.jpg"
-          imageAlt="YatraExpertz Road Trip and Outstation Cabs"
-          ctaLabel="Explore Hotels"
-          ctaHref="/hotels"
-          note="Cab booking is not available yet."
-          features={[
-            {
-              title: "Outstation Cabs",
-              icon: <Car className="w-6 h-6 text-[#2dd4bf]" />,
-              description: "Comfortable rides for intercity and long-distance travel",
-            },
-            {
-              title: "Airport Transfers",
-              icon: <Plane className="w-6 h-6 text-[#2dd4bf]" />,
-              description: "Timely pick-ups and drop-offs to catch every flight",
-            },
-            {
-              title: "Local Rides",
-              icon: <Route className="w-6 h-6 text-[#2dd4bf]" />,
-              description: "Flexible hourly rentals and city exploration",
-            },
-          ]}
-        />
-      </main>
-    );
-  }
+  const selectRoute = (from: string, to: string) => {
+    updateForm("pickupLocation", from);
+    updateForm("dropoffLocation", to);
+    scrollToSearch();
+  };
 
   return (
-    <main
-      className={`${styles.page} ${
-        hasSearched &&
-        showFloatingSearch &&
-        !selectedCab &&
-        !confirmation &&
-        !filtersOpen
-          ? styles.capsuleVisible
-          : ""
-      }`}
-    >
+    <main className="min-h-screen bg-[#F5F7FA]">
       <Header currentPage="cabs" solidHeader />
-      {hasSearched &&
-        showFloatingSearch &&
-        !selectedCab &&
-        !confirmation &&
-        !filtersOpen && (
-          <div
-            className={styles.floatingSearch}
-            aria-label="Update your cab search"
-          >
-            <div className={styles.floatingHeading}>
-              <strong>Update trip details</strong>
-              <span>Change your locations or schedule</span>
+
+      {/* Hero */}
+      <section className="relative h-[320px] md:h-[350px] overflow-hidden">
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: "url('/images/cabs/cab-hero.jpg')" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1D31]/90 via-[#0B1D31]/55 to-[#0B1D31]/10" />
+        <div className="relative max-w-[1240px] mx-auto px-4 md:px-6 h-full flex items-center">
+          <div className="max-w-xl">
+            <h1 className="text-white text-[26px] md:text-[38px] font-bold leading-[1.2] tracking-tight">
+              Book Cabs for Your Next Journey
+            </h1>
+            <p className="text-[#F1F5F9] text-base md:text-lg font-medium mt-3">
+              Outstation • Airport Transfers • Hourly Rentals
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Search Card */}
+      <section ref={searchRef} id="cab-search" className="relative z-10 -mt-12 md:-mt-14 scroll-mt-24">
+        <div className="max-w-[1240px] mx-auto px-4 md:px-6">
+          <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-[0_10px_36px_rgba(16,24,40,0.14)] p-5 md:p-6">
+            {/* Trip type radio tabs */}
+            <div className="flex flex-wrap gap-2 mb-4">
+              {tripTypes.map((type) => {
+                const active = form.tripType === type.id;
+                return (
+                  <button
+                    key={type.id}
+                    type="button"
+                    onClick={() => updateForm("tripType", type.id)}
+                    className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] md:text-sm font-semibold transition-colors ${
+                      active
+                        ? "bg-[#EAF3FF] text-[#0066CC]"
+                        : "text-[#334155] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        active ? "border-[#0066CC]" : "border-[#94A3B8]"
+                      }`}
+                    >
+                      {active && <span className="w-1.5 h-1.5 rounded-full bg-[#0066CC]" />}
+                    </span>
+                    {type.label}
+                  </button>
+                );
+              })}
             </div>
-            <label className={styles.floatingTripType}>
-              <span>TRIP</span>
-              <select
-                aria-label="Trip type"
-                value={capsuleForm.tripType}
-                onChange={(event) =>
-                  setCapsuleForm({
-                    ...capsuleForm,
-                    tripType: event.target.value as TripType,
-                  })
-                }
-              >
-                <option value="one-way">One way</option>
-                <option value="round-trip">Round trip</option>
-                <option value="airport-transfer">Airport</option>
-              </select>
-            </label>
-            <div className={styles.floatingLocation}>
-              <MapPin size={15} aria-hidden="true" />
-              <label
-                htmlFor="cab-capsule-pickup"
-                className={styles.floatingLocationLabel}
-              >
-                PICK-UP
-              </label>
-              <LocationDropdown
-                inputId="cab-capsule-pickup"
-                value={capsuleForm.pickupLocation}
-                onChange={(value) =>
-                  setCapsuleForm({ ...capsuleForm, pickupLocation: value })
-                }
-                placeholder="Airport, city or terminal"
-                variant="cab"
-                maxLength={180}
-              />
-            </div>
-            <ArrowRight
-              className={styles.floatingArrow}
-              size={16}
-              aria-hidden="true"
-            />
-            <div className={styles.floatingLocation}>
-              <MapPin size={15} aria-hidden="true" />
-              <label
-                htmlFor="cab-capsule-dropoff"
-                className={styles.floatingLocationLabel}
-              >
-                DROP-OFF
-              </label>
-              <LocationDropdown
-                inputId="cab-capsule-dropoff"
-                value={capsuleForm.dropoffLocation}
-                onChange={(value) =>
-                  setCapsuleForm({ ...capsuleForm, dropoffLocation: value })
-                }
-                placeholder="Airport, city or terminal"
-                variant="cab"
-                maxLength={180}
-              />
-            </div>
-            <label className={styles.floatingDate}>
-              <CalendarDays size={15} aria-hidden="true" />
-              <input
-                aria-label="Departure date"
-                type="date"
-                min={localDate()}
-                value={capsuleForm.pickupDate}
-                onChange={(event) =>
-                  setCapsuleForm({
-                    ...capsuleForm,
-                    pickupDate: event.target.value,
-                  })
-                }
-              />
-            </label>
-            <label className={styles.floatingDate}>
-              <Clock3 size={15} aria-hidden="true" />
-              <select
-                aria-label="Pickup time"
-                value={capsuleForm.pickupTime}
-                onChange={(event) =>
-                  setCapsuleForm({
-                    ...capsuleForm,
-                    pickupTime: event.target.value,
-                  })
-                }
-              >
-                {timeOptions.map((option) => (
-                  <option value={option.value} key={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {capsuleForm.tripType === "round-trip" && (
-              <>
-                <label className={styles.floatingDate}>
-                  <CalendarDays size={15} aria-hidden="true" />
+
+            {/* Fields */}
+            <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr] gap-3 items-end">
+              <div className="grid grid-cols-1 min-[460px]:grid-cols-[1fr_auto_1fr] gap-3 items-center">
+                <div>
+                  <FieldLabel>From</FieldLabel>
+                  <div className={fieldShell}>
+                    <MapPin className={fieldIcon} />
+                    <LocationDropdown
+                      value={form.pickupLocation}
+                      onChange={(value) => updateForm("pickupLocation", value)}
+                      placeholder="City or airport"
+                      variant="cab"
+                      className="text-[15px] font-semibold"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={swapLocations}
+                  aria-label="Swap pickup and drop locations"
+                  title="Swap locations"
+                  className="justify-self-center w-9 h-9 rounded-full bg-white border border-[#D5DDE7] shadow-sm flex items-center justify-center text-[#0066CC] hover:bg-[#EFF6FF] hover:border-[#0066CC]/40 transition-colors"
+                >
+                  <ArrowLeftRight className="w-4 h-4" />
+                </button>
+
+                <div>
+                  <FieldLabel>To</FieldLabel>
+                  <div className={fieldShell}>
+                    <MapPin className={fieldIcon} />
+                    <LocationDropdown
+                      value={form.dropoffLocation}
+                      onChange={(value) => updateForm("dropoffLocation", value)}
+                      placeholder="City or airport"
+                      variant="cab"
+                      className="text-[15px] font-semibold"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <FieldLabel>Pickup Date</FieldLabel>
+                <div className={`${fieldShell} relative`}>
+                  <CalendarDays className={fieldIcon} />
                   <input
-                    aria-label="Return date"
                     type="date"
-                    min={capsuleForm.pickupDate}
-                    value={capsuleForm.returnDate}
-                    onChange={(event) =>
-                      setCapsuleForm({
-                        ...capsuleForm,
-                        returnDate: event.target.value,
-                      })
-                    }
+                    min={localDate()}
+                    value={form.pickupDate}
+                    onChange={(e) => updateForm("pickupDate", e.target.value)}
+                    className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[15px] font-semibold text-[#101828] cursor-pointer"
                   />
-                </label>
-                <label className={styles.floatingDate}>
-                  <Clock3 size={15} aria-hidden="true" />
+                </div>
+              </div>
+
+              <div>
+                <FieldLabel>Pickup Time</FieldLabel>
+                <div className={`${fieldShell} relative`}>
+                  <Clock className={fieldIcon} />
                   <select
-                    aria-label="Return time"
-                    value={capsuleForm.returnTime}
-                    onChange={(event) =>
-                      setCapsuleForm({
-                        ...capsuleForm,
-                        returnTime: event.target.value,
-                      })
-                    }
+                    value={form.pickupTime}
+                    onChange={(e) => updateForm("pickupTime", e.target.value)}
+                    className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[15px] font-semibold text-[#101828] appearance-none cursor-pointer pr-5"
                   >
                     {timeOptions.map((option) => (
-                      <option value={option.value} key={option.value}>
+                      <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
                     ))}
                   </select>
-                </label>
-              </>
+                  <ChevronDown className="absolute right-3 w-4 h-4 text-[#64748B] pointer-events-none" />
+                </div>
+              </div>
+            </div>
+
+            {/* Round trip extra fields */}
+            {form.tripType === "round-trip" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div>
+                  <FieldLabel>Return Date</FieldLabel>
+                  <div className={`${fieldShell} relative`}>
+                    <CalendarDays className={fieldIcon} />
+                    <input
+                      type="date"
+                      min={form.pickupDate}
+                      value={form.returnDate}
+                      onChange={(e) => updateForm("returnDate", e.target.value)}
+                      className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[15px] font-semibold text-[#101828] cursor-pointer"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <FieldLabel>Return Time</FieldLabel>
+                  <div className={`${fieldShell} relative`}>
+                    <Clock className={fieldIcon} />
+                    <select
+                      value={form.returnTime}
+                      onChange={(e) => updateForm("returnTime", e.target.value)}
+                      className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[15px] font-semibold text-[#101828] appearance-none cursor-pointer pr-5"
+                    >
+                      {timeOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 w-4 h-4 text-[#64748B] pointer-events-none" />
+                  </div>
+                </div>
+              </div>
             )}
-            <button
-              type="button"
-              className={styles.floatingUpdate}
-              onClick={() => void runSearch(capsuleForm)}
-              disabled={searching}
-            >
-              {searching ? (
-                <span className={styles.spinner} />
-              ) : (
-                <Search size={16} />
-              )}
-              {searching ? "Updating" : "Update trip"}
-            </button>
+
+            {/* Hourly rental package */}
+            {form.tripType === "hourly-rental" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div>
+                  <FieldLabel>Rental Package</FieldLabel>
+                  <div className={`${fieldShell} relative`}>
+                    <Clock className={fieldIcon} />
+                    <select
+                      value={form.rentalPackage}
+                      onChange={(e) => updateForm("rentalPackage", e.target.value)}
+                      className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[15px] font-semibold text-[#101828] appearance-none cursor-pointer pr-5"
+                    >
+                      {["4 Hours", "8 Hours", "12 Hours", "24 Hours"].map((pkg) => (
+                        <option key={pkg} value={pkg}>
+                          {pkg}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 w-4 h-4 text-[#64748B] pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Search button */}
+            <div className="flex justify-center mt-4">
+              <button
+                type="button"
+                onClick={handleSearch}
+                className="w-[230px] h-11 rounded-full bg-[#005FCC] hover:bg-[#004EAD] text-white text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+              >
+                <Search className="w-4 h-4" />
+                SEARCH CABS
+              </button>
+            </div>
+
             {searchError && (
-              <p className={styles.floatingError} role="alert">
+              <p className="mt-3 text-center text-[#B42318] text-sm font-medium">
                 {searchError}
               </p>
             )}
           </div>
-        )}
-      <section className={styles.hero}>
-        <div className={styles.heroInner}>
-          <div className={styles.eyebrow}>
-            <Sparkles size={15} /> WHERE EVERY JOURNEY BEGINS
-          </div>
-          <h1>Where Every Road Leads to an Adventure</h1>
-          <p>
-            Compare available vehicles and get a route-based fare estimate
-            before you book.
-          </p>
         </div>
       </section>
 
-      <section
-        className={`${styles.searchWrap} ${hasSearched ? styles.searchCompleted : ""}`}
-        aria-label="Search for a cab"
-      >
-        <div className={styles.searchCard}>
-          <div
-            className={styles.tripTabs}
-            role="tablist"
-            aria-label="Trip type"
-          >
-            {(
-              [
-                ["one-way", "Outstation one-way"],
-                ["round-trip", "Outstation round-trip"],
-                ["airport-transfer", "Airport transfers"],
-              ] as const
-            ).map(([type, label]) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={form.tripType === type}
-                className={`${styles.tripTab} ${form.tripType === type ? styles.tripTabActive : ""}`}
-                key={type}
-                onClick={() => updateForm("tripType", type)}
-              >
-                {label}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={styles.tripTabDisabled}
-              disabled
-              title="Hourly package prices have not been configured."
-            >
-              Hourly rentals <span>Not available</span>
-            </button>
-          </div>
-          <p className={styles.hourlyNote}>
-            Hourly rentals will be available once package durations and rates
-            are configured.
-          </p>
-
-          <div className={styles.routeGrid}>
-            <div className={styles.locationPair}>
-              <label className={styles.locationField}>
-                <span>
-                  <MapPin size={16} /> PICK-UP LOCATION
-                </span>
-                <LocationDropdown
-                  value={form.pickupLocation}
-                  onChange={(value) => updateForm("pickupLocation", value)}
-                  placeholder="City, airport or terminal"
-                  variant="cab"
-                  required
-                  maxLength={180}
-                />
-              </label>
-              <button
-                className={styles.swapButton}
-                type="button"
-                onClick={swapLocations}
-                aria-label="Swap pickup and drop-off"
-              >
-                <ArrowDownUp size={18} />
-              </button>
-              <label className={styles.locationField}>
-                <span>
-                  <MapPin size={16} /> DROP-OFF LOCATION
-                </span>
-                <LocationDropdown
-                  value={form.dropoffLocation}
-                  onChange={(value) => updateForm("dropoffLocation", value)}
-                  placeholder="Where would you like to go?"
-                  variant="cab"
-                  required
-                  maxLength={180}
-                />
-              </label>
-            </div>
-            <label className={styles.dateField}>
-              <span>
-                <CalendarDays size={16} /> DEPARTURE
+      {/* Service Highlights Strip */}
+      <section className="max-w-[1240px] mx-auto px-4 md:px-6 mt-5">
+        <div className="bg-[#EFF6FF] border border-[#E2E8F0] rounded-xl px-5 py-4 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {highlights.map((item, index) => (
+            <div key={index} className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0066CC] shrink-0">
+                {item.icon}
               </span>
-              <input
-                type="date"
-                min={localDate()}
-                value={form.pickupDate}
-                onChange={(event) =>
-                  updateForm("pickupDate", event.target.value)
-                }
-                required
-              />
-            </label>
-            <label className={styles.dateField}>
-              <span>
-                <Clock3 size={16} /> PICK-UP TIME
-              </span>
-              <select
-                value={form.pickupTime}
-                onChange={(event) =>
-                  updateForm("pickupTime", event.target.value)
-                }
-              >
-                {timeOptions.map((option) => (
-                  <option value={option.value} key={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {form.tripType === "round-trip" && (
-              <>
-                <label className={styles.dateField}>
-                  <span>
-                    <CalendarDays size={16} /> RETURN
-                  </span>
-                  <input
-                    type="date"
-                    min={form.pickupDate}
-                    value={form.returnDate}
-                    onChange={(event) =>
-                      updateForm("returnDate", event.target.value)
-                    }
-                    required
-                  />
-                </label>
-                <label className={styles.dateField}>
-                  <span>
-                    <Clock3 size={16} /> RETURN TIME
-                  </span>
-                  <select
-                    value={form.returnTime}
-                    onChange={(event) =>
-                      updateForm("returnTime", event.target.value)
-                    }
-                  >
-                    {timeOptions.map((option) => (
-                      <option value={option.value} key={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            )}
-          </div>
-
-          {form.stops.map((stop, index) => (
-            <div className={styles.stopRow} key={`stop-${index}`}>
-              <label className={styles.locationField}>
-                <span>
-                  <MapPin size={16} /> STOP {index + 1}
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-[#101828] leading-tight">
+                  {item.title}
                 </span>
-                <LocationDropdown
-                  value={stop}
-                  onChange={(value) =>
-                    updateForm(
-                      "stops",
-                      form.stops.map((item, itemIndex) =>
-                        itemIndex === index ? value : item,
-                      ),
-                    )
-                  }
-                  placeholder="Add an intermediate stop"
-                  variant="cab"
-                  maxLength={180}
-                />
-              </label>
-              <button
-                type="button"
-                className={styles.removeStop}
-                aria-label={`Remove stop ${index + 1}`}
-                onClick={() =>
-                  updateForm(
-                    "stops",
-                    form.stops.filter((_, itemIndex) => itemIndex !== index),
-                  )
-                }
-              >
-                <X size={17} />
-              </button>
+                <span className="block text-xs text-[#64748B] leading-snug mt-0.5">
+                  {item.description}
+                </span>
+              </span>
             </div>
           ))}
-          <div className={styles.searchActions}>
-            <button
-              className={styles.addStop}
-              type="button"
-              disabled={form.stops.length >= 5}
-              onClick={() => updateForm("stops", [...form.stops, ""])}
-            >
-              <Plus size={16} /> Add a stop
-            </button>
-            <button
-              className={styles.searchButton}
-              type="button"
-              onClick={() => void runSearch(form)}
-              disabled={searching}
-            >
-              {searching ? (
-                <span className={styles.spinner} />
-              ) : (
-                <Search size={18} />
-              )}
-              {searching ? "SEARCHING..." : "SEARCH CABS"}
-            </button>
-          </div>
-          {searchError && (
-            <p className={styles.errorMessage} role="alert">
-              {searchError}
-            </p>
-          )}
         </div>
       </section>
 
-      {hasSearched && route && (
-        <section
-          ref={resultsSectionRef}
-          className={styles.resultsSection}
-          aria-label="Available cabs"
-        >
-          <div className={styles.resultsHeading}>
-            <div>
-              <span className={styles.sectionEyebrow}>YOUR ROUTE</span>
-              <h2>
-                {form.pickupLocation} <ArrowRight size={20} />{" "}
-                {form.dropoffLocation}
-              </h2>
-              <p>
-                {form.tripType === "round-trip"
-                  ? "Round trip"
-                  : form.tripType === "airport-transfer"
-                    ? "Airport transfer"
-                    : "One way"}
-                {form.stops.length > 0
-                  ? ` · ${form.stops.length} stop${form.stops.length > 1 ? "s" : ""}`
-                  : ""}
-                {" · "}
-                {new Date(`${form.pickupDate}T00:00:00`).toLocaleDateString(
-                  "en-IN",
-                  { day: "numeric", month: "short", year: "numeric" },
-                )}
-                {" · "}
-                {formatTime(form.pickupTime)}
-              </p>
-            </div>
+      {/* Explore Our Cab Services */}
+      <section className="max-w-[1240px] mx-auto px-4 md:px-6 mt-9">
+        <h2 className="text-[24px] md:text-[26px] font-bold text-[#101828]">
+          Explore Our Cab Services
+        </h2>
+        <p className="text-sm text-[#64748B] mt-1.5">
+          Choose from our range of cab services tailored to your travel needs
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          {services.map((service) => (
             <button
-              className={styles.modifyButton}
+              key={service.id}
               type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              onClick={() => selectService(service.id as TripType)}
+              className="text-left bg-white border border-[#E2E8F0] rounded-xl overflow-hidden hover:shadow-md hover:border-[#0066CC]/40 transition-all group"
             >
-              Modify search
+              <div className="h-[130px] overflow-hidden bg-[#F0F5FB]">
+                <img
+                  src={service.image}
+                  alt={service.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                />
+              </div>
+              <div className="p-3.5">
+                <h3 className="text-base font-semibold text-[#101828]">
+                  {service.title}
+                </h3>
+                <p className="text-[13px] text-[#64748B] mt-1 leading-snug">
+                  {service.description}
+                </p>
+                <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#0066CC] mt-2.5">
+                  Learn more
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Popular Outstation Routes */}
+      <section className="max-w-[1240px] mx-auto px-4 md:px-6 mt-9">
+        <h2 className="text-[24px] md:text-[26px] font-bold text-[#101828]">
+          Popular Outstation Routes
+        </h2>
+        <p className="text-sm text-[#64748B] mt-1.5">
+          Discover our most booked cab routes across India
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          {visibleRoutes.map((route, index) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() => selectRoute(route.from, route.to)}
+              className="text-left bg-white border border-[#E2E8F0] rounded-xl overflow-hidden hover:shadow-md hover:border-[#0066CC]/40 transition-all group"
+            >
+              <div className="h-[110px] overflow-hidden bg-[#F0F5FB]">
+                <img
+                  src={route.image}
+                  alt={`${route.from} to ${route.to}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                />
+              </div>
+              <div className="p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-semibold text-[#101828] truncate">
+                    {route.from} to {route.to}
+                  </h3>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    Approx. {route.distance}
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0066CC] shrink-0 transition-colors" />
+              </div>
+            </button>
+          ))}
+        </div>
+        {popularRoutes.length > 8 && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllRoutes((v) => !v)}
+              className="inline-flex items-center gap-2 h-10 px-6 rounded-full border border-[#D5DDE7] bg-white text-[13px] font-semibold text-[#0066CC] hover:bg-[#EFF6FF] transition-colors"
+            >
+              {showAllRoutes ? "Show fewer routes" : "View all routes"}
+              <ChevronDown
+                className={`w-4 h-4 transition-transform ${showAllRoutes ? "rotate-180" : ""}`}
+              />
             </button>
           </div>
+        )}
+      </section>
 
-          <div className={styles.factsRow}>
-            <div>
-              <MapPin size={17} />
-              <strong>{route.distanceKm} km</strong>
-              <span>Estimated distance</span>
-            </div>
-            <div>
-              <Clock3 size={17} />
-              <strong>{formatDuration(route.durationMinutes)}</strong>
-              <span>Estimated drive time</span>
-            </div>
-            <div>
-              <ShieldCheck size={17} />
-              <strong>Availability checked</strong>
-              <span>Based on your trip time</span>
-            </div>
-            <div>
-              <BadgeCheck size={17} />
-              <strong>Clear fare breakdown</strong>
-              <span>Base, distance and taxes</span>
-            </div>
-          </div>
-          <p className={styles.estimateNote}>
-            Route and fare are estimates; the team confirms final availability
-            and fare after your request.
-          </p>
-
-          <div className={styles.resultsLayout}>
-            <aside
-              className={`${styles.filters} ${filtersOpen ? styles.filtersOpen : ""}`}
-              aria-label="Cab filters"
+      {/* Vehicle Categories */}
+      <section className="max-w-[1240px] mx-auto px-4 md:px-6 mt-9">
+        <h2 className="text-[24px] md:text-[26px] font-bold text-[#101828]">
+          Choose Your Vehicle Category
+        </h2>
+        <p className="text-sm text-[#64748B] mt-1.5">
+          Select from our wide range of comfortable vehicles
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          {vehicleCategories.map((category) => (
+            <div
+              key={category.id}
+              className="bg-[#F0F5FB] border border-[#E2E8F0] rounded-xl p-4"
             >
-              <div className={styles.filtersHeader}>
-                <h3>
-                  <SlidersHorizontal size={17} /> Filters
-                </h3>
-                <button type="button" onClick={clearFilters}>
-                  Clear all
-                </button>
-                <button
-                  className={styles.closeFilters}
-                  type="button"
-                  aria-label="Close filters"
-                  onClick={() => setFiltersOpen(false)}
-                >
-                  <X size={18} />
-                </button>
+              <div className="h-[120px] bg-white rounded-lg border border-[#E2E8F0]/70 flex items-center justify-center p-3">
+                <img
+                  src={category.image}
+                  alt={`${category.name} cab`}
+                  className="max-h-full max-w-full object-contain"
+                  loading="lazy"
+                />
               </div>
-              {renderFilterGroup(
-                "Cab type",
-                categories,
-                categoryFilters,
-                setCategoryFilters,
-                categoryCounts,
-              )}
-              {renderFilterGroup(
-                "Fuel type",
-                fuels,
-                fuelFilters,
-                setFuelFilters,
-                fuelCounts,
-              )}
-              {renderFilterGroup(
-                "Cab model",
-                models,
-                modelFilters,
-                setModelFilters,
-                modelCounts,
-              )}
-              <details className={styles.filterGroup} open>
-                <summary>
-                  <span>Seats</span>
-                  <ChevronDown size={16} />
-                </summary>
-                <div className={styles.filterOptions}>
-                  <label className={styles.filterOption}>
-                    <input
-                      type="radio"
-                      name="seat-filter"
-                      checked={seatFilter === "all"}
-                      onChange={() => setSeatFilter("all")}
-                    />
-                    <span>Any capacity</span>
-                    <small>{availableFleet.length}</small>
-                  </label>
-                  {seatOptions.map((seats) => (
-                    <label className={styles.filterOption} key={seats}>
-                      <input
-                        type="radio"
-                        name="seat-filter"
-                        checked={seatFilter === String(seats)}
-                        onChange={() => setSeatFilter(String(seats))}
-                      />
-                      <span>{seats} seats</span>
-                      <small>
-                        {
-                          availableFleet.filter((cab) => cab.seats === seats)
-                            .length
-                        }
-                      </small>
-                    </label>
-                  ))}
-                </div>
-              </details>
-              <details className={styles.filterGroup} open>
-                <summary>
-                  <span>Maximum fare</span>
-                  <ChevronDown size={16} />
-                </summary>
-                <label className={styles.priceFilter}>
-                  <span>Up to ₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="500"
-                    value={maxFare}
-                    onChange={(event) => setMaxFare(event.target.value)}
-                    placeholder="Any fare"
-                  />
-                </label>
-                {maxFare && (
-                  <button
-                    className={styles.clearSection}
-                    type="button"
-                    onClick={() => setMaxFare("")}
-                  >
-                    Clear fare
-                  </button>
-                )}
-              </details>
-            </aside>
-
-            <div className={styles.listingColumn}>
-              <div className={styles.listingToolbar}>
-                <div>
-                  <h3>
-                    {filteredFleet.length}{" "}
-                    {filteredFleet.length === 1 ? "cab" : "cabs"} available
-                  </h3>
-                  <span>Vehicles listed from the current fleet</span>
-                </div>
-                <div className={styles.sortControls}>
-                  <button
-                    className={styles.mobileFilterButton}
-                    type="button"
-                    onClick={() => setFiltersOpen(true)}
-                  >
-                    <SlidersHorizontal size={16} /> Filters
-                  </button>
-                  <label>
-                    Sort by
-                    <select
-                      value={sortBy}
-                      onChange={(event) => setSortBy(event.target.value)}
-                    >
-                      <option value="price">Price: low to high</option>
-                      <option value="price-desc">Price: high to low</option>
-                      <option value="rating">Rating</option>
-                      <option value="category">Vehicle type</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              {searching ? (
-                <div className={styles.stateCard}>
-                  <span className={styles.spinner} /> Checking vehicles for your
-                  dates…
-                </div>
-              ) : filteredFleet.length === 0 ? (
-                <div className={styles.emptyState}>
-                  <CarFront size={35} />
-                  <h3>
-                    {availableFleet.length
-                      ? "No cabs match these filters"
-                      : "No vehicles available for this trip"}
-                  </h3>
-                  <p>
-                    {availableFleet.length
-                      ? "Try clearing one or more filters."
-                      : "Try another date or route, or modify your search."}
-                  </p>
-                  {availableFleet.length > 0 && (
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={clearFilters}
-                    >
-                      Clear filters
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className={styles.cabList}>
-                  {filteredFleet.map((cab) => {
-                    const quote = quoteFor(
-                      cab,
-                      route.distanceKm,
-                      form.tripType,
-                    );
-                    return (
-                      <article className={styles.cabCard} key={cab._id}>
-                        <div className={styles.vehicleVisual}>
-                          <div className={styles.vehicleTile}>
-                            <VehicleIllustration category={cab.category} />
-                            {cab.fuelType && (
-                              <span
-                                className={`${styles.fuelBadge} ${
-                                  cab.fuelType
-                                    .toLocaleLowerCase()
-                                    .includes("electric")
-                                    ? styles.electricFuel
-                                    : styles.otherFuel
-                                }`}
-                              >
-                                {cab.fuelType}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className={styles.cabDetails}>
-                          <span className={styles.categoryBadge}>
-                            {cab.category}
-                          </span>
-                          <h3>{cab.model}</h3>
-                          <p className={styles.similarLabel}>
-                            Model may vary · similar vehicle provided
-                          </p>
-                          <div className={styles.specs}>
-                            <span>
-                              <Users size={15} /> {cab.seats} seats
-                            </span>
-                            <span>
-                              <BriefcaseBusiness size={15} />{" "}
-                              {cab.luggageCapacity} bags
-                            </span>
-                            {cab.fuelType && <span>{cab.fuelType}</span>}
-                            {cab.color && <span>{cab.color}</span>}
-                          </div>
-                          {cab.rating !== null && (
-                            <div className={styles.rating}>
-                              <Star size={14} fill="currentColor" />{" "}
-                              {cab.rating.toFixed(1)} <span>fleet rating</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className={styles.cabFare}>
-                          <span className={styles.estimateTag}>
-                            ESTIMATED FARE
-                          </span>
-                          <strong>{money.format(quote.total)}</strong>
-                          <span>Taxes included</span>
-                          <button type="button" onClick={() => openCab(cab)}>
-                            SELECT CAB <ArrowRight size={16} />
-                          </button>
-                          <small>Final fare confirmed after request</small>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
+              <h3 className="text-base font-semibold text-[#101828] mt-3">
+                {category.name}
+              </h3>
+              <p className="text-[13px] text-[#64748B] mt-0.5">
+                {category.passengers} Seats · {category.luggage} Bags · {category.example}
+              </p>
+              <p className="text-[13px] font-semibold text-[#0066CC] mt-1.5">
+                From {category.startingPrice}
+              </p>
             </div>
-          </div>
-        </section>
-      )}
-
-      {!hasSearched && (
-        <section className={styles.promiseRow} aria-label="Booking information">
-          <div>
-            <ShieldCheck size={21} />
-            <span>
-              <strong>Availability checked</strong>
-              <small>Matched to your trip time</small>
-            </span>
-          </div>
-          <div>
-            <CircleHelp size={21} />
-            <span>
-              <strong>Clear estimates</strong>
-              <small>See fare components before requesting</small>
-            </span>
-          </div>
-          <div>
-            <BadgeCheck size={21} />
-            <span>
-              <strong>Request, then confirm</strong>
-              <small>Our team confirms your booking</small>
-            </span>
-          </div>
-        </section>
-      )}
-
-      {filtersOpen && (
-        <button
-          className={styles.drawerBackdrop}
-          onClick={() => setFiltersOpen(false)}
-          aria-label="Close filters"
-        />
-      )}
-
-      {(selectedCab || confirmation) && (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !bookingBusy)
-              clearBooking();
-          }}
-        >
-          {confirmation ? (
-            <section
-              className={styles.confirmationModal}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="confirmation-title"
-            >
-              <button
-                className={styles.modalClose}
-                type="button"
-                aria-label="Close confirmation"
-                onClick={clearBooking}
-              >
-                <X size={20} />
-              </button>
-              <div className={styles.successIcon}>
-                <Check size={30} />
-              </div>
-              <span className={styles.sectionEyebrow}>REQUEST RECEIVED</span>
-              <h2 id="confirmation-title">Your cab request is in.</h2>
-              <p>{confirmation.message}</p>
-              <div className={styles.referenceBox}>
-                <span>BOOKING REFERENCE</span>
-                <strong>{confirmation.bookingReference}</strong>
-              </div>
-              <div className={styles.confirmationFare}>
-                <span>Estimated payable</span>
-                <strong>{money.format(confirmation.estimatedFare)}</strong>
-              </div>
-              <button
-                className={styles.searchButton}
-                type="button"
-                onClick={clearBooking}
-              >
-                DONE
-              </button>
-            </section>
-          ) : selectedCab && route ? (
-            <section
-              className={styles.bookingModal}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="booking-title"
-            >
-              <div className={styles.modalHeader}>
-                <div>
-                  <span className={styles.sectionEyebrow}>
-                    REVIEW YOUR RIDE
-                  </span>
-                  <h2 id="booking-title">{selectedCab.model}</h2>
-                </div>
-                <button
-                  className={styles.modalClose}
-                  type="button"
-                  aria-label="Close"
-                  onClick={clearBooking}
-                  disabled={bookingBusy}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <div className={styles.tripReview}>
-                <div className={styles.routeLine}>
-                  <span className={styles.routeDot} />
-                  <div>
-                    <small>
-                      PICK-UP · {form.pickupDate} ·{" "}
-                      {formatTime(form.pickupTime)}
-                    </small>
-                    <strong>{form.pickupLocation}</strong>
-                  </div>
-                </div>
-                {form.stops.map((stop, index) => (
-                  <div className={styles.routeLine} key={stop + index}>
-                    <span className={styles.routeStopDot} />
-                    <div>
-                      <small>STOP {index + 1}</small>
-                      <strong>{stop}</strong>
-                    </div>
-                  </div>
-                ))}
-                <div className={styles.routeLine}>
-                  <span
-                    className={`${styles.routeDot} ${styles.routeEndDot}`}
-                  />
-                  <div>
-                    <small>DROP-OFF</small>
-                    <strong>{form.dropoffLocation}</strong>
-                  </div>
-                </div>
-                {form.tripType === "round-trip" && (
-                  <div className={styles.returnSummary}>
-                    Return · {form.returnDate} · {formatTime(form.returnTime)}
-                  </div>
-                )}
-              </div>
-              <div className={styles.modalColumns}>
-                <form className={styles.guestForm} onSubmit={submitBooking}>
-                  <h3>Passenger details</h3>
-                  <label>
-                    Full name
-                    <input
-                      required
-                      maxLength={100}
-                      value={guest.fullName}
-                      onChange={(event) =>
-                        setGuest({ ...guest, fullName: event.target.value })
-                      }
-                    />
-                  </label>
-                  <div className={styles.guestGrid}>
-                    <label>
-                      Phone
-                      <input
-                        required
-                        type="tel"
-                        maxLength={30}
-                        value={guest.phone}
-                        onChange={(event) =>
-                          setGuest({ ...guest, phone: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Email
-                      <input
-                        required
-                        type="email"
-                        maxLength={254}
-                        value={guest.email}
-                        onChange={(event) =>
-                          setGuest({ ...guest, email: event.target.value })
-                        }
-                      />
-                    </label>
-                  </div>
-                  <div className={styles.guestGrid}>
-                    <label>
-                      Passengers
-                      <span className={styles.counter}>
-                        <button
-                          type="button"
-                          aria-label="Remove passenger"
-                          onClick={() =>
-                            setPassengers(Math.max(1, passengers - 1))
-                          }
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <strong>{passengers}</strong>
-                        <button
-                          type="button"
-                          aria-label="Add passenger"
-                          onClick={() =>
-                            setPassengers(
-                              Math.min(selectedCab.seats, passengers + 1),
-                            )
-                          }
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </span>
-                    </label>
-                    <label>
-                      Luggage bags
-                      <span className={styles.counter}>
-                        <button
-                          type="button"
-                          aria-label="Remove bag"
-                          onClick={() => setLuggage(Math.max(0, luggage - 1))}
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <strong>{luggage}</strong>
-                        <button
-                          type="button"
-                          aria-label="Add bag"
-                          onClick={() =>
-                            setLuggage(
-                              Math.min(
-                                selectedCab.luggageCapacity,
-                                luggage + 1,
-                              ),
-                            )
-                          }
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </span>
-                    </label>
-                  </div>
-                  {selectedCab.roofCarrierAvailable && (
-                    <label className={styles.addonOption}>
-                      <input
-                        type="checkbox"
-                        checked={roofCarrier}
-                        onChange={(event) =>
-                          setRoofCarrier(event.target.checked)
-                        }
-                      />
-                      <span>
-                        <strong>Add roof carrier</strong>
-                        <small>
-                          Fit up to 4 additional bags · {money.format(209)}
-                        </small>
-                      </span>
-                    </label>
-                  )}
-                  <label>
-                    Notes for the driver (optional)
-                    <textarea
-                      rows={2}
-                      maxLength={1000}
-                      value={guest.notes}
-                      onChange={(event) =>
-                        setGuest({ ...guest, notes: event.target.value })
-                      }
-                    />
-                  </label>
-                  {bookingError && (
-                    <p className={styles.errorMessage} role="alert">
-                      {bookingError}
-                    </p>
-                  )}
-                  <button
-                    className={styles.searchButton}
-                    type="submit"
-                    disabled={bookingBusy}
-                  >
-                    {bookingBusy ? <span className={styles.spinner} /> : null}
-                    {bookingBusy ? "SENDING REQUEST…" : "CONTINUE / BOOK NOW"}
-                  </button>
-                </form>
-                <aside className={styles.fareBreakdown}>
-                  <h3>Fare estimate</h3>
-                  <div>
-                    <span>Base fare</span>
-                    <strong>{money.format(selectedCab.baseFare)}</strong>
-                  </div>
-                  <div>
-                    <span>
-                      Distance ·{" "}
-                      {
-                        quoteFor(selectedCab, route.distanceKm, form.tripType)
-                          .billedDistance
-                      }{" "}
-                      km
-                    </span>
-                    <strong>
-                      {money.format(
-                        Math.round(
-                          quoteFor(selectedCab, route.distanceKm, form.tripType)
-                            .billedDistance * selectedCab.perKmRate,
-                        ),
-                      )}
-                    </strong>
-                  </div>
-                  {selectedCab.driverAllowance > 0 && (
-                    <div>
-                      <span>Driver allowance</span>
-                      <strong>
-                        {money.format(selectedCab.driverAllowance)}
-                      </strong>
-                    </div>
-                  )}
-                  <div>
-                    <span>Taxes</span>
-                    <strong>
-                      {money.format(
-                        quoteFor(selectedCab, route.distanceKm, form.tripType)
-                          .tax,
-                      )}
-                    </strong>
-                  </div>
-                  {roofCarrier && (
-                    <div>
-                      <span>Roof carrier</span>
-                      <strong>{money.format(209)}</strong>
-                    </div>
-                  )}
-                  <div className={styles.totalFare}>
-                    <span>Estimated total</span>
-                    <strong>
-                      {money.format(
-                        quoteFor(selectedCab, route.distanceKm, form.tripType)
-                          .total + (roofCarrier ? 209 : 0),
-                      )}
-                    </strong>
-                  </div>
-                  <p>
-                    Final fare and vehicle availability are confirmed by our
-                    team before the booking is finalized.
-                  </p>
-                </aside>
-              </div>
-            </section>
-          ) : null}
+          ))}
         </div>
-      )}
+      </section>
+
+      {/* Why Choose Yatra Expertz Cabs */}
+      <section className="max-w-[1240px] mx-auto px-4 md:px-6 mt-9">
+        <h2 className="text-[24px] md:text-[26px] font-bold text-[#101828]">
+          Why Choose Yatra Expertz Cabs?
+        </h2>
+        <p className="text-sm text-[#64748B] mt-1.5">
+          Experience seamless travel with our trusted cab services
+        </p>
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 md:p-6 mt-5 grid grid-cols-2 lg:grid-cols-4 gap-6">
+          {benefits.map((benefit, index) => (
+            <div key={index} className="flex items-start gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-lg bg-[#EFF6FF] flex items-center justify-center text-[#0066CC] shrink-0">
+                {benefit.icon}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-[#101828] leading-tight">
+                  {benefit.title}
+                </span>
+                <span className="block text-xs text-[#64748B] leading-snug mt-1">
+                  {benefit.description}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="max-w-[1240px] mx-auto px-4 md:px-6 mt-9 mb-14">
+        <h2 className="text-[24px] md:text-[26px] font-bold text-[#101828]">
+          Frequently Asked Questions
+        </h2>
+        <p className="text-sm text-[#64748B] mt-1.5">
+          Find answers to common questions about our cab services
+        </p>
+        <div className="mt-5 bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+          {faqs.map((faq, index) => (
+            <details key={index} className="group">
+              <summary className="px-5 py-3.5 cursor-pointer text-[15px] font-medium text-[#101828] flex items-center justify-between gap-4 list-none [&::-webkit-details-marker]:hidden">
+                {faq.question}
+                <ChevronDown className="w-4 h-4 text-[#64748B] shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="px-5 pb-4 text-[13px] text-[#64748B] leading-relaxed">
+                {faq.answer}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
     </main>
+  );
+}
+
+export default function CabsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#005FCC]"></div>
+        </div>
+      }
+    >
+      <CabsPageContent />
+    </Suspense>
   );
 }

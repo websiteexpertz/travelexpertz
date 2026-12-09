@@ -18,6 +18,12 @@ export async function POST(request: Request) {
     if (!booking) {
       return NextResponse.json({ error: "Cab booking not found" }, { status: 404 });
     }
+    if (booking.status === "cancelled") {
+      return NextResponse.json({ error: "This booking has been cancelled." }, { status: 409 });
+    }
+    if (booking.paymentStatus === "paid" || booking.status === "confirmed") {
+      return NextResponse.json({ error: "This booking is already paid." }, { status: 409 });
+    }
 
     const amount = Number(booking.estimatedFare);
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -54,7 +60,7 @@ export async function POST(request: Request) {
           mock: true,
           bookingId,
           orderId,
-          redirectUrl: `${origin}/cabs?cabBookingId=${bookingId}&order_id=${orderId}`,
+          redirectUrl: `${origin}/cabs/review?cabBookingId=${bookingId}&order_id=${orderId}`,
         });
       }
       return NextResponse.json({ error: "Cashfree credentials are not configured" }, { status: 500 });
@@ -82,7 +88,7 @@ export async function POST(request: Request) {
           customer_phone: String(booking.phone).replace(/\D/g, "").slice(-15),
         },
         order_meta: {
-          return_url: `${origin}/cabs?cabBookingId=${bookingId}&order_id={order_id}`,
+          return_url: `${origin}/cabs/review?cabBookingId=${bookingId}&order_id={order_id}`,
         },
       }),
     });

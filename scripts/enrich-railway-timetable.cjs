@@ -248,9 +248,23 @@ async function main() {
     await Promise.all([
       collection("railway_stations").createIndex({stationCode:1},{unique:true}),
       collection("railway_stations").createIndex({stationNameNorm:1}),
+      collection("railway_stations").createIndex({cityNorm:1}),
+      collection("railway_stations").createIndex({aliases:1}),
+      collection("railway_stations").createIndex(
+        {stationCode:"text",stationNameNorm:"text",cityNorm:"text"},
+        {name:"station_text_search"},
+      ),
       collection("railway_trains").createIndex({trainNumber:1},{unique:true}),
       collection("railway_trains").createIndex({stationCodes:1}),
+      collection("railway_trains").createIndex({trainNameNorm:1}),
+      collection("railway_trains").createIndex({originStationCode:1}),
+      collection("railway_trains").createIndex({destinationStationCode:1}),
+      collection("railway_trains").createIndex({trainType:1}),
       collection("railway_schedules").createIndex({trainNumber:1},{unique:true}),
+      collection("railway_schedules").createIndex({"stops.stationCode":1}),
+      collection("railway_data_versions").createIndex({versionId:1},{unique:true}),
+      collection("railway_data_versions").createIndex({activationStatus:1}),
+      collection("railway_data_versions").createIndex({importStatus:1}),
     ]);
     await Promise.all([
       collection("railway_stations").insertMany(baseline.stations.map(scope)),

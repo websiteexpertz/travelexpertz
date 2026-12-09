@@ -8,7 +8,7 @@ const cashfreeBaseUrl = process.env.CASHFREE_ENV === "production"
 
 export async function POST(request: Request) {
   try {
-    const { bookingId } = await request.json();
+    const { bookingId, orderId } = await request.json();
     if (!bookingId || !ObjectId.isValid(bookingId)) {
       return NextResponse.json({ error: "Valid cab booking ID is required" }, { status: 400 });
     }
@@ -20,6 +20,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cab payment order not found" }, { status: 404 });
     }
 
+    // The order_id returned by Cashfree must match the order stored on this
+    // booking — never trust client-supplied identifiers alone.
+    if (typeof orderId === "string" && orderId && orderId !== booking.cashfreeOrderId) {
+      return NextResponse.json({ error: "Payment order does not match this booking." }, { status: 409 });
+    }
+
     const appId = process.env.CASHFREE_APP_ID;
     const secretKey = process.env.CASHFREE_SECRET_KEY;
     if (booking.cashfreeOrderId.startsWith("DEV_CAB_") || !appId || !secretKey) {
@@ -29,7 +35,7 @@ export async function POST(request: Request) {
           {
             $set: {
               paymentStatus: "paid",
-              bookingStatus: "confirmed",
+              status: "confirmed",
               paymentGateway: "cashfree_simulated",
               paymentId: booking.cashfreeOrderId,
               paymentMethod: "simulated",
@@ -38,7 +44,11 @@ export async function POST(request: Request) {
             },
           },
         );
-        return NextResponse.json({ status: "PAID" });
+        return NextResponse.json({
+          status: "PAID",
+          bookingReference: booking.bookingReference,
+          estimatedFare: Number(booking.estimatedFare),
+        });
       }
       return NextResponse.json({ error: "Cashfree credentials are not configured" }, { status: 500 });
     }
@@ -60,6 +70,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ status: order.order_status || "PENDING" });
     }
 
+    // Validate amount and currency against the authoritative booking record.
+    const expectedAmount = Number(booking.estimatedFare);
+    const orderAmount = Number(order.order_amount);
+    const amountMatches =
+      Number.isFinite(orderAmount) &&
+      Number.isFinite(expectedAmount) &&
+      Math.abs(orderAmount - expectedAmount) < 0.01;
+    if (order.order_currency !== "INR" || !amountMatches) {
+      console.error("Cab payment verification mismatch", {
+        bookingId,
+        orderId: booking.cashfreeOrderId,
+        orderAmount: order.order_amount,
+        orderCurrency: order.order_currency,
+        expectedAmount,
+      });
+      return NextResponse.json(
+        { error: "Payment amount or currency does not match this booking." },
+        { status: 409 },
+      );
+    }
+
     let paymentId = booking.cashfreeOrderId;
     let paymentMethod = "cashfree";
     const paymentsResponse = await fetch(`${cashfreeBaseUrl}/orders/${encodeURIComponent(booking.cashfreeOrderId)}/payments`, {
@@ -72,7 +103,11 @@ export async function POST(request: Request) {
     if (paymentsResponse.ok) {
       const payments = await paymentsResponse.json();
       const successfulPayment = Array.isArray(payments)
-        ? payments.find((payment: { payment_status?: string }) => payment.payment_status === "SUCCESS")
+        ? payments.find((payment: { payment_status?: string; payment_amount?: number }) => {
+            if (payment.payment_status !== "SUCCESS") return false;
+            const paidAmount = Number(payment.payment_amount);
+            return !Number.isFinite(paidAmount) || Math.abs(paidAmount - expectedAmount) < 0.01;
+          })
         : undefined;
       if (successfulPayment) {
         paymentId = successfulPayment.cf_payment_id?.toString() || paymentId;

@@ -49,6 +49,7 @@ export default function LiveTrainStatusPage() {
   const [timetable, setSchedule] = useState<TrainScheduleData | null>(null);
   const [lastRefresh, setLastRefresh] = useState<string | null>(null);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
+  const [refreshIntervalMs, setRefreshIntervalMs] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
   const fetchIdRef = useRef(0);
@@ -78,6 +79,7 @@ export default function LiveTrainStatusPage() {
       setSchedule(null);
       setFetchedAt(null);
       setLastRefresh(null);
+      setRefreshIntervalMs(0);
     }
 
     try {
@@ -100,6 +102,7 @@ export default function LiveTrainStatusPage() {
 
       // Handle live status
       const statusData = statusResult.status === "fulfilled" ? statusResult.value : {};
+      setRefreshIntervalMs(Number.isFinite(statusData.refreshIntervalMs) ? statusData.refreshIntervalMs : 0);
       const matched = statusData.ok ? matchJourney(statusData.data ?? null, tn, dt) : null;
       setLiveStatus(matched);
       setFetchedAt(matched?.fetchedAt ?? null);
@@ -118,6 +121,22 @@ export default function LiveTrainStatusPage() {
           stops: scheduleData.data.stops,
           sourceUpdatedAt: scheduleData.data.sourceUpdatedAt,
           timetableSource: scheduleData.data.timetableSource,
+        });
+      } else if (matched?.stops?.length) {
+        const first = matched.stops[0];
+        const last = matched.stops.at(-1);
+        setSchedule({
+          trainNumber: tn,
+          trainName: matched.trainName || `Train ${tn}`,
+          origin: {
+            code: matched.origin?.code || first.stationCode || "",
+            name: matched.origin?.name || first.stationName || "Origin unavailable",
+          },
+          destination: {
+            code: matched.destination?.code || last?.stationCode || "",
+            name: matched.destination?.name || last?.stationName || "Destination unavailable",
+          },
+          stops: matched.stops,
         });
       }
     } catch (e) {
@@ -176,23 +195,30 @@ export default function LiveTrainStatusPage() {
     stops: mergeRunningStops(baseSchedule.stops, liveStatus, dateParam),
   };
 
-  // Poll active runs only while this tab is visible, well within the free quota.
+  // Revalidate eligible journeys even when the provider has no usable observation yet.
+  // Keep the interval conservative and pause whenever the page is hidden or a request is active.
   useEffect(() => {
-    if (!liveStatus?.liveAvailable || liveStatus.runningStatus !== "RUNNING" || loading) return;
-    let timer: ReturnType<typeof setInterval> | undefined;
+    if (!/^\d{4,6}$/.test(trainNumber) || !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)
+        || loading || notConfigured || refreshIntervalMs <= 0) return;
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+    const offsetDays = (Date.parse(`${dateParam}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+    if (!Number.isFinite(offsetDays) || offsetDays < -1 || offsetDays > 7) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = () => {
-      clearInterval(timer);
+      if (timer) clearTimeout(timer);
       if (document.visibilityState === "visible") {
-        timer = setInterval(() => fetchTrackingData(trainNumber, dateParam, true), 300_000);
+        timer = setTimeout(() => fetchTrackingData(trainNumber, dateParam, true), refreshIntervalMs);
       }
     };
     sync();
     document.addEventListener("visibilitychange", sync);
     return () => {
-      clearInterval(timer);
+      if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [trainNumber, dateParam, liveStatus?.liveAvailable, liveStatus?.runningStatus, loading]);
+  }, [trainNumber, dateParam, loading, notConfigured, refreshIntervalMs]);
 
   // Unavailable state when provider not configured
   if (notConfigured && !schedule) {

@@ -25,12 +25,72 @@ for (const extension of [".ts", ".tsx"]) {
 require.extensions[".css"] = () => {};
 
 const { getTrainLiveStatus } = require("../lib/railways/railway-api.ts");
+const {
+  getRailCoreRefreshIntervalMs,
+  isRailCoreEvaluationEnabled,
+  normalizeRailCoreResponse,
+} = require("../lib/railways/railcore-provider.ts");
 const { mergeRunningStops, matchJourney, findStationIndex } = require("../lib/railways/station-running-status.ts");
 const { GET } = require("../app/api/railways/trains/[trainNumber]/status/route.ts");
 const { NextRequest } = require("next/server");
 const Table = require("../components/railways/tracking/StationRunningStatusTable.tsx").default;
 const Unavailable = require("../components/railways/tracking/TrackingUnavailableState.tsx").default;
 const { RAILWAY_LINKS } = require("../lib/railways/railway-links.ts");
+
+const railCorePayload = (overrides = {}) => ({
+  success: true,
+  data: {
+    train_number: trainNumber,
+    train_name: "Fixture Express",
+    journey_date: date,
+    train_type: "SF",
+    train_type_label: "Superfast",
+    source_station_code: "AAA",
+    destination_station_code: "CCC",
+    status: "RUNNING",
+    current_station_code: "AAA",
+    current_station_name: "Origin Fixture",
+    previous_station_code: "AAX",
+    next_station_code: "BBB",
+    latitude: 28.5,
+    longitude: 77.2,
+    progress_percent: 21.5,
+    distance_covered_km: 120,
+    total_distance_km: 558,
+    delay_minutes: 8,
+    eta_destination_at: `${date}T10:08:00+05:30`,
+    last_reported_at: `${date}T07:59:00+05:30`,
+    freshness: {
+      state: "fresh", age_seconds: 60,
+      retrieved_at: `${date}T08:00:00+05:30`,
+      last_reported_at: `${date}T07:59:00+05:30`,
+    },
+    stations: [
+      {
+        sequence: 1, station_code: "AAA", station_name: "Origin Fixture", stop_type: "ORIGIN",
+        scheduled_departure: `${date}T06:00:00+05:30`, actual_departure: `${date}T06:05:00+05:30`,
+        delay_departure_minutes: 5, day: 1, is_stopping: true, has_departed: true, travelled: true,
+        last_reported_at: `${date}T06:05:00+05:30`, timing_basis: "reported", distance_km: 0,
+      },
+      {
+        sequence: 2, station_code: "BBB", station_name: "Intermediate Fixture", stop_type: "HALT",
+        scheduled_arrival: `${date}T08:15:00+05:30`, scheduled_departure: `${date}T08:20:00+05:30`,
+        eta: `${date}T08:23:00+05:30`, etd: `${date}T08:28:00+05:30`,
+        delay_arrival_minutes: 8, delay_departure_minutes: 8, platform_number: "1A",
+        day: 1, is_stopping: true, has_arrived: false, has_departed: false, travelled: false,
+        timing_basis: "predicted", distance_km: 120,
+      },
+      {
+        sequence: 3, station_code: "CCC", station_name: "Destination Fixture", stop_type: "DESTINATION",
+        scheduled_arrival: `${date}T10:00:00+05:30`, eta: `${date}T10:08:00+05:30`,
+        delay_arrival_minutes: 8, day: 1, is_stopping: true, travelled: false,
+        timing_basis: "predicted", distance_km: 558,
+      },
+    ],
+    ...overrides,
+  },
+  meta: { freshness: { retrieved_at: `${date}T08:00:00+05:30` } },
+});
 
 // Historical tests use isolated fixtures for the requested journey.
 const date = "2026-12-08";
@@ -141,12 +201,20 @@ test("table renders scheduled, rider-reported and unavailable platforms and ever
       station({ stationCode: "BBB", departureDelayMinutes: -4 }),
       station({ stationCode: "CCC", expectedDeparture: "2026-12-08T18:08:00+05:30" }),
     ],
-    platformReports: [station({ stationCode: "BBB", platform: "1A" })],
+    platformReports: [station({ stationCode: "BBB", platform: "1A", observationTimestamp: "2020-12-08T09:30:00+05:30" })],
   });
   const html = renderToStaticMarkup(React.createElement(Table, { stops }));
-  for (const label of ["On Time", "6 min late", "4 min early", "Est. 8 min late", "Rider reported", "Not Available", "1A", "17:30", ">5</div>", ">Scheduled</div>"]) {
+  for (const label of ["On Time", "6 min late", "4 min early", "Est. 8 min late", "Rider reported · stale", "09:30", "Not Available", "1A", "17:30", ">5</div>", ">Scheduled</div>"]) {
     assert.ok(html.includes(label), label);
   }
+});
+
+test("provider-expected platforms are not labeled as confirmed or rider-reported", () => {
+  const html = renderToStaticMarkup(React.createElement(Table, {
+    stops: [station({ platform: "2B", platformSource: "provider-expected" })],
+  }));
+  assert.match(html, /Provider expected/);
+  assert.doesNotMatch(html, /Rider reported/);
 });
 
 test("status API normalizes the three endpoint envelopes, serves cached freshness, and refreshes live observations", async (t) => {
@@ -220,13 +288,13 @@ test("status API normalizes the three endpoint envelopes, serves cached freshnes
   t.mock.timers.tick(15_000);
   assert.equal((await request()).fetchedAt, initial.fetchedAt);
   assert.notEqual((await request("&refresh=1")).fetchedAt, initial.fetchedAt);
-  assert.equal(calls.filter((call) => call === "platforms").length, 1);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.filter((call) => call === "platforms").length, 2);
+  assert.equal(calls.length, 6);
 
   const mismatch = await getTrainLiveStatus(trainNumber, "2026-12-09");
   assert.equal(mismatch.error.code, "JOURNEY_MISMATCH");
   assert.equal((await getTrainLiveStatus(trainNumber, "2026-10-01")).error.code, "JOURNEY_DATE_UNSUPPORTED");
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 9);
 
   process.env.RAILWAY_API_BASE_URL = "https://unsupported-fixture.invalid";
   global.fetch.mock.mockImplementation(async (url) => {
@@ -243,6 +311,133 @@ test("status API normalizes the three endpoint envelopes, serves cached freshnes
 
   delete process.env.RAILWAY_API_KEY;
   assert.equal((await request()).ntesUrl, "https://enquiry.indianrail.gov.in/ntes/");
+});
+
+test("RailCore documented response maps independently dated live and station fields without inventing values", () => {
+  const now = Date.parse(`${date}T08:00:00+05:30`);
+  const result = normalizeRailCoreResponse(
+    railCorePayload(), trainNumber, date, now, `${date}T08:00:01+05:30`,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.data.liveAvailable, true);
+  assert.equal(result.data.runningStatus, "RUNNING");
+  assert.deepEqual(result.data.lastReportedStation, { code: "AAA", name: "Origin Fixture" });
+  assert.deepEqual(result.data.nextStation, { code: "BBB", name: "Intermediate Fixture" });
+  assert.equal(result.data.position.latitude, 28.5);
+  assert.equal(result.data.progress.percent, 21.5);
+  assert.equal(result.data.speedKmph, undefined);
+  assert.equal(result.data.delayMinutes, 8);
+  assert.equal(result.data.freshness.observedAt, `${date}T07:59:00+05:30`);
+  assert.equal(result.data.freshness.updatedAt, `${date}T08:00:00+05:30`);
+  assert.equal(result.data.stops[0].actualDeparture, `${date}T06:05:00+05:30`);
+  assert.equal(result.data.stops[0].actualArrival, undefined);
+  assert.equal(result.data.stops[1].expectedArrival, `${date}T08:23:00+05:30`);
+  assert.equal(result.data.stops[1].actualArrival, undefined);
+  assert.deepEqual([result.data.stops[1].platform, result.data.stops[1].platformSource], ["1A", "provider-expected"]);
+  assert.equal(result.data.stops[1].estimatedArrivalDelayMinutes, 8);
+  assert.equal(result.data.stops[1].arrivalDelayMinutes, undefined);
+  assert.equal(result.data.stops[2].arrivalDayOffset, 0);
+});
+
+test("RailCore identity, stale observations, terminal evidence and cancellation are validated", () => {
+  const now = Date.parse(`${date}T08:00:00+05:30`);
+  assert.equal(normalizeRailCoreResponse(railCorePayload(), "12015", date, now).error.code, "JOURNEY_MISMATCH");
+  assert.equal(normalizeRailCoreResponse(railCorePayload({ journey_date: "2026-12-09" }), trainNumber, date, now).error.code, "JOURNEY_MISMATCH");
+  const stale = normalizeRailCoreResponse(railCorePayload({
+    freshness: { state: "stale", age_seconds: 2_000, last_reported_at: `${date}T07:20:00+05:30` },
+  }), trainNumber, date, now);
+  assert.equal(stale.data.liveAvailable, false);
+  assert.equal(stale.data.stops, undefined);
+  const falseCompletion = normalizeRailCoreResponse(railCorePayload({ status: "COMPLETED" }), trainNumber, date, now);
+  assert.equal(falseCompletion.data.liveAvailable, false);
+  const cancelled = normalizeRailCoreResponse(railCorePayload({
+    status: "CANCELLED", cancellation: { status: "CANCELLED", fully_cancelled: true, message: "Cancelled" },
+  }), trainNumber, date, now);
+  assert.equal(cancelled.data.runningStatus, "CANCELLED");
+  assert.equal(cancelled.data.liveAvailable, true);
+});
+
+test("RailCore selection is local evaluation-only, uses documented auth/date, deduplicates and observes quotas", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(`${date}T08:00:00+05:30`) });
+  const names = ["NODE_ENV", "RAILWAY_LIVE_PROVIDER", "RAILCORE_EVALUATION_ENABLED", "RAILCORE_KEY", "RAILCORE_BASE_URL", "RAILCORE_EVALUATION_REQUEST_BUDGET", "RAILCORE_AUTO_REFRESH_ENABLED"];
+  const prior = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  process.env.NODE_ENV = "development";
+  process.env.RAILWAY_LIVE_PROVIDER = "railcore";
+  process.env.RAILCORE_EVALUATION_ENABLED = "true";
+  process.env.RAILCORE_KEY = "isolated-evaluation-fixture";
+  process.env.RAILCORE_BASE_URL = "https://railcore-fixture.invalid/v1";
+  process.env.RAILCORE_EVALUATION_REQUEST_BUDGET = "12";
+  t.after(() => names.forEach((name) => prior[name] === undefined ? delete process.env[name] : process.env[name] = prior[name]));
+
+  assert.equal(isRailCoreEvaluationEnabled(), true);
+  assert.equal(getRailCoreRefreshIntervalMs(), 0);
+  const urls = [];
+  const headers = [];
+  t.mock.method(global, "fetch", async (url, init) => {
+    const parsed = new URL(url);
+    urls.push(String(url));
+    headers.push(init.headers);
+    const fixture = railCorePayload();
+    fixture.data.train_number = parsed.pathname.split("/").at(-2);
+    fixture.data.journey_date = parsed.searchParams.get("date");
+    return Response.json(fixture, {
+      headers: {
+        "x-railcore-credits-remaining": "499",
+        "x-railcore-ratelimit-day-remaining": "99",
+        "x-railcore-ratelimit-remaining": "59",
+      },
+    });
+  });
+  const [one, duplicate] = await Promise.all([
+    getTrainLiveStatus(trainNumber, date),
+    getTrainLiveStatus(trainNumber, date),
+  ]);
+  assert.equal(one.ok, true);
+  assert.equal(duplicate.ok, true);
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /\/v1\/trains\/12017\/live\?date=2026-12-08$/);
+  assert.equal(headers[0]["X-RailCore-Key"], "isolated-evaluation-fixture");
+  assert.equal(one.providerUsage.creditsRemaining, 499);
+  assert.equal(one.providerUsage.dayRemaining, 99);
+  assert.equal(one.providerUsage.minuteRemaining, 59);
+  process.env.RAILCORE_AUTO_REFRESH_ENABLED = "true";
+  assert.equal(getRailCoreRefreshIntervalMs(), 300_000);
+  t.mock.timers.tick(15_000);
+  await getTrainLiveStatus(trainNumber, date, true);
+  assert.match(urls[1], /max_age=0/);
+  await getTrainLiveStatus("12018", date);
+  await getTrainLiveStatus(trainNumber, "2026-12-09");
+  assert.match(urls[2], /\/trains\/12018\/live\?date=2026-12-08/);
+  assert.match(urls[3], /\/trains\/12017\/live\?date=2026-12-09/);
+
+  process.env.NODE_ENV = "production";
+  assert.equal(isRailCoreEvaluationEnabled(), false);
+  assert.equal((await getTrainLiveStatus(trainNumber, date)).error.code, "LIVE_TRACKING_DISABLED");
+  assert.equal(urls.length, 4);
+});
+
+test("RailCore rate limits honor Retry-After and stop immediate retries", async (t) => {
+  const names = ["NODE_ENV", "RAILWAY_LIVE_PROVIDER", "RAILCORE_EVALUATION_ENABLED", "RAILCORE_KEY", "RAILCORE_BASE_URL"];
+  const prior = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  process.env.NODE_ENV = "development";
+  process.env.RAILWAY_LIVE_PROVIDER = "railcore";
+  process.env.RAILCORE_EVALUATION_ENABLED = "true";
+  process.env.RAILCORE_KEY = "isolated-rate-limit-fixture";
+  process.env.RAILCORE_BASE_URL = "https://railcore-429-fixture.invalid/v1";
+  t.after(() => names.forEach((name) => prior[name] === undefined ? delete process.env[name] : process.env[name] = prior[name]));
+  let calls = 0;
+  t.mock.method(global, "fetch", async () => {
+    calls += 1;
+    return Response.json({ success: false, error: { code: "RATE_LIMITED", message: "Slow down" } }, {
+      status: 429, headers: { "retry-after": "90" },
+    });
+  });
+  const first = await getTrainLiveStatus("12018", date, true);
+  assert.equal(first.error.code, "RATE_LIMITED");
+  assert.equal(first.providerUsage.retryAfterSeconds, 90);
+  const second = await getTrainLiveStatus("12018", date, true);
+  assert.equal(second.error.code, "RATE_LIMITED");
+  assert.equal(calls, 1);
 });
 
 test("the unavailable view keeps the official NTES link", () => {

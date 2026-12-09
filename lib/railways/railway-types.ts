@@ -23,9 +23,20 @@ export interface RailwayFreshness {
   updatedAt?: string;
 }
 
+export interface RailwayProviderUsage {
+  requestsSentThisProcess: number;
+  evaluationRequestBudget: number;
+  creditsRemaining?: number;
+  dayRemaining?: number;
+  minuteRemaining?: number;
+  retryAfterSeconds?: number;
+}
+
 export interface RailwayLiveStatus {
   trainNumber: string;
   trainName?: string;
+  trainType?: string;
+  trainTypeLabel?: string;
   journeyDate?: string;
   origin?: { code?: string; name?: string };
   destination?: { code?: string; name?: string };
@@ -45,7 +56,7 @@ export interface RailwayLiveStatus {
   delayReference?: string;
   eta?: { station?: string; time?: string; kind?: string; arrival?: string };
   platform?: string | number | null;
-  progress?: { completed?: number; total?: number };
+  progress?: { completed?: number; total?: number; percent?: number };
   exceptions?: string[];
   freshness?: RailwayFreshness;
   confidence?: string;
@@ -54,6 +65,7 @@ export interface RailwayLiveStatus {
   fetchedAt?: string;
   /** Normalised route stops for the journey timeline. */
   stops?: RailwayRouteStop[];
+  providerUsage?: RailwayProviderUsage;
 }
 
 export interface RailwayRouteStop {
@@ -71,7 +83,7 @@ export interface RailwayRouteStop {
   arrivalDayOffset?: number | null;
   departureDayOffset?: number | null;
   observationTimestamp?: string;
-  platformSource?: "live" | "reported" | "scheduled";
+  platformSource?: "live" | "reported" | "scheduled" | "provider-expected";
   arrivalDelayMinutes?: number;
   departureDelayMinutes?: number;
   estimatedArrivalDelayMinutes?: number;
@@ -108,4 +120,5 @@ export interface RailwayApiResult<T> {
   };
   freshness?: RailwayFreshness;
   fetchedAt?: string;
+  providerUsage?: RailwayProviderUsage;
 }

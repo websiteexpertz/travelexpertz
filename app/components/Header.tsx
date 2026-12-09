@@ -122,6 +122,45 @@ export default function Header({
 
     verifyAuthoritativeSession();
 
+    // Authoritative traveller session check. localStorage alone is not proof
+    // of a live session — the access token is a short-lived httpOnly cookie.
+    // /api/auth/session also refreshes an expired access token via the
+    // refresh-token cookie, so a traveller returning from a payment gateway
+    // keeps their session instead of appearing signed out.
+    const fetchTravellerProfile = () => {
+      fetch("/api/auth/user-profile", { credentials: "include", cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((profile) => {
+          if (profile) {
+            setTravellerProfile({
+              profileImage: profile.image || "",
+              travellerName: profile.name || parsedUser?.name || parsedUser?.email || "Traveller",
+            });
+          }
+        })
+        .catch(() => undefined);
+    };
+
+    fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((session) => {
+        if (!session) return;
+        if (session.authenticated && session.role !== "owner") {
+          setIsLoggedIn(true);
+          if (session.userName) setUserName(session.userName);
+          if (!parsedUser) fetchTravellerProfile();
+          return;
+        }
+        if (!session.authenticated) {
+          // A stale localStorage entry must not keep the avatar visible when
+          // the server-side session is genuinely gone.
+          setIsLoggedIn(false);
+          setUserName("User");
+          setTravellerProfile(null);
+        }
+      })
+      .catch(() => {});
+
     // Fetch the traveller profile photo for the header avatar.
     const parsedIsOwner = Boolean(
       parsedUser &&
@@ -130,17 +169,7 @@ export default function Header({
           localStorage.getItem("ownerToken")),
     );
     if (parsedUser && !parsedIsOwner) {
-      fetch("/api/auth/user-profile", { credentials: "include", cache: "no-store" })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((profile) => {
-          if (profile) {
-            setTravellerProfile({
-              profileImage: profile.image || "",
-              travellerName: profile.name || parsedUser.name || parsedUser.email || "Traveller",
-            });
-          }
-        })
-        .catch(() => undefined);
+      fetchTravellerProfile();
     }
 
     // Scroll listener for header background

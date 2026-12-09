@@ -1,9 +1,7 @@
 /**
- * Railway data provider client — server-side only.
- *
- * Provider: Railway Engine (https://railengine.vercel.app) — free tier,
- * 60 req/min per key, commercial use permitted per provider pricing page.
- * Requires RAILWAY_API_KEY (server env only — never NEXT_PUBLIC_*).
+ * Railway provider selection and Railway Engine adapter — server-side only.
+ * RailCore's distinct evaluation-only adapter lives in railcore-provider.ts.
+ * Keep all provider credentials in server-side environment variables.
  *
  * When the key is absent or the provider is unreachable, callers degrade to
  * the official NTES fallback links shown in the UI. No paid fallback exists.
@@ -22,6 +20,11 @@ import { dateTime, isJourneyDate, matchStation, normalizePlatform, timeValue } f
 
 import { datedJourneyEvent, routeStationOrder, terminalArrival } from "./live-evidence";
 import { stationCode } from "./station-codes";
+import {
+  getRailCoreRefreshIntervalMs,
+  getRailCoreTrainLiveStatus,
+  isRailCoreConfigured,
+} from "./railcore-provider";
 
 const DEFAULT_BASE_URL = "https://railway-engine.apkscope.workers.dev";
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -31,13 +34,37 @@ const cache = new Map<string, { at: number; result: RailwayApiResult<unknown> }>
 const pending = new Map<string, Promise<RailwayApiResult<unknown>>>();
 const requestTimes: number[] = [];
 let providerBackoffUntil = 0;
+let consecutiveProviderFailures = 0;
 const MIN_REFRESH_MS = 15_000;
 
 export function isRailwayApiConfigured(): boolean {
   return Boolean(process.env.RAILWAY_API_KEY?.trim());
 }
 
+export type RailwayLiveProvider = "railway-engine" | "railcore";
+
+export function getSelectedRailwayLiveProvider(): RailwayLiveProvider {
+  return process.env.RAILWAY_LIVE_PROVIDER?.trim().toLowerCase() === "railcore" ? "railcore" : "railway-engine";
+}
+
+export function isLiveTrackingConfigured(): boolean {
+  return getSelectedRailwayLiveProvider() === "railcore" ? isRailCoreConfigured() : isRailwayApiConfigured();
+}
+
+export function getLiveTrackingRefreshIntervalMs(): number {
+  return getSelectedRailwayLiveProvider() === "railcore" ? getRailCoreRefreshIntervalMs() : 300_000;
+}
+
 export function getRailwayProviderCapabilities() {
+  if (getSelectedRailwayLiveProvider() === "railcore") {
+    const configured = isRailCoreConfigured();
+    return {
+      liveTracking: configured && process.env.RAILWAY_LIVE_TRACKING_ENABLED !== "false",
+      stationDelays: configured && process.env.RAILWAY_STATION_DELAYS_ENABLED !== "false",
+      platforms: configured && process.env.RAILWAY_PLATFORMS_ENABLED !== "false",
+      actualTimings: configured && process.env.RAILWAY_ACTUAL_TIMINGS_ENABLED !== "false",
+    };
+  }
   const configured = isRailwayApiConfigured();
   return {
     liveTracking: configured && process.env.RAILWAY_LIVE_TRACKING_ENABLED !== "false",
@@ -104,6 +131,14 @@ async function railwayFetch<T>(
 
   requestTimes.push(now);
   const request = fetchProvider<T>(base, path, apiKey).then((result) => {
+    if (result.ok) {
+      consecutiveProviderFailures = 0;
+      providerBackoffUntil = 0;
+    } else if (result.error?.retryable) {
+      consecutiveProviderFailures += 1;
+      const backoffMs = Math.min(60_000, 1_000 * (2 ** Math.min(consecutiveProviderFailures - 1, 6)));
+      providerBackoffUntil = Math.max(providerBackoffUntil, Date.now() + backoffMs);
+    }
     if (result.ok || result.error?.code === "PROVIDER_RATE_LIMITED") {
       cache.set(cacheKey, { at: Date.now(), result });
       if (cache.size > 500) {
@@ -128,11 +163,12 @@ async function fetchProvider<T>(base: string, path: string, apiKey: string): Pro
     });
     const body = (await res.json().catch(() => null)) as Envelope | null;
 
-    if (res.status === 429 && body?.error?.code !== "PROVIDER_RATE_LIMITED") {
+    if (res.status === 429 || body?.error?.code === "PROVIDER_RATE_LIMITED") {
       const retryAfter = res.headers.get("retry-after");
       const seconds = Number(retryAfter);
       const retryMs = retryAfter && seconds > 0 ? seconds * 1000 : Date.parse(retryAfter ?? "") - Date.now();
       providerBackoffUntil = Date.now() + Math.max(60_000, retryMs || 0);
+      consecutiveProviderFailures += 1;
       return {
         ok: false,
         error: {
@@ -346,6 +382,39 @@ export async function getTrainLiveStatus(
   date?: string,
   refresh = false
 ): Promise<RailwayApiResult<RailwayLiveStatus>> {
+  if (getSelectedRailwayLiveProvider() === "railcore") {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", dateStyle: "short" }).format(new Date());
+    const capabilities = getRailwayProviderCapabilities();
+    if (!capabilities.liveTracking) return {
+      ok: false,
+      error: { code: "LIVE_TRACKING_DISABLED", message: "Live tracking is disabled for the selected provider." },
+    };
+    const result = await getRailCoreTrainLiveStatus(trainNumber, date ?? today, refresh);
+    if (!result.ok || !result.data) return result;
+    const data = result.data;
+    return {
+      ...result,
+      data: {
+        ...data,
+        stationDelaysEnabled: capabilities.stationDelays,
+        delayMinutes: capabilities.stationDelays ? data.delayMinutes : null,
+        eta: capabilities.actualTimings || data.eta?.kind?.toUpperCase() !== "ACTUAL" ? data.eta : undefined,
+        stops: data.stops?.map((stop) => ({
+          ...stop,
+          actualArrival: capabilities.actualTimings ? stop.actualArrival : undefined,
+          actualDeparture: capabilities.actualTimings ? stop.actualDeparture : undefined,
+          expectedArrival: capabilities.actualTimings ? stop.expectedArrival : undefined,
+          expectedDeparture: capabilities.actualTimings ? stop.expectedDeparture : undefined,
+          platform: capabilities.platforms ? stop.platform : undefined,
+          platformSource: capabilities.platforms ? stop.platformSource : undefined,
+          arrivalDelayMinutes: capabilities.stationDelays ? stop.arrivalDelayMinutes : undefined,
+          departureDelayMinutes: capabilities.stationDelays ? stop.departureDelayMinutes : undefined,
+          estimatedArrivalDelayMinutes: capabilities.stationDelays ? stop.estimatedArrivalDelayMinutes : undefined,
+          estimatedDepartureDelayMinutes: capabilities.stationDelays ? stop.estimatedDepartureDelayMinutes : undefined,
+        })),
+      },
+    };
+  }
   const num_ = trainNumber.trim();
   if (!/^\d{4,6}$/.test(num_)) {
     return {
@@ -373,7 +442,7 @@ export async function getTrainLiveStatus(
     capabilities.liveTracking || capabilities.actualTimings || capabilities.stationDelays
       ? railwayFetch<unknown>(`${path}/route${query}`, `route:${key}`, 60_000, refresh) : undefined,
     liveWindow && capabilities.platforms
-      ? railwayFetch<unknown>(`${path}/platforms${query}`, `platforms:${key}`, 600_000) : undefined,
+      ? railwayFetch<unknown>(`${path}/platforms${query}`, `platforms:${key}`, 600_000, refresh) : undefined,
   ]);
   const statusData = journeyPayload(res?.data, num_, journeyDate);
   const routeData = journeyPayload(route?.data, num_, journeyDate);
