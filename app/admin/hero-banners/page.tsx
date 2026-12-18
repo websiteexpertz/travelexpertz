@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, ChangeEvent, FormEvent } from "react";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface LocationItem {
   id: string;
@@ -76,6 +77,7 @@ export default function HeroBannersAdmin() {
   const [formData, setFormData] = useState<SlideFormData>(emptyFormData);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreviewUrl, setFilePreviewUrl] = useState<string>("");
+  const [isOptimizingImage, setIsOptimizingImage] = useState<boolean>(false);
 
   // City Management Modals
   const [isCityModalOpen, setIsCityModalOpen] = useState<boolean>(false);
@@ -190,8 +192,8 @@ export default function HeroBannersAdmin() {
     }
   }, [activeTab, selectedCountry, selectedState, selectedCity, fetchSlides]);
 
-  // Handle image file selection
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  // Handle image file selection (auto-optimizes to WebP, max 3000px, 95% quality)
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -201,14 +203,22 @@ export default function HeroBannersAdmin() {
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMessage("File exceeds maximum allowed size of 10MB.");
-      return;
-    }
+    setIsOptimizingImage(true);
+    try {
+      const optimized = await compressImageFile(file, { maxDimension: 3000, quality: 0.95 });
 
-    setSelectedFile(file);
-    setFilePreviewUrl(URL.createObjectURL(file));
-    setErrorMessage("");
+      if (optimized.size > 10 * 1024 * 1024) {
+        setErrorMessage("File exceeds maximum allowed size of 10MB.");
+        return;
+      }
+
+      setSelectedFile(optimized);
+      setFilePreviewUrl(URL.createObjectURL(optimized));
+      setErrorMessage("");
+    } finally {
+      setIsOptimizingImage(false);
+      e.target.value = "";
+    }
   };
 
   // Open modal for new slide
@@ -1617,10 +1627,10 @@ export default function HeroBannersAdmin() {
                     <span className="material-symbols-outlined" style={{ fontSize: "1.1rem" }}>
                       cloud_upload
                     </span>
-                    Choose Photograph (JPG, PNG, WebP)
+                    {isOptimizingImage ? "Optimizing…" : "Choose Photograph (JPG, PNG, WebP)"}
                   </label>
                   <p style={{ margin: "0.5rem 0 0", color: "#64748b", fontSize: "0.75rem" }}>
-                    Recommended dimensions: 1920 × 1080 px • Max file size: 10MB
+                    Recommended: 2400 × 1200 px • Auto-optimized to WebP (max 3000px, 95% quality) • Max file size: 10MB
                   </p>
                 </div>
 
