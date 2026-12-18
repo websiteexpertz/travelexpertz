@@ -59,57 +59,77 @@ export async function GET(request: NextRequest) {
     const slidesCollection = db.collection<StateHeroSlide>(HERO_SLIDES_COLLECTION);
 
     // Escape regex characters
-    const escapedPrimary = primaryName.replace(/[-[\]{}()*+?.,\\^$|#]/g, "\\$&");
-    const primaryRegex = new RegExp(`^${escapedPrimary}$`, "i");
-    const primaryWordRegex = new RegExp(`\\b${escapedPrimary}\\b`, "i");
+    const escapeRegex = (value: string) => value.replace(/[-[\]{}()*+?.,\\^$|#]/g, "\\$&");
+    const primaryRegex = new RegExp(`^${escapeRegex(primaryName)}$`, "i");
+    const primaryWordRegex = new RegExp(`\\b${escapeRegex(primaryName)}\\b`, "i");
+    const isActiveFilter = { $in: [true, "true", 1] };
+    const noCityFilter = {
+      $or: [{ cityName: "" }, { cityName: null }, { cityName: { $exists: false } }],
+    };
 
-    // 1. Try finding slides in state_hero_slides matching city OR state
+    // A "City, State" style query (secondaryName present) is treated as a city query
+    const isCityQuery = Boolean(cityParam || secondaryName);
+    const requestedCityName = primaryName;
+    const requestedStateName = cityParam ? stateParam : secondaryName;
+
     let slidesDocs: StateHeroSlide[] = [];
+    let resolvedStateName = requestedStateName || primaryName;
+    let resolvedCityName = isCityQuery ? requestedCityName : "";
 
-    if (cityParam) {
-      // First check if specific city slides exist
+    if (isCityQuery) {
+      // City banner: only slides added for this specific city
       const cityFilter: any = {
         cityName: { $regex: primaryRegex },
-        isActive: { $in: [true, "true", 1] },
+        isActive: isActiveFilter,
       };
+      if (requestedStateName) {
+        cityFilter.stateName = {
+          $regex: new RegExp(`^${escapeRegex(requestedStateName)}$`, "i"),
+        };
+      }
+
       slidesDocs = await slidesCollection
         .find(cityFilter)
         .sort({ displayOrder: 1, createdAt: 1 })
         .limit(MAX_ACTIVE_SLIDES_PER_STATE)
         .toArray();
-    }
 
-    if (slidesDocs.length === 0) {
-      const slideFilter: any = {
-        $or: [
-          { cityName: { $regex: primaryRegex } },
-          { stateName: { $regex: primaryRegex } },
-          { stateId: primaryName.toLowerCase().replace(/\s+/g, "-") },
-          { destinationName: { $regex: primaryWordRegex } },
+      if (slidesDocs.length > 0) {
+        resolvedCityName = slidesDocs[0].cityName || requestedCityName;
+        resolvedStateName = slidesDocs[0].stateName || resolvedStateName;
+      }
+    } else {
+      // State banner: only state-level slides (slides not assigned to any city)
+      const stateFilter: any = {
+        $and: [
+          {
+            $or: [
+              { stateName: { $regex: primaryRegex } },
+              { stateId: primaryName.toLowerCase().replace(/\s+/g, "-") },
+              { destinationName: { $regex: primaryWordRegex } },
+            ],
+          },
+          noCityFilter,
         ],
-        isActive: { $in: [true, "true", 1] },
+        isActive: isActiveFilter,
       };
 
-      if (secondaryName) {
-        const escapedSec = secondaryName.replace(/[-[\]{}()*+?.,\\^$|#]/g, "\\$&");
-        slideFilter.$or.push({ stateName: { $regex: new RegExp(`^${escapedSec}$`, "i") } });
-      }
-
       slidesDocs = await slidesCollection
-        .find(slideFilter)
+        .find(stateFilter)
         .sort({ displayOrder: 1, createdAt: 1 })
         .limit(MAX_ACTIVE_SLIDES_PER_STATE)
         .toArray();
+
+      if (slidesDocs.length > 0) {
+        resolvedStateName = slidesDocs[0].stateName || resolvedStateName;
+      }
     }
 
-    // 2. If no custom slides found, check hotel_destinations for city or state data
-    let resolvedStateName = slidesDocs[0]?.stateName || stateParam || primaryName;
-    let resolvedCityName = slidesDocs[0]?.cityName || (cityParam ? primaryName : "");
-
-    if (slidesDocs.length === 0) {
+    // City fallback: if the city has no admin slides, build slides from that
+    // city's attractions in hotel_destinations (city-specific, never state slides)
+    if (isCityQuery && slidesDocs.length === 0) {
       const destinationsCollection = db.collection("hotel_destinations");
 
-      // Check if primaryName is a city in hotel_destinations
       const cityDest = await destinationsCollection.findOne({
         cityName: { $regex: primaryRegex },
       });
@@ -168,24 +188,6 @@ export async function GET(request: NextRequest) {
               },
             }
           );
-        }
-      }
-
-      // Check if secondaryName (e.g. "Uttarakhand" from "Rishikesh, Uttarakhand") matches in state_hero_slides
-      if (secondaryName) {
-        const escapedSec = secondaryName.replace(/[-[\]{}()*+?.,\\^$|#]/g, "\\$&");
-        const secFilter: any = {
-          stateName: { $regex: new RegExp(`^${escapedSec}$`, "i") },
-          isActive: { $in: [true, "true", 1] },
-        };
-        slidesDocs = await slidesCollection
-          .find(secFilter)
-          .sort({ displayOrder: 1, createdAt: 1 })
-          .limit(MAX_ACTIVE_SLIDES_PER_STATE)
-          .toArray();
-
-        if (slidesDocs.length > 0) {
-          resolvedStateName = slidesDocs[0].stateName;
         }
       }
     }

@@ -9,9 +9,9 @@ console.log("✓ Cloudinary module loaded successfully.");
 
 // 2. Verify model exports and constants
 const { MAX_ACTIVE_SLIDES_PER_STATE, HERO_SLIDES_COLLECTION } = require("../lib/models/state-hero");
-assert.strictEqual(MAX_ACTIVE_SLIDES_PER_STATE, 5, "Max active slides must be 5");
+assert.strictEqual(MAX_ACTIVE_SLIDES_PER_STATE, 10, "Max active slides must be 10");
 assert.strictEqual(HERO_SLIDES_COLLECTION, "state_hero_slides", "Collection name must match");
-console.log("✓ State Hero constants verified: Max active slides = 5, Collection = state_hero_slides.");
+console.log("✓ State Hero constants verified: Max active slides = 10, Collection = state_hero_slides.");
 
 // 3. Verify Admin token generation and validation
 const jwt = require("jsonwebtoken");
