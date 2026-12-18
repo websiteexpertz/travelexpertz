@@ -616,20 +616,6 @@ export default function StateHeroBanner({
               </div>
             );
           })}
-          {/* Cinematic Multi-Directional Gradients for Maximum Legibility and Visual Brilliance */}
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              zIndex: 2,
-              pointerEvents: "none",
-              background: `
-                linear-gradient(to top, rgba(4, 18, 33, 0.95) 0%, rgba(4, 18, 33, 0.6) 30%, transparent 65%),
-                linear-gradient(270deg, rgba(4, 18, 33, 0.88) 0%, rgba(4, 18, 33, 0.5) 32%, transparent 60%),
-                linear-gradient(90deg, rgba(4, 18, 33, 0.82) 0%, rgba(4, 18, 33, 0.4) 30%, transparent 55%)
-              `,
-            }}
-          />
         </div>
       ) : (
         <div
