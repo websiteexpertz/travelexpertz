@@ -64,6 +64,7 @@ export default function HeroBannersAdmin() {
   // Slide list state
   const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [activeCount, setActiveCount] = useState<number>(0);
+  const [maxActiveSlides, setMaxActiveSlides] = useState<number>(10);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -168,6 +169,7 @@ export default function HeroBannersAdmin() {
           const data = await res.json();
           setSlides(data.slides || []);
           setActiveCount(data.activeCount || 0);
+          setMaxActiveSlides(data.maxActiveAllowed || 10);
         } else {
           setSlides([]);
           setActiveCount(0);
@@ -214,8 +216,8 @@ export default function HeroBannersAdmin() {
     setEditingSlideId(null);
     setFormData({
       ...emptyFormData,
-      displayOrder: Math.min(5, slides.length + 1),
-      isActive: activeCount < 5,
+      displayOrder: Math.min(maxActiveSlides, slides.length + 1),
+      isActive: activeCount < maxActiveSlides,
     });
     setSelectedFile(null);
     setFilePreviewUrl("");
@@ -265,16 +267,16 @@ export default function HeroBannersAdmin() {
       return;
     }
 
-    // Client-side check for 5 active slides limit
+    // Client-side check for active slides limit
     if (formData.isActive) {
       const isActivatingExisting =
         editingSlideId && slides.find((s) => s._id === editingSlideId)?.isActive === false;
       const isNewActive = !editingSlideId;
 
-      if ((isNewActive || isActivatingExisting) && activeCount >= 5) {
+      if ((isNewActive || isActivatingExisting) && activeCount >= maxActiveSlides) {
         const targetEntity = activeTab === "city" ? selectedCity : selectedState;
         setErrorMessage(
-          `Maximum 5 active slides allowed for ${targetEntity}. Please deactivate another slide first or set this slide to Inactive.`
+          `Maximum ${maxActiveSlides} active slides allowed for ${targetEntity}. Please deactivate another slide first or set this slide to Inactive.`
         );
         return;
       }
@@ -928,8 +930,8 @@ export default function HeroBannersAdmin() {
             style={{
               padding: "0.75rem 1.25rem",
               borderRadius: "12px",
-              background: activeCount >= 5 ? "#fef3c7" : "#ecfdf5",
-              border: `1px solid ${activeCount >= 5 ? "#fde68a" : "#a7f3d0"}`,
+              background: activeCount >= maxActiveSlides ? "#fef3c7" : "#ecfdf5",
+              border: `1px solid ${activeCount >= maxActiveSlides ? "#fde68a" : "#a7f3d0"}`,
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -943,10 +945,10 @@ export default function HeroBannersAdmin() {
                 style={{
                   fontSize: "1.1rem",
                   fontWeight: 700,
-                  color: activeCount >= 5 ? "#b45309" : "#047857",
+                  color: activeCount >= maxActiveSlides ? "#b45309" : "#047857",
                 }}
               >
-                {activeCount} / 5 active
+                {activeCount} / {maxActiveSlides} active
               </div>
             </div>
             <span
@@ -954,12 +956,12 @@ export default function HeroBannersAdmin() {
                 fontSize: "0.8rem",
                 padding: "0.25rem 0.6rem",
                 borderRadius: "9999px",
-                background: activeCount >= 5 ? "#f59e0b" : "#10b981",
+                background: activeCount >= maxActiveSlides ? "#f59e0b" : "#10b981",
                 color: "#ffffff",
                 fontWeight: 600,
               }}
             >
-              {activeCount >= 5 ? "Full (Max 5)" : `${5 - activeCount} slots open`}
+              {activeCount >= maxActiveSlides ? `Full (Max ${maxActiveSlides})` : `${maxActiveSlides - activeCount} slots open`}
             </span>
           </div>
         </div>
@@ -1674,7 +1676,7 @@ export default function HeroBannersAdmin() {
               >
                 <div>
                   <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#1e293b", marginBottom: "0.35rem" }}>
-                    Display Order (1 to 5)
+                    Display Order (1 to {maxActiveSlides})
                   </label>
                   <select
                     value={formData.displayOrder}
@@ -1688,7 +1690,7 @@ export default function HeroBannersAdmin() {
                       fontWeight: 600,
                     }}
                   >
-                    {[1, 2, 3, 4, 5].map((num) => (
+                    {Array.from({ length: maxActiveSlides }, (_, i) => i + 1).map((num) => (
                       <option key={num} value={num}>
                         Slide #{num}
                       </option>

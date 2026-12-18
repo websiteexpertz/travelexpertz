@@ -41,8 +41,8 @@ export interface StateHeroSlidePublic {
 }
 
 export const HERO_SLIDES_COLLECTION = "state_hero_slides";
-export const MAX_ACTIVE_SLIDES_PER_STATE = 5;
-export const MAX_ACTIVE_SLIDES_PER_CITY = 5;
+export const MAX_ACTIVE_SLIDES_PER_STATE = 10;
+export const MAX_ACTIVE_SLIDES_PER_CITY = 10;
 
 /**
  * Ensure collection indexes exist for state_hero_slides.

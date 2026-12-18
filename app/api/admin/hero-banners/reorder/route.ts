@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
-import { HERO_SLIDES_COLLECTION, StateHeroSlide } from "@/lib/models/state-hero";
+import { HERO_SLIDES_COLLECTION, StateHeroSlide, MAX_ACTIVE_SLIDES_PER_STATE } from "@/lib/models/state-hero";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export async function PATCH(request: NextRequest) {
           filter: { _id: new ObjectId(item.id) },
           update: {
             $set: {
-              displayOrder: Math.max(1, Math.min(5, Number(item.displayOrder) || 1)),
+              displayOrder: Math.max(1, Math.min(MAX_ACTIVE_SLIDES_PER_STATE, Number(item.displayOrder) || 1)),
               updatedAt: new Date(),
             },
           },
