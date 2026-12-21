@@ -22,9 +22,10 @@ export async function GET(request: NextRequest) {
 
     const db = client.db(MONGODB_DB);
     const hotelsCollection = db.collection("hotels");
+    const destinationStatesCollection = db.collection("hotel_destination_states");
 
-    // Get unique states from active hotels
-    const states = await hotelsCollection
+    // States from active hotels
+    const hotelStates = await hotelsCollection
       .aggregate([
         { $match: { active: { $ne: false }, state: { $exists: true, $ne: "" } } },
         { $group: { _id: "$state" } },
@@ -32,9 +33,35 @@ export async function GET(request: NextRequest) {
       ])
       .toArray();
 
+    // States from the destination CMS (hotel_destination_states) — this is the
+    // canonical list of states/UTs and cities used across the admin panel.
+    const destinationStates = await destinationStatesCollection
+      .aggregate([
+        { $match: { stateName: { $exists: true, $ne: "" } } },
+        { $group: { _id: "$stateName" } },
+        { $sort: { _id: 1 } },
+      ])
+      .toArray();
+
+    // Merge + dedupe case-insensitively, preferring the destination CMS name
+    const statesMap = new Map<string, string>();
+    for (const s of destinationStates) {
+      const name = String(s._id || "").trim();
+      if (name) statesMap.set(name.toLowerCase(), name);
+    }
+    for (const s of hotelStates) {
+      const name = String(s._id || "").trim();
+      if (name && !statesMap.has(name.toLowerCase())) {
+        statesMap.set(name.toLowerCase(), name);
+      }
+    }
+    const states = Array.from(statesMap.values()).sort((a, b) =>
+      a.localeCompare(b)
+    );
+
     if (state) {
-      // Get cities for specific state
-      const cities = await hotelsCollection
+      // Cities for the requested state: hotels first, then destination CMS
+      const hotelCities = await hotelsCollection
         .aggregate([
           {
             $match: {
@@ -48,14 +75,36 @@ export async function GET(request: NextRequest) {
         ])
         .toArray();
 
+      const destinationCities = await destinationStatesCollection
+        .aggregate([
+          {
+            $match: {
+              stateName: { $regex: new RegExp(`^${state.replace(/[-[\]{}()*+?.,\\^$|#]/g, "\\$&")}$`, "i") },
+              cityName: { $exists: true, $nin: ["", null] },
+            },
+          },
+          { $group: { _id: "$cityName" } },
+          { $sort: { _id: 1 } },
+        ])
+        .toArray();
+
+      const citiesMap = new Map<string, string>();
+      for (const c of [...destinationCities, ...hotelCities]) {
+        const name = String(c._id || "").trim();
+        if (name) citiesMap.set(name.toLowerCase(), name);
+      }
+      const cities = Array.from(citiesMap.values()).sort((a, b) =>
+        a.localeCompare(b)
+      );
+
       return NextResponse.json({
         state: state,
-        cities: cities.map((c: any) => c._id),
+        cities,
       });
     }
 
     return NextResponse.json({
-      states: states.map((s: any) => s._id),
+      states,
     });
   } catch (error) {
     console.error("Error fetching hotel cities/states:", error);
